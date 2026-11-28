@@ -104,6 +104,21 @@ html.snap #app.wrap{position:static;overflow:visible;height:auto}
 .wstat .n{font-size:1.5rem;font-weight:500;letter-spacing:-.4px;color:var(--fg);font-variant-numeric:tabular-nums;line-height:1.2}
 .wstat .l{font-size:.75rem;color:var(--muted)}
 .w-chips{flex-wrap:wrap}
+.exam-count{text-align:left;cursor:pointer;border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
+.exam-count .big{font-size:1.5rem;font-weight:600}
+.list.ses .item.done{opacity:.5}
+.list.ses .item.next{box-shadow:inset 3px 0 0 var(--accent)}
+.list.ses .time{min-width:52px}
+.scal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.scal-h{font-size:.75rem;color:var(--muted);padding:2px 0}
+.scal-d{background:none;border:1px solid transparent;border-radius:10px;min-height:44px;padding:4px 0;color:var(--fg);display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;font:inherit;font-size:.875rem}
+.scal-d.we{color:var(--fg2)}
+.scal-d.today>span:first-child{color:var(--accent);font-weight:600}
+.scal-d.on{background:var(--sunk);border-color:var(--line-strong)}
+.sdots{display:flex;gap:2px;height:5px}
+.sd{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--fg2);flex:none}
+.sd.k-class{background:#8b7cf6}.sd.k-exam{background:var(--bad)}.sd.k-due{background:#c4b5fd}.sd.k-trip{background:#5eead4}.sd.k-hol{background:#f472b6}.sd.k-brk,.sd.k-term{background:#94a3b8}
+.scal-key{display:flex;flex-wrap:wrap;gap:12px}.scal-key span{display:inline-flex;gap:6px;align-items:center}
 .w-chips .chip{display:inline-flex;gap:6px;align-items:center}
 .w-chips .chip svg{width:14px;height:14px}
 .w-chips .chip[aria-pressed="false"]{opacity:.55}
@@ -535,6 +550,7 @@ button.item:active,.plain-card:active,.tile:active,.where-row:active{background:
 <main class="wrap" id="app" aria-live="polite"></main>
 <div id="sheetRoot"></div>
 <input type="file" id="importFile" accept="application/json" hidden>
+<input type="file" id="outlineFile" accept="application/pdf" hidden>
 <input type="file" id="receiptFile" accept="image/*" capture="environment" hidden>
 
 <script src="app.js"></script>
