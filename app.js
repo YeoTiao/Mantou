@@ -226,7 +226,7 @@ function nameForm(first){
     <div class="row" style="justify-content:${first?"center":"flex-end"}">${first?"":`<button type="button" class="btn ghost sm" data-act="unameCancel">Cancel</button>`}<button type="button" class="btn primary${first?"":" sm"}" id="unameSave" data-act="unameSave" disabled>${first?"Continue":"Save"}</button></div></form>`;
 }
 function viewPickName(){
-  return `<div class="gate stack"><div class="cover small"><img src="icons/icon-512.png" alt="" width="130" height="130"></div><h1 style="font-size:1.6rem">Pick a username</h1>
+  return `<div class="gate stack"><img class="logo-mark small" src="icons/mark-gradient.svg" alt="" width="96" height="111"><h1 style="font-size:1.6rem">Pick a username</h1>
     <p class="muted">Your unique name in OneExchange<br>You can change it later in Settings</p>${nameForm(true)}</div>`;
 }
 document.addEventListener("input", ev=>{ if (ev.target.id==="uname"){ const n = normName(ev.target.value); if (n!==ev.target.value) ev.target.value = n; checkName(n); } });
@@ -234,7 +234,7 @@ document.addEventListener("keydown", ev=>{ if (ev.target.id==="uname" && ev.key=
 function viewGate(){
   const busy = AUTH.state==="loading";
   const msg = AUTH.state==="noconn" ? "You're offline\nConnect to the internet to sign in" : "";
-  return `<div class="gate-bg"></div><div class="gate stack"><div class="cover"><img src="icons/icon-512.png" alt="OneExchange" width="200" height="200"></div><h1>OneExchange</h1>
+  return `<div class="gate-bg"></div><div class="gate stack"><img class="logo-mark" src="icons/mark-gradient.svg" alt="" width="150" height="173"><h1>OneExchange</h1>
     <p class="muted">Budget, trips, flights, flats, timetable and bill splitting, all in one place<br>Sign in to keep everything in your account and use it on any phone</p>
     ${busy?`<div class="muted small">Loading…</div>`:AUTH.state==="noconn"?`<div class="small msg">${msg}</div>`:`<button class="btn primary gbtn" data-act="signIn"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9H1.4v3.1C3.4 21.4 7.4 24 12 24z"/><path fill="#FBBC05" d="M5.4 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.6.4-2.4V6.5H1.4C.5 8.2 0 10 0 12s.5 3.8 1.4 5.5z"/><path fill="#EA4335" d="M12 4.8c1.7 0 3.3.6 4.5 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.4 0 3.4 2.6 1.4 6.5l4 3.1C6.3 6.9 8.9 4.8 12 4.8z"/></svg>Continue with Google</button>`}
     ${AUTH.err?`<div class="small msg" style="color:var(--bad)">${esc(AUTH.err)}</div>`:""}
@@ -446,7 +446,7 @@ function renderTabs(){
 }
 function topBar(title, back){
   // Same header on every page: title on the left, Back on sub-pages
-  return `<header class="top${window.scrollY>4?" stuck":""}" id="topbar"><h1>${esc(title)}</h1><div class="top-r">${back||""}</div></header>`;
+  return `<header class="top${window.scrollY>4?" stuck":""}" id="topbar"><h1>${title==="OneExchange"?'<img class="top-mark" src="icons/mark-gradient.svg" alt="" width="22" height="25">':""}${esc(title)}</h1><div class="top-r">${back||""}</div></header>`;
 }
 function renderTop(){}   // the header no longer shows save state
 addEventListener("scroll", ()=>{ const el = document.getElementById("topbar"); if (el) el.classList.toggle("stuck", window.scrollY>4); }, {passive:true});
