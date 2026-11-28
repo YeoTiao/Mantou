@@ -32,12 +32,13 @@ service cloud.firestore {
       allow delete: if isOwner(resource.data.uid);
     }
 
-    // Shared trips. The owner manages who is in the trip. Members can edit the trip details,
+    // Groups: shared trips, flatmates and friends (kind; a trip has dates). The owner manages who is in the trip. Members can edit the trip details,
     // add plans and bills, and leave. People join only with an invite code that hasn't expired
     // and hasn't been withdrawn.
     function okTrip(d) {
-      return d.keys().hasOnly(['name', 'dest', 'start', 'end', 'members', 'cur', 'createdAt', 'memberUids', 'ownerUid', 'joinCode'])
-        && str(d.name, 120) && optStr(d, 'dest', 120) && optDate(d, 'start') && optDate(d, 'end')
+      return d.keys().hasOnly(['name', 'dest', 'start', 'end', 'members', 'cur', 'createdAt', 'memberUids', 'ownerUid', 'joinCode', 'kind'])
+        && str(d.name, 120)
+        && (!('kind' in d) || d.kind in ['trip', 'flat', 'friends']) && optStr(d, 'dest', 120) && optDate(d, 'start') && optDate(d, 'end')
         && (!('members' in d) || (d.members is list && d.members.size() <= 50))
         && (!('cur' in d) || (d.cur is string && d.cur.matches('^[A-Z]{3}$')))
         && optNum(d, 'createdAt')
@@ -73,13 +74,16 @@ service cloud.firestore {
 
       // Bills and paybacks. Whoever added one, or the trip owner, can change or remove it.
       function okExpense(d) {
-        return d.keys().hasOnly(['note', 'amount', 'cur', 'paidBy', 'date', 'cat', 'split', 'tripAmt', 'by', 'createdAt', 'createdBy', 'transfer', 'from', 'to'])
+        return d.keys().hasOnly(['note', 'amount', 'cur', 'paidBy', 'date', 'cat', 'split', 'tripAmt', 'by', 'createdAt', 'createdBy', 'transfer', 'from', 'to', 'shares', 'splitMode'])
           && optStr(d, 'note', 200) && optNum(d, 'amount') && optNum(d, 'tripAmt') && optNum(d, 'createdAt')
           && (!('cur' in d) || (d.cur is string && d.cur.matches('^[A-Z]{3}$')))
           && optStr(d, 'paidBy', 60) && optDate(d, 'date') && optStr(d, 'cat', 40) && optStr(d, 'by', 60)
           && optStr(d, 'from', 60) && optStr(d, 'to', 60) && optStr(d, 'createdBy', 128)
           && (!('split' in d) || (d.split is list && d.split.size() <= 50))
-          && (!('transfer' in d) || d.transfer is bool);
+          && (!('transfer' in d) || d.transfer is bool)
+          // uneven splits: a weight per person (exact amounts, shares or percentages)
+          && (!('shares' in d) || (d.shares is map && d.shares.size() <= 50))
+          && (!('splitMode' in d) || d.splitMode in ['equal', 'exact', 'shares', 'percent']);
       }
       function okPlan(d) {
         return d.keys().hasOnly(['title', 'date', 'time', 'place', 'note', 'by', 'createdAt', 'createdBy'])
