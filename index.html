@@ -5,17 +5,17 @@
 <!-- Scripts only from these hosts: if a value ever slipped through unescaped, injected code still wouldn't run. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: data: blob:; frame-src https://mantou-462d6.firebaseapp.com https://accounts.google.com https://apis.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Mantou</title>
+<title>OneExchange</title>
 <meta name="description" content="Budget, trips, flights, stays, timetable and deadlines for an exchange semester.">
 <meta name="theme-color" content="#010102">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Mantou">
+<meta name="apple-mobile-web-app-title" content="OneExchange">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="manifest" href="manifest.webmanifest?v=7">
-<link rel="icon" href="icons/bun-192.png" sizes="192x192">
-<link rel="apple-touch-icon" href="icons/bun-apple-180.png">
-<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}</style>
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/icon-apple-180.png">
+<style>:root{color-scheme:light;padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}</style>
 <script src="config.js"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30,7 +30,7 @@
   --deep:#010102; --bg:#010102; --surface:#0f1011; --surface2:#141516; --sunk:#18191a; --line:#23252a; --line-strong:#34343a; --line-3:#3e3e44;
   --fg:#f7f8f8; --fg2:#d0d6e0; --muted:#8a8f98; --faint:#62666d;
   --accent:#5e6ad2; --accent-hover:#828fff; --accent-ink:#ffffff; --accent-soft:rgba(94,106,210,.16); --focus:rgba(94,106,210,.5);
-  --warn:#e8a54a; --warn-soft:rgba(232,165,74,.12); --good:#27a644; --bad:#eb5757;
+  --warn:#f2c94c; --warn-soft:rgba(242,201,76,.12); --good:#27a644; --bad:#eb5757;
   --body:"Inter", -apple-system, "SF Pro Display", system-ui, "Segoe UI", Roboto, sans-serif;
   --mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --r:12px; --r-xl:16px; --r-ctl:8px; --r-tag:4px;
@@ -47,7 +47,7 @@ h1,h2,h3{font-weight:600;margin:0;text-wrap:balance}
 h1{font-size:1.75rem;line-height:1.2;letter-spacing:-.6px}
 h2{font-size:1.125rem;line-height:1.3;letter-spacing:-.2px;font-weight:500}
 h3{font-size:1rem;font-weight:500;letter-spacing:-.1px}
-.wrap{max-width:760px;margin:0 auto;padding-inline:16px;padding-block:16px 112px;display:flex;flex-direction:column;gap:24px}
+.wrap{max-width:760px;margin:0 auto;padding-inline:16px;padding-block:0 120px;display:flex;flex-direction:column;gap:24px}
 .muted{color:var(--muted)}
 .small{font-size:.8125rem}
 .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
@@ -63,9 +63,15 @@ h3{font-size:1rem;font-weight:500;letter-spacing:-.1px}
 .ic.sm{width:16px;height:16px}
 
 /* top bar */
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:40px}
-.brand{display:flex;align-items:center;gap:12px}
-.brand-mark{width:32px;height:32px;border-radius:8px;object-fit:cover}
+/* Header: identical on every page and pinned while scrolling */
+.top{position:sticky;top:0;z-index:15;display:flex;justify-content:space-between;align-items:center;gap:12px;
+  margin-inline:-16px;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;
+  background:rgba(1,1,2,.78);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);
+  border-bottom:1px solid transparent;transition:border-color .2s var(--ease)}
+.top.stuck{border-bottom-color:var(--line)}
+.top h1{font-size:1.375rem;line-height:36px;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.top-r{display:flex;align-items:center;gap:8px;min-height:36px;flex:none}
+.btn.back{padding-inline:8px 12px;gap:4px;color:var(--fg2)}
 .gate{max-width:420px;margin:12vh auto 0;padding:0 16px;text-align:center;align-items:center}
 .gate h1{font-size:2.5rem;margin:0;letter-spacing:-1px}
 .gate p{margin:0}
@@ -105,18 +111,28 @@ h3{font-size:1rem;font-weight:500;letter-spacing:-.1px}
 .save-pill.off i{background:var(--muted)}
 
 /* nav */
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--deep) 86%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid var(--line);display:flex;justify-content:center;padding:4px 8px calc(4px + env(safe-area-inset-bottom,0px))}
-nav.tabs .in{display:flex;width:100%;max-width:760px}
-nav.tabs button{flex:1;background:none;border:0;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.75rem;color:var(--muted);cursor:pointer;border-radius:var(--r-ctl);transition:color .15s var(--ease)}
-nav.tabs button svg{width:20px;height:20px}
+/* Tab bar: a floating glass capsule with a liquid glass lens that slides to the current tab */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;
+  background:rgba(1,1,2,.82);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+  border-top:1px solid rgba(255,255,255,.06);padding:8px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+nav.tabs .in{position:relative;width:100%;max-width:560px;margin:0 auto}
+nav.tabs .tabrow{position:relative;z-index:1;display:flex;width:100%}
+/* Google Maps style: the glass pill sits behind the icon only, the label stays below it */
+nav.tabs .glass{position:absolute;top:0;left:0;width:64px;height:32px;opacity:0;border-radius:999px;pointer-events:none;will-change:transform,width;transform-origin:center;
+  background:linear-gradient(180deg,rgba(130,143,255,.34),rgba(94,106,210,.2) 60%,rgba(130,143,255,.26));
+  -webkit-backdrop-filter:blur(8px) saturate(170%) brightness(1.2);backdrop-filter:blur(8px) saturate(170%) brightness(1.2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.08),inset 0 0 0 1px rgba(255,255,255,.1)}
+nav.tabs button{flex:1;background:none;border:0;padding:0 4px 2px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:.75rem;color:var(--muted);cursor:pointer;transition:color .2s var(--ease)}
+nav.tabs button svg{width:22px;height:22px;margin-top:5px;transition:color .2s var(--ease)}
 nav.tabs button[aria-current="page"]{color:var(--fg);font-weight:500}
-nav.tabs button[aria-current="page"] svg{color:var(--accent)}
+nav.tabs button[aria-current="page"] svg{color:#dfe3ff}
 nav.tabs button:focus-visible{outline:2px solid var(--focus)}
 @media (min-width:820px){
-  nav.tabs{top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line);padding-top:calc(4px + env(safe-area-inset-top,0px))}
-  nav.tabs button{flex-direction:row;justify-content:center;gap:8px;font-size:.875rem;padding:8px}
-  nav.tabs button svg{width:18px;height:18px}
-  .wrap{padding-block:88px 48px}
+  nav.tabs{top:0;bottom:auto;border-top:0;border-bottom:1px solid rgba(255,255,255,.06);padding:calc(8px + env(safe-area-inset-top,0px)) 8px 8px}
+  .top{top:72px}
+  nav.tabs button{flex-direction:row;justify-content:center;gap:12px;font-size:.875rem;padding:0 8px}
+  nav.tabs button svg{width:20px;height:20px;margin:6px 0}
+  .wrap{padding-block:72px 48px}
 }
 
 /* buttons */
@@ -154,8 +170,8 @@ nav.tabs button:focus-visible{outline:2px solid var(--focus)}
 .tag{display:inline-block;font-size:.75rem;font-weight:500;padding:2px 8px;border-radius:999px;background:var(--surface2);color:var(--fg2);box-shadow:inset 0 0 0 1px var(--line)}
 .tag.accent{background:var(--accent-soft);color:#aab2ff;box-shadow:none}
 .tag.stamp{background:var(--warn-soft);color:var(--warn);box-shadow:none}
-.tag.bad{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
-.tag.good{background:color-mix(in srgb,var(--good) 14%,transparent);color:var(--good)}
+.tag.bad{background:rgba(235,87,87,.14);color:var(--bad)}
+.tag.good{background:rgba(39,166,68,.14);color:var(--good)}
 .dot{width:8px;height:8px;border-radius:50%;flex:none}
 .check{width:22px;height:22px;border-radius:6px;border:1.5px solid var(--line-3);flex:none;display:grid;place-items:center;background:var(--bg);cursor:pointer;color:var(--accent-ink)}
 .check.on{background:var(--accent);border-color:var(--accent)}
@@ -163,10 +179,9 @@ nav.tabs button:focus-visible{outline:2px solid var(--focus)}
 
 /* hero: the countdown card, a lifted panel; the accent only on its progress bar */
 .hero{background:linear-gradient(180deg,var(--surface2),var(--surface));color:var(--fg);border:1px solid var(--line);box-shadow:var(--edge);border-radius:var(--r-xl);padding:20px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
-.hero h1{font-size:2rem;font-weight:600;letter-spacing:-1px;padding-right:96px}
+.hero h1{font-size:2rem;font-weight:600;letter-spacing:-1px}
 .hero .bar{height:6px;background:var(--sunk);border-radius:3px;overflow:hidden}
 .hero .bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
-.hero .stampmark{position:absolute;right:-16px;top:-16px;width:112px;height:112px;border:1.5px dashed var(--line-3);color:var(--muted);border-radius:50%;display:grid;place-items:center;transform:rotate(-14deg);font-family:var(--mono);font-size:.6875rem;text-align:center;line-height:1.3}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
 .stat .v{font-size:1.75rem;font-weight:500;letter-spacing:-.6px;font-variant-numeric:tabular-nums;line-height:1.2}
 
@@ -215,12 +230,40 @@ nav.tabs button:focus-visible{outline:2px solid var(--focus)}
 .tile{background:var(--surface);border:1px solid var(--line);box-shadow:var(--edge);border-radius:var(--r);padding:16px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:12px;font-weight:500;transition:border-color .15s var(--ease)}
 .tile:hover{background:var(--surface2);border-color:var(--line-strong)}
 .tile svg{width:18px;height:18px;color:var(--muted)}
-.banner{background:var(--surface);border:1px solid var(--line);box-shadow:inset 2px 0 0 var(--warn);color:var(--fg);border-radius:var(--r);padding:12px 16px;font-size:.875rem;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
-.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--sunk);color:var(--fg);border:1px solid var(--line-strong);padding:8px 14px;border-radius:var(--r-ctl);font-size:.875rem;z-index:60;max-width:calc(100% - 32px)}
+.banner{background:var(--surface);border:1px solid var(--line);box-shadow:inset 2px 0 0 var(--accent);color:var(--fg);border-radius:var(--r);padding:12px 16px;font-size:.875rem;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--sunk);color:var(--fg);border:1px solid var(--line-strong);padding:8px 14px;border-radius:var(--r-ctl);font-size:.875rem;z-index:60;max-width:calc(100% - 32px)}
 .daygroup{font-size:.8125rem;font-weight:500;color:var(--muted);padding:8px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
 .tl{display:flex;flex-direction:column;gap:0}
 @media (max-width:480px){.fields{grid-template-columns:1fr}.cat-row{grid-template-columns:80px 1fr auto}.iata{font-size:1.25rem}}
 
+
+/* ShaderGradient: a live lavender wave behind the countdown card and the sign-in screen */
+.sg-host{position:absolute;inset:0;z-index:0;opacity:0;transition:opacity .9s var(--ease);pointer-events:none;overflow:hidden;border-radius:inherit}
+.sg-host.on{opacity:1}
+.sg-host::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,rgba(1,1,2,.72) 0%,rgba(1,1,2,.35) 55%,rgba(1,1,2,.1) 100%);pointer-events:none}
+.hero > :not(.sg-host){position:relative;z-index:1}
+.hero .bar{background:rgba(247,248,248,.14)}
+.hero .bar i{background:var(--fg)}
+.gate-bg{position:fixed;inset:0;z-index:0;pointer-events:none}
+.gate-bg .sg-host::after{background:linear-gradient(180deg,rgba(1,1,2,.15) 0%,rgba(1,1,2,.55) 45%,rgba(1,1,2,.92) 100%)}
+.gate{position:relative;z-index:1}
+/* Liquid Glass JS: the tab bar surface is a WebGL glass that refracts the page under it */
+nav.tabs .lg-bar{position:absolute;inset:0;padding:0;gap:0;z-index:0;pointer-events:none;border-radius:0;overflow:hidden}
+nav.tabs .lg-bar canvas{z-index:0!important}
+nav.tabs .lg-bar::after{content:"";position:absolute;inset:0;background:rgba(1,1,2,.8)}
+nav.tabs .in{z-index:1}
+nav.tabs.lg{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+
+.more-list .item{min-height:52px}
+.more-list .kind-ic svg{width:20px;height:20px}
+.more-list .chev{color:var(--faint)}
+/* Logo: the bull mark in a lavender gradient, no box */
+.logo-mark{width:150px;height:auto;margin-bottom:12px;filter:drop-shadow(0 12px 40px rgba(94,106,210,.45))}
+.logo-mark.small{width:96px}
+.top h1{display:flex;align-items:center;gap:10px}
+.top-mark{width:22px;height:auto;flex:none}
+/* Copy has no full stops; two sentences sit on two lines */
+.toast,.hint,.msg,#formErr,#ioMsg,#ocrMsg,#mapMsg,#unameMsg{white-space:pre-line}
 
 /* App feel: no zoom, no browser overscroll (the app draws its own rubber band), no tap flash */
 html{touch-action:manipulation;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
@@ -245,6 +288,9 @@ body.staged nav.tabs{transform:translateY(8px);opacity:.35}
 @keyframes toast-in{from{opacity:0;transform:translate(-50%,8px) scale(.96)}}
 /* Page transitions: tabs crossfade with a blur; tapped items expand into what they open */
 nav.tabs{view-transition-name:tabs}
+/* the lens animates itself, so the tab bar is not cross-faded */
+::view-transition-old(tabs){display:none}
+::view-transition-new(tabs){animation:none}
 ::view-transition-group(*){animation-duration:.38s;animation-timing-function:var(--ease)}
 html[data-vt=fade]::view-transition-old(root){animation:vt-out .26s var(--ease) both}
 html[data-vt=fade]::view-transition-new(root){animation:vt-in .32s var(--ease) both}
@@ -260,7 +306,7 @@ html[data-vt=expand]::view-transition-new(root),html[data-vt=collapse]::view-tra
 
 </head>
 <body>
-<nav class="tabs" aria-label="Sections"><div class="in" id="tabs"></div></nav>
+<nav class="tabs" aria-label="Sections"><div class="in"><span class="glass" id="tabGlass" aria-hidden="true"></span><div class="tabrow" id="tabs"></div></div></nav>
 <main class="wrap" id="app" aria-live="polite"></main>
 <div id="sheetRoot"></div>
 <input type="file" id="importFile" accept="application/json" hidden>
