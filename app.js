@@ -622,10 +622,10 @@ function viewHome(){
     if (into < 0){ head = `${-into} day${into===-1?"":"s"} to go`; sub = `You arrive ${fmtDW(st.start)}`; pct = 0; }
     else if (into > total){ head = "Exchange complete"; sub = `${fmtD(st.start)} to ${fmtD(st.end)}`; pct = 100; }
     else { head = `Day ${into+1} of ${total+1}`; sub = `${daysBetween(t,st.end)} days left, ends ${fmtDW(st.end)}`; pct = Math.round(into/total*100); }
-    hero = `<section class="hero"><h1>${head}</h1><div>${esc(sub)}</div>
+    hero = `<section class="hero dusk"><h1>${head}</h1><div>${esc(sub)}</div>
       <div class="bar" role="img" aria-label="${pct}% of the exchange done"><i style="width:${pct}%"></i></div></section>`;
   } else {
-    hero = `<section class="hero"><h1>Where are you headed?</h1><div>Add your city, school and dates to start the countdown</div><div><button class="btn" data-act="settings">Set exchange details</button></div></section>`;
+    hero = `<section class="hero dusk"><h1>Where are you headed?</h1><div>Add your city, school and dates to start the countdown</div><div><button class="btn" data-act="settings">Set exchange details</button></div></section>`;
   }
   // today's classes
   const todays = classesOn(t);
@@ -1726,7 +1726,7 @@ const MORE = [
   ["settings","Settings & backup",I.gear,"Dates, currencies, rates, export"]
 ];
 function viewMore(){
-  if (!ui.more) return topBar("More") + examplesBanner() + `<div class="list more-list">${MORE.map(([k,l,ic])=>`<button class="item" data-act="more" data-k="${esc(k)}"><span class="kind-ic">${ic}</span><span class="main t">${l}</span>${svg("next","sm chev")}</button>`).join("")}</div>`;
+  if (!ui.more) return topBar("More") + examplesBanner() + `<div class="list more-list">${MORE.map(([k,l,ic])=>`<button class="item" data-act="more" data-k="${esc(k)}"><span class="kind-ic">${ic}</span><span class="main t">${l}</span>${svg("next","sm chev")}</button>`).join("")}</div><p class="small muted credit">Home photo: <a href="https://commons.wikimedia.org/wiki/File:Vallee-brouillard.jpg" target="_blank" rel="noopener">Vallée de brouillard</a> by Thomas Bresson, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a></p>`;
   const back = `<button class="btn sm back" data-act="more" data-k="">${svg("back","sm")}More</button>`;
   const k = ui.more, meta = MORE.find(x=>x[0]===k);
   if (!meta){ ui.more = null; return viewMore(); }
@@ -3379,40 +3379,6 @@ function applyPulse(){
 }
 
 /* ---------- render + events ---------- */
-/* ---------- Effects: ShaderGradient (ruucm/shadergradient), the app's one effect ----------
-   Both are vendored under vendor/ and load lazily after the page is up, so the app opens just as fast.
-   Without WebGL, or with reduced motion, the plain CSS versions stay. */
-const FX = { scripts:{} };
-FX.webgl = (()=>{ try { return !!document.createElement("canvas").getContext("webgl"); } catch(e){ return false; } })();
-function loadScript(src){
-  return FX.scripts[src] = FX.scripts[src] || new Promise((ok,no)=>{ const el=document.createElement("script"); el.src=src; el.onload=ok; el.onerror=no; document.head.appendChild(el); });
-}
-// A slow coral-to-amber wave, tuned from the "Universe" preset
-const GRADIENT = {type:"waterPlane", animate:"on", uTime:0.2, uSpeed:0.12, uStrength:2.4, uDensity:1.1, uFrequency:5.5, uAmplitude:0,
-  color1:"#ff6b4a", color2:"#ffb53b", color3:"#0b0a09", brightness:0.9, lightType:"3d", grain:"off", reflection:0.1,
-  cAzimuthAngle:180, cPolarAngle:115, cDistance:3.9, cameraZoom:1, positionX:-0.5, positionY:0.1, positionZ:0,
-  rotationX:0, rotationY:0, rotationZ:235, shader:"defaults", wireframe:false};
-function placeGradient(){
-  if (!FX.webgl) return;
-  const slot = document.querySelector(".hero, .gate-bg");
-  if (!FX.sgHost){ FX.sgHost = document.createElement("div"); FX.sgHost.className = "sg-host"; FX.sgHost.setAttribute("aria-hidden","true"); }
-  const host = FX.sgHost, live = !!slot;
-  if (slot && host.parentElement !== slot) slot.prepend(host);   // moving the node keeps the WebGL canvas alive across re-renders
-  if (!slot && host.parentElement) host.remove();
-  const animate = live && MOTION() && !document.hidden ? "on" : "off";
-  if (FX.sg){ if (FX.sgAnim !== animate){ FX.sgAnim = animate; FX.sg.update({animate}); } return; }
-  if (!slot || FX.sgLoading) return;
-  FX.sgLoading = loadScript("vendor/shadergradient/shadergradient.js").then(()=>{
-    FX.sgAnim = animate; FX.sg = window.OXGradient.mount(host, Object.assign({}, GRADIENT, {animate}));
-    setTimeout(()=>host.classList.add("on"), 120);
-  }).catch(()=>{});
-}
-document.addEventListener("visibilitychange", ()=>placeGradient());
-
-function effects(){
-  placeGradient();
-}
-
 const SCROLL = {key:null, mem:{}};
 function viewKey(){
   const t = ui.tab;
@@ -3432,7 +3398,7 @@ function slide(back){
 function render(){
   const gated = !["in","local","offline"].includes(AUTH.state) && !(AUTH.state==="loading" && localOwner());
   document.querySelector("nav.tabs").hidden = gated;
-  if (gated){ document.getElementById("app").innerHTML = viewGate(); placeGradient(); return; }
+  if (gated){ document.getElementById("app").innerHTML = viewGate(); return; }
   if (AUTH.state==="in" && AUTH.unameLoaded && !AUTH.username){ document.querySelector("nav.tabs").hidden = true; document.getElementById("app").innerHTML = viewPickName(); paintName(); return; }
   renderTabs();
   const v = {home:viewHome, money:viewMoney, travel:viewTravel, school:viewSchool, more:viewMore}[ui.tab] || viewHome;
@@ -3447,7 +3413,6 @@ function render(){
   if (ui.tab==="more" && ui.more==="map") mountMap();
   if (ui.tab==="travel" && ui.travelSeg==="world") mountWorld();
   if (ui.flash) applyPulse();
-  effects();
 }
 document.addEventListener("click", ev=>{
   const el = ev.target.closest("[data-act]"); if (!el) return;

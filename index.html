@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>OneExchange</title>
 <meta name="description" content="Budget, trips, flights, stays, timetable and deadlines for an exchange semester.">
-<meta name="theme-color" content="#0b0a09" media="(prefers-color-scheme: dark)"><meta name="theme-color" content="#fbf9f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#f8f5f1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="OneExchange">
@@ -28,13 +28,7 @@
 :root{
   /* Hallmark Coral (app scope): warm paper and ink, General Sans with Geist Mono figures, 8px stock corners,
      one light from the left, coral for the primary action, the current selection and focus.
-     Dark mode is Coral's ink board. The one gradient (coral to amber, from Dusk) lives in the countdown hero. */
-  --deep:oklch(16% 0.01 40); --bg:oklch(17% 0.01 40); --surface:oklch(21.5% 0.011 40); --surface2:oklch(25% 0.012 40); --sunk:oklch(19% 0.01 40);
-  --line:oklch(29% 0.012 40); --line-strong:oklch(36% 0.013 42); --line-3:oklch(45% 0.014 44);
-  --fg:oklch(96.5% 0.006 70); --fg2:oklch(86% 0.01 60); --muted:oklch(70% 0.014 50); --faint:oklch(55% 0.013 48);
-  --accent:oklch(74% 0.125 30); --accent-2:oklch(82% 0.13 70); --accent-hover:oklch(80% 0.11 32); --accent-ink:oklch(21% 0.012 38);
-  --accent-soft:color-mix(in srgb,var(--accent) 16%,transparent); --focus:color-mix(in srgb,var(--accent) 60%,transparent);
-  --grad:linear-gradient(120deg,oklch(68% 0.17 32),oklch(80% 0.15 68));
+     Light only. The countdown hero is Dusk's hour: a photograph of a fog valley at sunset, the words on its palest part. */
   --warn:#f2c94c; --warn-soft:rgba(242,201,76,.12); --good:#2fb352; --bad:#f0584f;
   --body:"General Sans", -apple-system, "SF Pro Text", system-ui, sans-serif;
   --mono:"Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
@@ -42,9 +36,6 @@
   --shade:32% 0.03 50; --lit:100% 0.005 80;
   --edge:none; --cast:0 1px 2px oklch(10% 0.01 35 / 0.3);
   --ease:cubic-bezier(0.22, 1, 0.36, 1);
-  color-scheme:dark;
-}
-@media (prefers-color-scheme:light){:root{
   --deep:oklch(94.3% 0.008 64); --bg:oklch(97% 0.006 55); --surface:oklch(98.8% 0.0045 80); --surface2:oklch(94.5% 0.007 55); --sunk:oklch(91.5% 0.009 55);
   --line:oklch(87% 0.009 55); --line-strong:oklch(81% 0.011 55); --line-3:oklch(72% 0.012 55);
   --fg:oklch(21% 0.012 38); --fg2:oklch(29% 0.013 40); --muted:oklch(47% 0.013 45); --faint:oklch(62% 0.012 50);
@@ -53,8 +44,10 @@
   /* one light from the left: a lit edge top-left, a shade edge and a short cast to the right */
   --edge:inset 0 1px 0 oklch(var(--lit) / 0.9), inset 0 -1px 0 oklch(var(--shade) / 0.07), 0 0 0 0.5px oklch(var(--shade) / 0.18);
   --cast:3px 3px 8px -5px oklch(var(--shade) / 0.3);
+  --photo-dusk:url("https://upload.wikimedia.org/wikipedia/commons/thumb/4/46/Vallee-brouillard.jpg/1280px-Vallee-brouillard.jpg");
   color-scheme:light;
-}}
+}
+
 
 *{box-sizing:border-box}
 html,body{background:var(--bg);color:var(--fg)}
@@ -304,15 +297,13 @@ nav.tabs button:focus-visible{outline:2px solid var(--focus)}
 
 
 /* ShaderGradient: a live lavender wave behind the countdown card and the sign-in screen */
-.sg-host{position:absolute;inset:0;z-index:0;opacity:0;transition:opacity .9s var(--ease);pointer-events:none;overflow:hidden;border-radius:inherit}
-.sg-host.on{opacity:1}
-.sg-host::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,color-mix(in srgb,var(--bg) 72%,transparent) 0%,color-mix(in srgb,var(--bg) 35%,transparent) 55%,color-mix(in srgb,var(--bg) 10%,transparent) 100%);pointer-events:none}
-.hero > :not(.sg-host){position:relative;z-index:1}
-.hero .bar{background:color-mix(in srgb,var(--fg) 14%,transparent)}
-.hero .bar i{background:var(--grad)}
-.gate-bg{position:fixed;inset:0;z-index:0;pointer-events:none}
-.gate-bg .sg-host::after{background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 15%,transparent) 0%,color-mix(in srgb,var(--bg) 55%,transparent) 45%,color-mix(in srgb,var(--bg) 92%,transparent) 100%)}
-.gate{position:relative;z-index:1}
+.hero.dusk{min-height:188px;justify-content:flex-end;border-color:transparent;color:var(--fg);
+  background:radial-gradient(ellipse 85% 75% at 18% 62%,oklch(96% 0.012 70 / .78),oklch(96% 0.012 70 / 0) 72%),var(--photo-dusk) center 42%/cover no-repeat,oklch(80% 0.07 60)}
+.hero.dusk > div:not(.bar){color:var(--fg2)}
+.hero .bar{background:oklch(21% 0.012 38 / .14)}
+.hero .bar i{background:var(--accent)}
+.gate-bg{position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(to bottom,transparent 35%,var(--bg) 78%),var(--photo-dusk) center 30%/cover no-repeat,oklch(80% 0.07 60)}
+.gate-bg .gate{position:relative;z-index:1}
 /* Liquid Glass JS: the tab bar surface is a WebGL glass that refracts the page under it */
 nav.tabs .in{z-index:1}
 nav.tabs.lg{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -567,6 +558,8 @@ button.item:active,.plain-card:active,.tile:active,.where-row:active{background:
 .g-fx{display:flex;flex-direction:column;min-height:44px;justify-content:center;align-items:flex-end;background:none;border:0;padding:0 0 0 16px;border-left:1px solid var(--line);color:var(--fg);cursor:pointer;text-align:right}
 .g-fx:focus-visible{outline:2px solid var(--focus);outline-offset:4px;border-radius:6px}
 .g-wide{grid-column:1/-1}
+.credit{margin:8px 4px 0}
+.credit a{color:inherit}
 .sel-wrap{display:grid;grid-template-columns:minmax(0,1fr) 7.5rem;gap:8px}
 .route-f{display:flex;flex-direction:column;gap:10px}
 .stops-in{display:flex;flex-direction:column;gap:10px;counter-reset:stop}

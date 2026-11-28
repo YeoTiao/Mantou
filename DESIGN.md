@@ -255,7 +255,7 @@ components:
     padding: 64px 32px
 ---
 
-> **Current look (Nov 2026):** Hallmark's Coral theme (Nutlope/hallmark), used the way Hallmark uses a theme in an app: its palette, fonts, 8px corners and surfaces. Light mode is warm paper and ink with a lit edge from the left on cards and buttons; dark mode is Coral's ink board. Fonts are General Sans (Fontshare), with Geist Mono for times and money columns. Coral marks the main action, the current selection and focus. The one gradient, coral to amber and borrowed from Hallmark's Dusk theme, is only in the countdown hero. There's no violet anywhere, and the tokens live in `:root` in `index.html`. The Linear analysis in the front matter is the earlier layout reference; its colours no longer apply.
+> **Current look (Nov 2026):** Hallmark's Coral theme (Nutlope/hallmark) in light mode only. The app has no dark mode: warm paper and ink, with a lit edge from the left on cards and buttons. Fonts are General Sans (Fontshare), with Geist Mono for times and money columns. Coral marks the main action, the current selection and focus. The countdown hero takes Hallmark's Dusk theme: a photograph of a fog valley at sunset (Thomas Bresson, CC BY 3.0, credited in More) with the words on its palest part over a soft fog layer. There's no violet anywhere, and the tokens live in `:root` in `index.html`. The Linear analysis in the front matter is the earlier layout reference; its colours no longer apply.
 
 ## Design principles
 
