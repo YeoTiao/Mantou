@@ -947,13 +947,12 @@ function expBody(){
 }
 function viewMoneyExpenses(){
   const v = ui.mView || "day", f = ui.mf || "all";
-  const used = [...new Set(S.expenses.map(e=>catName(e.cat)))].filter(Boolean).sort((a,b)=>CATS.indexOf(a)-CATS.indexOf(b));
-  const pws = [...new Set(S.expenses.map(e=>e.paidWith).filter(Boolean))];
-  const chips = [["all","All"],["living","Living"],["travel","Travel"],["pre","Before you left"]].concat(used.map(c=>["cat:"+c,c]), pws.map(p=>["pw:"+p,p]));
+  // no filter row: tapping a category in Where it went narrows the list, and this chip clears it
+  const fLabel = f==="all" ? "" : f.startsWith("cat:") ? f.slice(4) : f.startsWith("pw:") ? f.slice(3) : KIND_LABEL[f] || f;
   return topBar("Expenses", backBtn()) +
     `<div class="seg" role="group" aria-label="View">${[["day","Day"],["week","Week"],["month","Month"],["overall","Overall"]].map(([k,l])=>`<button data-act="mView" data-k="${k}" aria-pressed="${v===k || k==="month" && v==="cal"}">${l}</button>`).join("")}</div>
     <div class="row" style="flex-wrap:nowrap"><label class="sr" for="mq">Search expenses</label><input id="mq" class="search" type="search" placeholder="Search" value="${esc(ui.mq||"")}" autocomplete="off"><button class="btn sq" data-act="mExport" aria-label="Export as CSV">${svg("download")}</button></div>
-    <div class="chips">${chips.map(([k,l])=>`<button class="chip" data-act="mFilter" data-k="${esc(k)}" aria-pressed="${f===k}">${esc(l)}</button>`).join("")}</div>
+    ${fLabel ? `<div class="row"><button class="chip" data-act="mFilter" data-k="all" aria-pressed="true" aria-label="Show everything, not just ${esc(fLabel)}">${esc(fLabel)} <span aria-hidden="true">✕</span></button></div>` : ""}
     ${v==="month"||v==="cal" ? `<div class="seg mini month-as" role="group" aria-label="Show the month as"><button data-act="mView" data-k="month" aria-pressed="${v==="month"}">List</button><button data-act="mView" data-k="cal" aria-pressed="${v==="cal"}">Calendar</button></div>` : ""}
     <div id="mRes" class="stack"${v==="overall" ? "" : ` data-swipe="period"`}>${expBody()}</div>`;
 }
