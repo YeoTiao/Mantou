@@ -103,6 +103,11 @@ html.snap #app.wrap{position:static;overflow:visible;height:auto}
 .wstat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 8px;text-align:center}
 .wstat .n{font-size:1.5rem;font-weight:500;letter-spacing:-.4px;color:var(--fg);font-variant-numeric:tabular-nums;line-height:1.2}
 .wstat .l{font-size:.75rem;color:var(--muted)}
+.w-chips{flex-wrap:wrap}
+.w-chips .chip{display:inline-flex;gap:6px;align-items:center}
+.w-chips .chip svg{width:14px;height:14px}
+.w-chips .chip[aria-pressed="false"]{opacity:.55}
+select.w-trip{width:100%;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;min-height:44px}
 .sum-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px 12px}
 .sum-grid .v{font-size:1.25rem;font-weight:500;font-variant-numeric:tabular-nums}
 .bal-hero{border-radius:12px;padding:16px;background:var(--surface);border:1px solid var(--line)}

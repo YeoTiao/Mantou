@@ -1840,7 +1840,7 @@ function paintMapMsg(){ const el = document.getElementById("mapMsg"); if (!el) r
 function drawMarkers(){
   if (!MAP.map) return; MAP.layer.clearLayers(); const pts = [];
   mapItems().forEach(it=>{ const g = GEO[it.q]; if (!g) return; pts.push(g);
-    L.circleMarker(g, {radius:8, color:"#fff", weight:2, fillColor:MAP_KINDS[it.k][1], fillOpacity:.95}).addTo(MAP.layer)
+    window.L.circleMarker(g, {radius:8, color:"#fff", weight:2, fillColor:MAP_KINDS[it.k][1], fillOpacity:.95}).addTo(MAP.layer)
       .bindPopup(`<b>${esc(it.t)}</b>${it.s?`<br><span style="color:#a1a1a6">${esc(it.s)}</span>`:""}<br><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(it.q)}" target="_blank" rel="noopener">Google Maps</a> · <a href="#" data-act="edit" data-sec="${esc(it.sec)}" data-id="${esc(it.id)}">Edit</a>`); });
   if (!MAP.userMoved && pts.length) MAP.map.fitBounds(pts, {padding:[30,30], maxZoom:12});
 }
@@ -1852,10 +1852,10 @@ async function mountMap(){
   }
   if (!document.body.contains(el)) return;
   if (MAP.map){ MAP.view = {c:MAP.map.getCenter(), z:MAP.map.getZoom()}; MAP.map.remove(); }
-  MAP.map = L.map(el, {zoomControl:true}).setView(MAP.userMoved&&MAP.view?MAP.view.c:[48,8], MAP.userMoved&&MAP.view?MAP.view.z:4);
+  MAP.map = window.L.map(el, {zoomControl:true}).setView(MAP.userMoved&&MAP.view?MAP.view.c:[48,8], MAP.userMoved&&MAP.view?MAP.view.z:4);
   MAP.map.on("dragstart", ()=>{ MAP.userMoved = true; });
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:18, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(MAP.map);
-  MAP.layer = L.layerGroup().addTo(MAP.map);
+  window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:18, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(MAP.map);
+  MAP.layer = window.L.layerGroup().addTo(MAP.map);
   MAP.map.on("moveend", ()=>{ MAP.view = {c:MAP.map.getCenter(), z:MAP.map.getZoom()}; });
   // Leaflet stops clicks inside popups from bubbling, so wire the Edit links here.
   MAP.map.on("popupopen", e=>e.popup.getElement().querySelectorAll("[data-act=edit]").forEach(a=>a.addEventListener("click", ev=>{ ev.preventDefault(); ev.stopPropagation(); openSheet(a.dataset.sec, a.dataset.id); })));
@@ -2062,17 +2062,50 @@ function routeStops(){
   if (r[0]) r[0].brk = true;
   return r;
 }
+const MODES = [["flight","Flights"],["train","Trains"],["bus","Buses"],["ferry","Ferries"],["car","Car"]];
+const modeOf = k => MODES.some(m=>m[0]===k) ? k : "other";
+// The route the map shows, after the mode chips, the Planned chip and the trip filter
+function mapRoute(){
+  let r = routeStops();
+  if (WORLD.trip) r = r.filter(p=>p.tripId===WORLD.trip).map((p,i)=>Object.assign({}, p, {brk: i===0 || p.brk}));
+  if (!WORLD.planned) r = r.filter(p=>p.status==="visited");
+  return r;
+}
+const legOn = p => !p.brk && !WORLD.off[modeOf(p.transport)];
+// Km is a straight-line estimate per leg: city to city when the city is known, else the country's centre
+function legKm(a, b){
+  const x = stopLL(a), y = stopLL(b); return x && y ? haversine(x, y) : 0;
+}
+// Nights at each place on your trips, so far
+function cityNights(){
+  const t = today(), out = {};
+  S.trips.forEach(tr=>{ if (WORLD.trip && tr.id!==WORLD.trip) return; tripLegs(tr).forEach(l=>{ if (l.p.src!=="stop") return; const end = l.leave < t ? l.leave : t; const n = end > l.arrive ? daysBetween(l.arrive, end) : 0;
+    const k = (l.p.city||ccName(l.p.cc)).toLowerCase()+"|"+l.p.cc; out[k] = out[k] || {name:placeName(l.p), cc:l.p.cc, n:0, planned:0}; out[k].n += n; out[k].planned += daysBetween(l.arrive, l.leave) - n; }); });
+  return out;
+}
 function worldStats(){
-  const stops = allStops().concat(routeStops());
+  const r = mapRoute(), stops = WORLD.trip ? r : allStops().concat(r);
   const visited = new Set(), planned = new Set(), cities = new Set();
-  stops.forEach(s=>{ if (!s.cc) return; if (s.status==="visited"){ visited.add(s.cc); if (s.city) cities.add(s.city.toLowerCase()+"|"+s.cc); } else if (!s.home) planned.add(s.cc); });
+  stops.forEach(s=>{ if (!s.cc) return; if (WORLD.trip && s.home) return; if (s.status==="visited"){ visited.add(s.cc); if (s.city) cities.add(s.city.toLowerCase()+"|"+s.cc); } else if (!s.home) planned.add(s.cc); });
   visited.forEach(c=>planned.delete(c));
-  const r = routeStops(); let km = 0; const byT = {};
-  for (let i=1;i<r.length;i++){ if (r[i].brk || r[i].status!=="visited") continue; const a = stopLL(r[i-1]), b = stopLL(r[i]); if (!a||!b) continue; const d = haversine(a,b); km += d; const k = r[i].transport||"other"; byT[k] = (byT[k]||0)+d; }
-  return {visited, planned, cities, km, byT};
+  let km = 0; const byT = {};
+  for (let i=1;i<r.length;i++){ if (!legOn(r[i]) || r[i].status!=="visited") continue; const d = legKm(r[i-1], r[i]); km += d; const k = modeOf(r[i].transport); byT[k] = (byT[k]||0)+d; }
+  const cn = Object.values(cityNights()), nights = cn.reduce((a,c)=>a+c.n,0), top = cn.filter(c=>c.n>0).sort((a,b)=>b.n-a.n)[0];
+  return {visited, planned, cities, km, byT, nights, top};
+}
+const kmText = km => km>=10000 ? Math.round(km/1000)+"k" : km>=1000 ? (km/1000).toFixed(1)+"k" : String(Math.round(km));
+function worldStatsHtml(){
+  const s = worldStats();
+  const byT = MODES.concat([["other","Other"]]).filter(([k])=>s.byT[k]>1).map(([k,l])=>`<span class="tag">${esc(l)} ${Math.round(s.byT[k]).toLocaleString()} km</span>`).join("");
+  return `<div class="stat-row">
+    <div class="wstat"><div class="n">${s.visited.size}</div><div class="l">countries</div></div>
+    <div class="wstat"><div class="n">${s.cities.size}</div><div class="l">cities</div></div>
+    <div class="wstat"><div class="n">${kmText(s.km)}</div><div class="l">km</div></div>
+    <div class="wstat"><div class="n">${s.nights}</div><div class="l">nights away</div></div></div>
+    ${byT||s.top?`<div class="row" style="flex-wrap:wrap;gap:8px">${byT}${s.top?`<span class="tag accent">Most nights: ${esc(s.top.name)}</span>`:""}</div>`:""}`;
 }
 function haversine(a,b){ const R=6371, toR=x=>x*Math.PI/180, dLa=toR(b[0]-a[0]), dLo=toR(b[1]-a[1]); const h = Math.sin(dLa/2)**2 + Math.cos(toR(a[0]))*Math.cos(toR(b[0]))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
-const WORLD = {topo:null, geo:null, centers:{}, map:null, layer:null, route:true, loading:null};
+const WORLD = {topo:null, geo:null, centers:{}, map:null, layer:null, loading:null, off:{}, planned:true, trip:"", frame:"europe"};
 function stopQuery(s){ return s.q || (s.city ? s.city+(s.cc?", "+ccName(s.cc):"") : ""); }
 function stopLL(s){ const q = stopQuery(s); if (q && Array.isArray(GEO[q])) return GEO[q]; return s.cc && WORLD.centers[s.cc] || null; }
 async function loadWorld(){
@@ -2095,30 +2128,31 @@ function arc(a, b, n=24){ // gentle curve between two points, bowed sideways
   for (let i=0;i<=n;i++){ const t=i/n, u=1-t; pts.push([u*u*a[0]+2*u*t*c[0]+t*t*b[0], u*u*a[1]+2*u*t*c[1]+t*t*b[1]]); }
   return pts;
 }
+const LINE = {flight:{weight:2}, train:{weight:2.5}, bus:{weight:2.5, dashArray:"1 6", lineCap:"round"}, ferry:{weight:2, dashArray:"8 6"}, car:{weight:1.2}, other:{weight:1.5, dashArray:"2 4"}};
 function drawWorld(){
   if (!WORLD.map || !WORLD.geo) return;
   const css = getComputedStyle(document.documentElement), acc = css.getPropertyValue("--accent").trim()||"#5E6AD2";
-  const s = worldStats();
+  const s = worldStats(), sEl = document.getElementById("wstats"); if (sEl) sEl.innerHTML = worldStatsHtml();
   WORLD.layer.clearLayers();
-  L.geoJSON(WORLD.geo, {style:f=>{ const cc = f.properties.a2, v = s.visited.has(cc), p = s.planned.has(cc);
+  window.L.geoJSON(WORLD.geo, {style:f=>{ const cc = f.properties.a2, v = s.visited.has(cc), p = s.planned.has(cc);
     return {color: v||p ? acc : "#3a3a3a", weight: v?1:p?1:.5, dashArray: p?"3 3":null, fillColor: v||p ? acc : "#1e1e1e", fillOpacity: v?.85:p?.28:1}; },
     onEachFeature:(f,l)=>{ const cc = f.properties.a2; l.bindTooltip(flag(cc)+" "+(ccName(cc)||f.properties.name)+(s.visited.has(cc)?" · visited":s.planned.has(cc)?" · planned":""), {sticky:true}); }
   }).addTo(WORLD.layer);
-  const r = routeStops(); const pts = [];
+  const r = mapRoute(); const pts = [];
   r.forEach((st,i)=>{ const ll = stopLL(st); if (!ll) return; pts.push(ll);
-    if (WORLD.route && i>0 && !st.brk){ const prev = r[i-1]; const a = prev && stopLL(prev);
-      if (a && (a[0]!==ll[0] || a[1]!==ll[1])){ const line = arc(a, ll); const planned = st.status!=="visited";
-        L.polyline(line, {color:acc, weight:2, opacity:planned?.6:.95, dashArray:planned?"6 6":null}).addTo(WORLD.layer);
-        const ic = tIcon(st.transport); if (ic) L.marker(line[Math.floor(line.length/2)], {icon:L.divIcon({className:"leg-ic", html:ic, iconSize:[22,22]}), interactive:false}).addTo(WORLD.layer); } }
+    if (i>0 && legOn(st)){ const a = stopLL(r[i-1]);
+      if (a && (a[0]!==ll[0] || a[1]!==ll[1])){ const m = modeOf(st.transport), line = m==="flight" ? arc(a, ll) : [a, ll], planned = st.status!=="visited";
+        window.L.polyline(line, Object.assign({color:acc, opacity:planned?.45:.95}, LINE[m])).addTo(WORLD.layer); } }
   });
-  // one dot per place, numbered by first visit
-  const seen = new Map(); let n = 0;
-  r.forEach(st=>{ const ll = stopLL(st); if (!ll) return; const key = ll.join(","); if (!seen.has(key)) seen.set(key, {ll, n:++n, st, list:[]}); seen.get(key).list.push(st); });
-  allStops().filter(x=>!x.date).forEach(st=>{ const ll = stopLL(st); if (!ll) return; const key = ll.join(","); if (!seen.has(key)) seen.set(key, {ll, n:"", st, list:[st]}); });
-  seen.forEach(({ll,n,st,list})=>{ const planned = list.every(x=>x.status!=="visited") && !st.home;
-    L.marker(ll, {icon:L.divIcon({className:"stop-dot"+(planned?" planned":"")+(st.home?" home":""), html:st.home?"★":String(n||"•"), iconSize:[22,22]})}).addTo(WORLD.layer)
-      .bindPopup(`<b>${flag(st.cc)} ${esc(st.city||ccName(st.cc))}${st.home?" (home)":""}</b><br>${list.filter(x=>x.date).map(x=>`${fmtD(x.date,{day:"numeric",month:"short",year:"numeric"})}${x.transport?" · "+tName(x.transport):""}`).join("<br>")||"Visited"}`); });
-  if (!WORLD.fitted){ WORLD.fitted = true; const b = pts.length>1 ? L.latLngBounds(pts) : null; if (b) WORLD.map.fitBounds(b, {padding:[30,30], maxZoom:5}); else WORLD.map.setView([45,10], 3); }
+  // one dot per place, sized by nights spent there
+  const nights = cityNights(), seen = new Map();
+  r.forEach(st=>{ const ll = stopLL(st); if (!ll) return; const key = ll.join(","); if (!seen.has(key)) seen.set(key, {ll, st, list:[]}); seen.get(key).list.push(st); });
+  if (!WORLD.trip) allStops().filter(x=>!x.date).forEach(st=>{ const ll = stopLL(st); if (!ll) return; const key = ll.join(","); if (!seen.has(key)) seen.set(key, {ll, st, list:[st]}); });
+  seen.forEach(({ll,st,list})=>{ const planned = list.every(x=>x.status!=="visited") && !st.home;
+    const n = (nights[(st.city||ccName(st.cc)).toLowerCase()+"|"+st.cc]||{}).n||0, d = st.home ? 20 : Math.min(30, 12 + Math.round(Math.sqrt(n)*4));
+    window.L.marker(ll, {icon:window.L.divIcon({className:"stop-dot"+(planned?" planned":"")+(st.home?" home":""), html:st.home?"★":"", iconSize:[d,d]})}).addTo(WORLD.layer)
+      .bindPopup(`<b>${flag(st.cc)} ${esc(st.city||ccName(st.cc))}</b>${n?`<br>${n} night${n===1?"":"s"}`:""}<br>${list.filter(x=>x.date).map(x=>`${fmtD(x.date,{day:"numeric",month:"short",year:"numeric"})}${x.transport?" · "+tName(x.transport):""}`).join("<br>")||"Visited"}`); });
+  if (!WORLD.fitted){ WORLD.fitted = true; const b = WORLD.frame==="europe" && !WORLD.trip ? window.L.latLngBounds([[36,-10],[60,30]]) : pts.length>1 ? window.L.latLngBounds(pts) : null; if (b) WORLD.map.fitBounds(b, {padding:[30,30], maxZoom:5}); else WORLD.map.setView([45,10], 3); }
 }
 async function mountWorld(){
   const el = document.getElementById("world"); if (!el || el.dataset.ready) return; el.dataset.ready = "1";
@@ -2128,33 +2162,115 @@ async function mountWorld(){
   } catch(e){ el.innerHTML = `<div class="empty">The map couldn't load<br>Check your connection and try again</div>`; return; }
   if (!document.body.contains(el)) return;
   const view = WORLD.map ? {c:WORLD.map.getCenter(), z:WORLD.map.getZoom()} : null; if (WORLD.map) WORLD.map.remove();
-  WORLD.map = L.map(el, {zoomControl:true, attributionControl:true, worldCopyJump:true, minZoom:1, maxZoom:8});
+  WORLD.map = window.L.map(el, {zoomControl:true, attributionControl:true, worldCopyJump:true, minZoom:1, maxZoom:8});
   WORLD.map.attributionControl.setPrefix(false).addAttribution("Natural Earth");
   if (view){ WORLD.map.setView(view.c, view.z); WORLD.fitted = true; } else WORLD.fitted = false;
-  WORLD.layer = L.layerGroup().addTo(WORLD.map);
+  WORLD.layer = window.L.layerGroup().addTo(WORLD.map);
   drawWorld();
   // look up city coordinates we don't have yet (OpenStreetMap, cached on the phone)
   allStops().concat(routeStops()).forEach(s=>{ const q = stopQuery(s); if (q && GEO[q]===undefined && !MAP.queue.includes(q)) MAP.queue.push(q); }); geoNext();
 }
 function viewWorld(){
-  const s = worldStats(), t = today();
-  const stats = `<div class="stat-row">
-    <div class="wstat"><div class="n">${s.visited.size}</div><div class="l">countries</div></div>
-    <div class="wstat"><div class="n">${s.cities.size}</div><div class="l">cities</div></div>
-    <div class="wstat"><div class="n">${s.km>=1000?(s.km/1000).toFixed(1)+"k":Math.round(s.km)}</div><div class="l">km travelled</div></div>
-    <div class="wstat"><div class="n">${s.planned.size}</div><div class="l">planned</div></div></div>`;
-  const byT = Object.entries(s.byT).filter(([,v])=>v>1).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span class="tag">${esc(tName(k)||"Other")} ${Math.round(v).toLocaleString()} km</span>`).join(" ");
+  const t = today(), used = new Set(routeStops().filter(p=>!p.brk).map(p=>modeOf(p.transport)));
+  const chips = MODES.filter(([k])=>used.has(k)).map(([k,l])=>`<button class="chip" data-act="wMode" data-k="${esc(k)}" aria-pressed="${esc(!WORLD.off[k])}">${tIcon(k)}${esc(l)}</button>`).join("") + `<button class="chip" data-act="wPlanned" aria-pressed="${esc(WORLD.planned)}">Planned</button>`;
+  const trips = S.trips.filter(tr=>tr.start).sort((a,b)=>a.start.localeCompare(b.start));
+  const tripSel = trips.length ? `<label class="sr" for="w_trip">Show trip</label><select id="w_trip" class="w-trip"><option value="">All trips</option>${trips.map(tr=>`<option value="${esc(tr.id)}"${WORLD.trip===tr.id?" selected":""}>${esc(tr.name)}</option>`).join("")}</select>` : "";
   const r = routeStops().filter(x=>x.src==="stop").reverse();
   const undated = allStops().filter(x=>!x.date);
   const row = x=>{ const tr = x.tripId && S.trips.find(t=>t.id===x.tripId);
     const act = x.src==="stop" ? `data-act="edit" data-sec="stops" data-id="${esc(x.id)}"` : `data-act="trip" data-id="${esc(x.tripId)}"`;
     return `<button class="item" ${act}><span class="flag">${flag(x.cc)||svg("globe")}</span><div class="main"><div class="t">${esc(x.city||ccName(x.cc)||"Somewhere")}${x.city&&x.cc?` <span class="muted small">${esc(ccName(x.cc))}</span>`:""}</div><div class="s">${esc([x.date?fmtD(x.date,{day:"numeric",month:"short",year:"numeric"}):"", x.transport?tName(x.transport):"", tr?tr.name:""].filter(Boolean).join(" · "))}</div></div><span class="tag${x.status==="visited"?" good":" stamp"}">${x.status==="visited"?"Been":"Planned"}</span></button>`; };
-  return stats + (byT?`<div class="row" style="flex-wrap:wrap;gap:8px">${byT}</div>`:"") +
-    `<div id="world" class="mapbox world"></div>
-     <div class="row between"><label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-act="worldRoute"${WORLD.route?" checked":""}> Show route</label><span class="small muted" id="mapMsg"></span></div>
+  return `<div id="wstats" class="stack">${worldStatsHtml()}</div>
+    <div class="seg" role="group" aria-label="Map framing">${[["europe","Europe"],["world","World"]].map(([k,l])=>`<button data-act="wFrame" data-k="${k}" aria-pressed="${esc(WORLD.frame===k)}">${l}</button>`).join("")}</div>
+    <div id="world" class="mapbox world"></div><span class="small muted" id="mapMsg"></span>
+    <div class="chips w-chips" role="group" aria-label="Lines on the map">${chips}</div>${tripSel}
+    <div class="card stack poster-card"><h3>Save image</h3>
+      <div class="row" style="gap:8px"><button class="btn" data-act="poster" data-k="post" style="flex:1">Post 4:5</button><button class="btn" data-act="poster" data-k="story" style="flex:1">Story 9:16</button></div></div>
      <div class="row" style="gap:8px"><button class="btn primary" data-act="add" data-sec="stops" style="flex:1">Add a place</button><button class="btn" data-act="add" data-sec="trips" style="flex:1">Plan a trip</button></div>
      ${r.length?`<section class="stack"><h2>Your route</h2><div class="list">${r.map(row).join("")}</div></section>`:""}
      ${undated.length?`<section class="stack"><h2>Been before</h2><div class="list">${undated.map(row).join("")}</div></section>`:""}`;
+}
+
+document.addEventListener("change", e=>{ if (e.target.id!=="w_trip") return; WORLD.trip = e.target.value; WORLD.fitted = false; drawWorld(); });
+
+/* ---------- map poster ----------
+   Drawn on a canvas, so it needs no map tiles and looks the same on every phone. Europe framing
+   puts home as a small inset when home is far away (Singapore), with its line running in. */
+const POSTER = {post:[1080,1350], story:[1080,1920]};
+const merc = ([lat, lon]) => [(lon+180)/360, (1 - Math.log(Math.tan(Math.PI/4 + Math.max(-85, Math.min(85, lat))*Math.PI/360))/Math.PI)/2];
+function posterFrame(pts, frame){
+  if (frame==="europe") return {lat0:31, lat1:62, lon0:-12, lon1:32};
+  if (!pts.length) return {lat0:-50, lat1:70, lon0:-170, lon1:180};
+  let lat0=90, lat1=-90, lon0=180, lon1=-180; pts.forEach(([a,o])=>{ lat0=Math.min(lat0,a); lat1=Math.max(lat1,a); lon0=Math.min(lon0,o); lon1=Math.max(lon1,o); });
+  const pa = Math.max(6, (lat1-lat0)*.15), po = Math.max(8, (lon1-lon0)*.15);
+  return {lat0:lat0-pa, lat1:lat1+pa, lon0:lon0-po, lon1:lon1+po};
+}
+// projection that fits a lat/lon box into a pixel box, keeping proportions
+function fitProj(f, x, y, w, h){
+  const a = merc([f.lat1, f.lon0]), b = merc([f.lat0, f.lon1]), sw = b[0]-a[0], sh = b[1]-a[1], k = Math.max(w/sw, h/sh);
+  const ox = x + (w - sw*k)/2, oy = y + (h - sh*k)/2;
+  return ll => { const m = merc(ll); return [ox + (m[0]-a[0])*k, oy + (m[1]-a[1])*k]; };
+}
+function drawCountries(ctx, P, s, acc){
+  WORLD.geo.features.forEach(f=>{ const cc = f.properties.a2, v = s.visited.has(cc), pl = s.planned.has(cc);
+    const polys = f.geometry.type==="Polygon" ? [f.geometry.coordinates] : f.geometry.type==="MultiPolygon" ? f.geometry.coordinates : [];
+    ctx.beginPath();
+    polys.forEach(poly=>poly.forEach(ring=>{ let last = null; ring.forEach(([lon,lat],i)=>{ const [px,py] = P([lat,lon]);
+      if (i===0 || (last && Math.abs(lon-last)>180)) ctx.moveTo(px,py); else ctx.lineTo(px,py); last = lon; }); ctx.closePath(); }));
+    ctx.fillStyle = v ? acc : pl ? "rgba(139,124,246,.22)" : "#17171f"; ctx.fill();
+    ctx.setLineDash(pl && !v ? [5,4] : []); ctx.lineWidth = v||pl ? 1.4 : .8; ctx.strokeStyle = v||pl ? "#b9b0ff" : "#2a2a36"; ctx.stroke(); ctx.setLineDash([]); });
+}
+function drawLeg(ctx, a, b, m, planned, acc){
+  ctx.save(); ctx.strokeStyle = acc; ctx.globalAlpha = planned ? .5 : 1; ctx.lineCap = "round";
+  const st = {flight:[3,[]], train:[4,[]], bus:[4,[1,9]], ferry:[3,[12,8]], car:[2,[]], other:[2,[3,6]]}[m] || [2,[]];
+  ctx.lineWidth = st[0]; ctx.setLineDash(st[1]); ctx.beginPath(); ctx.moveTo(a[0],a[1]);
+  if (m==="flight"){ const mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2, dx=b[0]-a[0], dy=b[1]-a[1]; ctx.quadraticCurveTo(mx - dy*.2, my + dx*.2, b[0], b[1]); } else ctx.lineTo(b[0],b[1]);
+  ctx.stroke(); ctx.restore();
+}
+function posterCanvas(kind){
+  const [W,H] = POSTER[kind], c = document.createElement("canvas"); c.width = W; c.height = H; const ctx = c.getContext("2d");
+  const acc = "#8b7cf6", font = getComputedStyle(document.body).fontFamily || "system-ui, sans-serif";
+  const g = ctx.createLinearGradient(0,0,W,H); g.addColorStop(0,"#0b0820"); g.addColorStop(.55,"#050509"); g.addColorStop(1,"#120b2a"); ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  const s = worldStats(), r = mapRoute(), M = 60, mapH = kind==="story" ? 1240 : 900, mapY = kind==="story" ? 260 : 80;
+  const lls = r.map(stopLL).filter(Boolean), f = posterFrame(lls, WORLD.frame);
+  const inF = ll => ll && ll[0]>=f.lat0 && ll[0]<=f.lat1 && ll[1]>=f.lon0 && ll[1]<=f.lon1;
+  ctx.save(); ctx.beginPath(); ctx.roundRect(M, mapY, W-2*M, mapH, 36); ctx.clip(); ctx.fillStyle = "#07070c"; ctx.fillRect(M, mapY, W-2*M, mapH);
+  const P = fitProj(f, M, mapY, W-2*M, mapH); drawCountries(ctx, P, s, acc);
+  // inset for home when it's off the map (Europe framing)
+  const out = WORLD.frame==="europe" ? r.find(p=>p.home && !inF(stopLL(p))) : null; let insetPt = null;
+  if (out){ const ll = stopLL(out), iw = 240, ih = 170, inner = r.map(stopLL).filter(inF).map(P);
+    // the corner with the fewest of your places under it, top right first
+    const corners = [[W-M-iw-24, mapY+24],[M+24, mapY+24],[W-M-iw-24, mapY+mapH-ih-24],[M+24, mapY+mapH-ih-24]];
+    const hits = ([cx,cy]) => inner.filter(([px,py])=>px>cx-30 && px<cx+iw+30 && py>cy-30 && py<cy+ih+30).length;
+    const [ix, iy] = corners.slice().sort((a,b)=>hits(a)-hits(b))[0];
+    ctx.save(); ctx.beginPath(); ctx.roundRect(ix, iy, iw, ih, 20); ctx.fillStyle = "#07070c"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#3a3550"; ctx.stroke(); ctx.clip();
+    const IP = fitProj({lat0:ll[0]-7, lat1:ll[0]+7, lon0:ll[1]-10, lon1:ll[1]+10}, ix, iy, iw, ih); drawCountries(ctx, IP, s, acc); insetPt = IP(ll); ctx.restore();
+    ctx.fillStyle = "#e9e6ff"; ctx.font = `500 22px ${font}`; ctx.fillText(placeName(out), ix+16, iy+34); }
+  const pos = p => { const ll = stopLL(p); if (!ll) return null; if (out && samePlace(p, out) && !inF(ll)) return insetPt; return P(ll); };
+  for (let i=1;i<r.length;i++){ if (!legOn(r[i])) continue; const a = pos(r[i-1]), b = pos(r[i]); if (a && b && (a[0]!==b[0] || a[1]!==b[1])) drawLeg(ctx, a, b, modeOf(r[i].transport), r[i].status!=="visited", acc); }
+  const nights = cityNights(), done = new Set();
+  r.forEach(p=>{ const q = pos(p); if (!q) return; const k = q.join(","); if (done.has(k)) return; done.add(k);
+    const n = (nights[(p.city||ccName(p.cc)).toLowerCase()+"|"+p.cc]||{}).n||0, rad = p.home ? 11 : Math.min(16, 6 + Math.sqrt(n)*2.2);
+    ctx.beginPath(); ctx.arc(q[0], q[1], rad, 0, Math.PI*2); ctx.fillStyle = p.home ? "#ffffff" : p.status==="visited" ? "#d9d3ff" : "#07070c"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = p.home ? acc : "#b9b0ff"; ctx.stroke(); });
+  ctx.restore();
+  // stats and legend
+  let y = mapY + mapH + (kind==="story" ? 110 : 90);
+  ctx.fillStyle = "#f4f2ff"; ctx.font = `600 56px ${font}`;
+  ctx.fillText(`${s.visited.size} countr${s.visited.size===1?"y":"ies"} · ${s.cities.size} cit${s.cities.size===1?"y":"ies"} · ${Math.round(s.km).toLocaleString()} km`, M, y);
+  y += 64; ctx.font = `400 30px ${font}`; ctx.fillStyle = "#a9a4c9";
+  const tr = WORLD.trip && S.trips.find(t=>t.id===WORLD.trip); ctx.fillText([tr ? tr.name : "", s.nights ? s.nights+" nights away" : "", s.top ? "Most nights in "+s.top.name : ""].filter(Boolean).join(" · "), M, y);
+  y += 62; let x = M; const used = MODES.filter(([k])=>!WORLD.off[k] && r.some((p,i)=>i && !p.brk && modeOf(p.transport)===k));
+  used.forEach(([k,l])=>{ drawLeg(ctx, [x, y-10], [x+54, y-10], k==="flight" ? "train" : k, false, acc); ctx.fillStyle = "#d6d2f0"; ctx.font = `400 28px ${font}`; ctx.fillText(l, x+68, y); x += 68 + ctx.measureText(l).width + 40; });
+  ctx.fillStyle = "#6f6a8f"; ctx.font = `500 26px ${font}`; ctx.fillText("OneExchange", M, H-50);
+  return c;
+}
+function savePoster(kind){
+  if (!WORLD.geo){ toast("The map is still loading"); return; }
+  const c = posterCanvas(kind), url = c.toDataURL("image/png"), bin = atob(url.split(",")[1]), u8 = new Uint8Array(bin.length);
+  for (let i=0;i<bin.length;i++) u8[i] = bin.charCodeAt(i);
+  const name = `oneexchange-${WORLD.frame}-${kind}.png`, file = new File([u8], name, {type:"image/png"});
+  if (navigator.canShare && navigator.canShare({files:[file]})) navigator.share({files:[file]}).catch(()=>{});
+  else { const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
 }
 
 /* ---------- examples ---------- */
@@ -2905,7 +3021,10 @@ function act(a, ds, el, ev){
     case "ratesNow": refreshRates(true); break;
     case "fxManual": { const inp = document.getElementById("fx_manual"), v = Number(String(inp && inp.value || "").replace(",",".")); if (!(v>0)){ toast("Type how many SGD one "+ds.c+" is"); break; } S.settings.rates[ds.c] = v; S.settings.manualRates = Object.assign({}, S.settings.manualRates, {[ds.c]:true}); save("settings"); toast("Rate saved"); break; }
     case "autoRates": S.settings.autoRates = el.checked; save("settings"); if (el.checked) refreshRates(true); break;
-    case "worldRoute": WORLD.route = el.checked; drawWorld(); break;
+    case "wMode": WORLD.off[ds.k] = !WORLD.off[ds.k]; el.setAttribute("aria-pressed", String(!WORLD.off[ds.k])); drawWorld(); break;
+    case "wPlanned": WORLD.planned = !WORLD.planned; el.setAttribute("aria-pressed", String(WORLD.planned)); drawWorld(); break;
+    case "wFrame": WORLD.frame = ds.k; document.querySelectorAll('[data-act="wFrame"]').forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.k===ds.k))); WORLD.fitted = false; drawWorld(); break;
+    case "poster": savePoster(ds.k); break;
     case "mapKind": MAP.show[ds.k] = !MAP.show[ds.k]; render(); break;
     case "unameSave": claimName(); break;
     case "unameEdit": UNAME.editing = true; UNAME.draft = null; render(); break;
