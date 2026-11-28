@@ -728,7 +728,7 @@ function potInfo(){
 function whereItWent(period, cur){
   const m = today().slice(0,7), st = S.settings, by = {};
   const inP = d => period==="month" ? (d||"").slice(0,7)===m : (!st.start || d >= st.start);
-  S.expenses.forEach(e=>{ if (e.settle || kindOf(e)==="pre" || !inP(e.date)) return; const c = catName(e.cat); by[c] = (by[c]||0) + myShareIn(e, cur); });
+  S.expenses.forEach(e=>{ if (e.settle || (period!=="month" && kindOf(e)==="pre") || !inP(e.date)) return; const c = catName(e.cat); by[c] = (by[c]||0) + myShareIn(e, cur); });
   sharedMine().forEach(x=>{ if (!inP(x.date)) return; const c = catName(x.cat||"Travel"); by[c] = (by[c]||0) + conv(x.share, H(), cur); });
   return Object.entries(by).filter(([,v])=>v>0.005).sort((a,b)=>b[1]-a[1]);
 }
@@ -1318,46 +1318,56 @@ function mergeName(from, to){
 // Your spending per month and category (trips and group bills included, before-you-left on its own)
 function monthlyByCat(cur){
   const by = {}, pre = {}, add = (m, c, v) => { (by[m] = by[m] || {})[c] = (by[m][c]||0) + v; };
-  S.expenses.forEach(e=>{ if (e.settle || !e.date) return; const v = myShareIn(e, cur), c = catName(e.cat); if (kindOf(e)==="pre"){ pre[c] = (pre[c]||0)+v; return; } add(e.date.slice(0,7), c, v); });
+  S.expenses.forEach(e=>{ if (e.settle || !e.date) return; const v = myShareIn(e, cur), c = catName(e.cat); if (kindOf(e)==="pre") pre[c] = (pre[c]||0)+v; add(e.date.slice(0,7), c, v); });
   sharedMine().forEach(x=>{ if (x.date) add(x.date.slice(0,7), catName(x.cat||"Travel"), conv(x.share, H(), cur)); });
   return {by, pre};
 }
 function insightMonths(by){
-  const st = S.settings, t = today().slice(0,7), have = Object.keys(by).sort();
-  let a = st.start ? st.start.slice(0,7) : (have[0] || t), z = t;
-  if (have.length){ if (have[0] < a) a = have[0]; if (have[have.length-1] > z) z = have[have.length-1]; }
-  if (st.end && z > st.end.slice(0,7) && !(have.length && have[have.length-1] > st.end.slice(0,7))) z = st.end.slice(0,7);
+  const st = S.settings, t = today().slice(0,7), have = Object.keys(by).sort(), s0 = st.start ? st.start.slice(0,7) : t;
+  let a = have.length ? have[0] : t, z = have.length && have[have.length-1] > t ? have[have.length-1] : t;
+  if (s0 < a && s0 <= t) a = s0;
   if (a > z) a = z;
   const out = []; let m = a; while (m <= z && out.length < 36){ out.push(m); m = addMonth(m+"-01", 1).slice(0,7); }
   return out;
 }
 const mShort = m => new Date(m+"-01T00:00").toLocaleDateString("en-GB",{month:"short"});
 const mLong = m => new Date(m+"-01T00:00").toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+// Every month added up: what it all went on
+function overallDetail(by, months, cur, cat){
+  const sum = {}; months.forEach(m=>Object.entries(by[m]||{}).forEach(([c,v])=>{ sum[c] = (sum[c]||0) + v; }));
+  const rows = Object.entries(sum).filter(([c,v])=>v>0.005 && (!cat || c===cat)).sort((a,b)=>b[1]-a[1]), tot = rows.reduce((s,[,v])=>s+v,0);
+  const span = months.length ? `Since ${mShort(months[0])}` : "";
+  if (!rows.length) return `<div class="empty">Nothing logged yet</div>`;
+  return `<section class="stack"><div class="sect-head"><h2>Overall</h2><span class="num">${cash(tot, cur, 0)}</span></div>
+    ${!cat && rows.length > 1 ? `<div class="card where-body">${donut(rows, cur, span)}</div>` : ""}
+    <div class="list">${rows.map(([c,v])=>`<button class="item" data-act="iCat" data-k="${esc(c)}">${catIc(c)}<div class="main"><div class="t">${esc(c)}</div><div class="s">${tot ? Math.round(v/tot*100)+"% of everything" : ""}</div></div><div class="r num">${cash(v, cur, 0)}</div></button>`).join("")}</div></section>`;
+}
 function viewMoneyInsights(){
   const cur = ui.iCur || L(), cat = ui.iCat, {by, pre} = monthlyByCat(cur), months = insightMonths(by), t = today().slice(0,7);
   const val = m => cat ? ((by[m]||{})[cat]||0) : Object.values(by[m]||{}).reduce((s,v)=>s+v,0);
   const preTot = cat ? (pre[cat]||0) : Object.values(pre).reduce((s,v)=>s+v,0);
-  const sel = ui.iMonth && months.includes(ui.iMonth) ? ui.iMonth : (months.includes(t) ? t : months[months.length-1]);
+  const all = ui.iMonth==="all", sel = !all && ui.iMonth && months.includes(ui.iMonth) ? ui.iMonth : (months.includes(t) ? t : months[months.length-1]);
   const used = [...new Set(Object.values(by).flatMap(o=>Object.keys(o)).concat(Object.keys(pre)))].sort((a,b)=>(CATS.indexOf(a)+1||99)-(CATS.indexOf(b)+1||99));
   const lim = cat && CAT_LIMITS()[cat] ? conv(CAT_LIMITS()[cat], S.settings.limitsCur||L(), cur) : 0;
   const max = Math.max(1, lim*1.15, ...months.map(val));
   const order = used.slice().reverse();
   const cols = months.map(m=>{ const o = by[m]||{}, tot = val(m);
     const segs = cat ? (tot ? `<i style="height:${(tot/max*100).toFixed(2)}%;background:${esc(catColor(cat))}"></i>` : "") : order.filter(c=>o[c]>0).map(c=>`<i style="height:${(o[c]/max*100).toFixed(2)}%;background:${esc(catColor(c))}"></i>`).join("");
-    return `<button class="mcol${m===sel?" on":""}${m>t?" future":""}" data-act="iMonth" data-k="${m}" aria-label="${esc(mLong(m))}, ${cash(tot, cur, 0)}"><span class="v num">${tot ? cash(tot, cur, 0) : ""}</span><span class="bar">${segs}</span><span class="m">${mShort(m)}</span></button>`; }).join("");
+    return `<button class="mcol${!all && m===sel?" on":""}${m>t?" future":""}" data-act="iMonth" data-k="${m}" aria-label="${esc(mLong(m))}, ${cash(tot, cur, 0)}"><span class="v num">${tot ? cash(tot, cur, 0) : ""}</span><span class="bar">${segs}</span><span class="m">${mShort(m)}</span></button>`; }).join("");
   const past = months.filter(m=>m<=t && val(m)>0), avg = past.length ? past.reduce((s,m)=>s+val(m),0)/past.length : 0;
   const curSeg = `<div class="seg mini" role="group" aria-label="Currency">${[...new Set([L(), H()])].map(c=>`<button data-act="iCur" data-k="${c}" aria-pressed="${cur===c}">${c}</button>`).join("")}</div>`;
   const chips = `<div class="chips" role="group" aria-label="Category"><button class="chip" data-act="iCat" data-k="" aria-pressed="${!cat}">All</button>${used.map(c=>`<button class="chip" data-act="iCat" data-k="${esc(c)}" aria-pressed="${cat===c}"><span class="dot" style="background:${esc(catColor(c))}"></span>${esc(c)}</button>`).join("")}</div>`;
   const chart = `<div class="card stack"><div class="row between" style="align-items:baseline"><div><div class="big num">${cash(avg, cur, 0)}</div><div class="small muted">${cat ? esc(cat)+" a month on average" : "A month on average"}</div></div>${curSeg}</div>
     <div class="mchart" style="--n:${months.length}">${lim ? `<span class="wline" style="bottom:${(20 + lim/max*180).toFixed(1)}px"></span>` : ""}${cols}</div>
-    ${lim ? `<div class="small muted">The line is your ${cash(lim, cur, 0)} limit</div>` : ""}${preTot ? `<div class="small muted num">Before you left ${cash(preTot, cur, 0)}, not in the chart</div>` : ""}</div>`;
+    ${lim ? `<div class="small muted">The line is your ${cash(lim, cur, 0)} limit</div>` : ""}${preTot ? `<div class="small muted num">Includes ${cash(preTot, cur, 0)} before you left</div>` : ""}</div>`;
+  const pSeg = `<div class="seg" role="group" aria-label="Period"><button data-act="iMonth" data-k="${sel}" aria-pressed="${!all}">${esc(mLong(sel))}</button><button data-act="iMonth" data-k="all" aria-pressed="${all}">Overall</button></div>`;
   // the month you tapped: what it went on, and the change from the month before
   const prev = months[months.indexOf(sel)-1], o = by[sel]||{}, po = prev ? by[prev]||{} : {}, tot = val(sel), ptot = prev ? val(prev) : 0;
   const delta = (a, b) => { if (!b) return ""; const d = (a-b)/b; if (Math.abs(d) < 0.005) return `<span class="small muted">same</span>`; return `<span class="small num" style="color:${d>0?"var(--bad)":"var(--good-ink)"}">${d>0?"+":"−"}${Math.round(Math.abs(d)*100)}%</span>`; };
   const rows = Object.entries(o).filter(([c,v])=>v>0.005 && (!cat || c===cat)).sort((a,b)=>b[1]-a[1]);
   const detail = `<section class="stack"><div class="sect-head"><h2>${esc(mLong(sel))}</h2><span class="row" style="gap:8px"><span class="num">${cash(tot, cur, 0)}</span>${delta(tot, ptot)}</span></div>
     ${rows.length ? `<div class="list">${rows.map(([c,v])=>`<button class="item" data-act="mScreen" data-k="expenses" data-view="month" data-f="cat:${esc(c)}" data-date="${sel}-01">${catIc(c)}<div class="main"><div class="t">${esc(c)}</div><div class="s">${tot ? Math.round(v/tot*100)+"% of the month" : ""}${prev && po[c] ? " · "+cash(po[c], cur, 0)+" in "+mShort(prev) : ""}</div></div><div class="r num"><div>${cash(v, cur, 0)}</div>${delta(v, po[c]||0)}</div></button>`).join("")}</div>` : `<div class="empty">Nothing logged in ${esc(mLong(sel))}</div>`}</section>`;
-  return topBar("Insights", backBtn()) + chips + chart + detail;
+  return topBar("Insights", backBtn()) + chips + chart + pSeg + (all ? overallDetail(by, months, cur, cat) : detail);
 }
 
 function viewMoney(){
