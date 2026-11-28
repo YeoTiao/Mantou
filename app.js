@@ -3,7 +3,7 @@
 "use strict";
 /* ---------- icons ----------
    Lucide (ISC licence), one set at one stroke. svg(name) gives an inline icon that takes the text colour. */
-const ICON_PATHS = {"back":"<path d=\"m15 18-6-6 6-6\"/>","next":"<path d=\"m9 18 6-6-6-6\"/>","home":"<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>","money":"<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/>","travel":"<path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z\"/>","school":"<path d=\"M8 2v4\"/><path d=\"M16 2v4\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M3 10h18\"/>","more":"<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>","wallet":"<path d=\"M16 10h2\"/><path d=\"M16 14h2\"/><path d=\"M6.17 15a3 3 0 0 1 5.66 0\"/><circle cx=\"9\" cy=\"11\" r=\"2\"/><rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/>","pack":"<path d=\"M6 20a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2\"/><path d=\"M8 18V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v14\"/><path d=\"M10 20h4\"/><circle cx=\"16\" cy=\"20\" r=\"2\"/><circle cx=\"8\" cy=\"20\" r=\"2\"/>","sos":"<path d=\"M7 18v-6a5 5 0 1 1 10 0v6\"/><path d=\"M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z\"/><path d=\"M21 12h1\"/><path d=\"M18.5 4.5 18 5\"/><path d=\"M2 12h1\"/><path d=\"M12 2v1\"/><path d=\"m4.929 4.929.707.707\"/><path d=\"M12 12v6\"/>","pin":"<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>","map":"<path d=\"M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z\"/><path d=\"M15 5.764v15\"/><path d=\"M9 3.236v15\"/>","house":"<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>","star":"<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z\"/>","book":"<path d=\"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4\"/><path d=\"M2 6h4\"/><path d=\"M2 10h4\"/><path d=\"M2 14h4\"/><path d=\"M2 18h4\"/><path d=\"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z\"/>","gear":"<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","camera":"<path d=\"M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z\"/><circle cx=\"12\" cy=\"13\" r=\"3\"/>","bed":"<path d=\"M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8\"/><path d=\"M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4\"/><path d=\"M12 4v6\"/><path d=\"M2 18h20\"/>","plane":"<path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z\"/>","train":"<path d=\"M8 3.1V7a4 4 0 0 0 8 0V3.1\"/><path d=\"m9 15-1-1\"/><path d=\"m15 15 1-1\"/><path d=\"M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z\"/><path d=\"m8 19-2 3\"/><path d=\"m16 19 2 3\"/>","bus":"<path d=\"M8 6v6\"/><path d=\"M15 6v6\"/><path d=\"M2 12h19.6\"/><path d=\"M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/><path d=\"M9 18h5\"/><circle cx=\"16\" cy=\"18\" r=\"2\"/>","car":"<path d=\"M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2\"/><circle cx=\"7\" cy=\"17\" r=\"2\"/><path d=\"M9 17h6\"/><circle cx=\"17\" cy=\"17\" r=\"2\"/>","ferry":"<path d=\"M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1\"/><path d=\"M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76\"/><path d=\"M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6\"/><path d=\"M12 10v4\"/><path d=\"M12 2v3\"/>","walk":"<path d=\"M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z\"/><path d=\"M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z\"/><path d=\"M16 17h4\"/><path d=\"M4 13h4\"/>","sight":"<line x1=\"3\" x2=\"21\" y1=\"22\" y2=\"22\"/><line x1=\"6\" x2=\"6\" y1=\"18\" y2=\"11\"/><line x1=\"10\" x2=\"10\" y1=\"18\" y2=\"11\"/><line x1=\"14\" x2=\"14\" y1=\"18\" y2=\"11\"/><line x1=\"18\" x2=\"18\" y1=\"18\" y2=\"11\"/><polygon points=\"12 2 20 7 4 7\"/>","food":"<path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\"/><path d=\"M7 2v20\"/><path d=\"M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7\"/>","cafe":"<path d=\"M10 2v2\"/><path d=\"M14 2v2\"/><path d=\"M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1\"/><path d=\"M6 2v2\"/>","night":"<path d=\"M8 22h8\"/><path d=\"M7 10h10\"/><path d=\"M12 15v7\"/><path d=\"M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5Z\"/>","shop":"<path d=\"M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z\"/><path d=\"M3 6h18\"/><path d=\"M16 10a4 4 0 0 1-8 0\"/>","nature":"<path d=\"M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0Z\"/><path d=\"M7 16v6\"/><path d=\"M13 19v3\"/><path d=\"M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5\"/>","museum":"<line x1=\"22\" x2=\"2\" y1=\"6\" y2=\"6\"/><line x1=\"22\" x2=\"2\" y1=\"18\" y2=\"18\"/><line x1=\"6\" x2=\"6\" y1=\"2\" y2=\"22\"/><line x1=\"18\" x2=\"18\" y1=\"2\" y2=\"22\"/>","study":"<path d=\"M12 7v14\"/><path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"/>","campus":"<path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/><path d=\"M22 10v6\"/><path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/>","globe":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/><path d=\"M2 12h20\"/>"};
+const ICON_PATHS = {"back":"<path d=\"m15 18-6-6 6-6\"/>","next":"<path d=\"m9 18 6-6-6-6\"/>","home":"<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>","money":"<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/>","travel":"<path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z\"/>","school":"<path d=\"M8 2v4\"/><path d=\"M16 2v4\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M3 10h18\"/>","more":"<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>","wallet":"<path d=\"M16 10h2\"/><path d=\"M16 14h2\"/><path d=\"M6.17 15a3 3 0 0 1 5.66 0\"/><circle cx=\"9\" cy=\"11\" r=\"2\"/><rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/>","pack":"<path d=\"M6 20a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2\"/><path d=\"M8 18V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v14\"/><path d=\"M10 20h4\"/><circle cx=\"16\" cy=\"20\" r=\"2\"/><circle cx=\"8\" cy=\"20\" r=\"2\"/>","sos":"<path d=\"M7 18v-6a5 5 0 1 1 10 0v6\"/><path d=\"M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z\"/><path d=\"M21 12h1\"/><path d=\"M18.5 4.5 18 5\"/><path d=\"M2 12h1\"/><path d=\"M12 2v1\"/><path d=\"m4.929 4.929.707.707\"/><path d=\"M12 12v6\"/>","pin":"<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>","map":"<path d=\"M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z\"/><path d=\"M15 5.764v15\"/><path d=\"M9 3.236v15\"/>","house":"<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>","star":"<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z\"/>","book":"<path d=\"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4\"/><path d=\"M2 6h4\"/><path d=\"M2 10h4\"/><path d=\"M2 14h4\"/><path d=\"M2 18h4\"/><path d=\"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z\"/>","gear":"<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","camera":"<path d=\"M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z\"/><circle cx=\"12\" cy=\"13\" r=\"3\"/>","bed":"<path d=\"M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8\"/><path d=\"M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4\"/><path d=\"M12 4v6\"/><path d=\"M2 18h20\"/>","plane":"<path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z\"/>","train":"<path d=\"M8 3.1V7a4 4 0 0 0 8 0V3.1\"/><path d=\"m9 15-1-1\"/><path d=\"m15 15 1-1\"/><path d=\"M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z\"/><path d=\"m8 19-2 3\"/><path d=\"m16 19 2 3\"/>","bus":"<path d=\"M8 6v6\"/><path d=\"M15 6v6\"/><path d=\"M2 12h19.6\"/><path d=\"M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/><path d=\"M9 18h5\"/><circle cx=\"16\" cy=\"18\" r=\"2\"/>","car":"<path d=\"M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2\"/><circle cx=\"7\" cy=\"17\" r=\"2\"/><path d=\"M9 17h6\"/><circle cx=\"17\" cy=\"17\" r=\"2\"/>","ferry":"<path d=\"M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1\"/><path d=\"M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76\"/><path d=\"M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6\"/><path d=\"M12 10v4\"/><path d=\"M12 2v3\"/>","walk":"<path d=\"M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z\"/><path d=\"M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z\"/><path d=\"M16 17h4\"/><path d=\"M4 13h4\"/>","sight":"<line x1=\"3\" x2=\"21\" y1=\"22\" y2=\"22\"/><line x1=\"6\" x2=\"6\" y1=\"18\" y2=\"11\"/><line x1=\"10\" x2=\"10\" y1=\"18\" y2=\"11\"/><line x1=\"14\" x2=\"14\" y1=\"18\" y2=\"11\"/><line x1=\"18\" x2=\"18\" y1=\"18\" y2=\"11\"/><polygon points=\"12 2 20 7 4 7\"/>","food":"<path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\"/><path d=\"M7 2v20\"/><path d=\"M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7\"/>","cafe":"<path d=\"M10 2v2\"/><path d=\"M14 2v2\"/><path d=\"M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1\"/><path d=\"M6 2v2\"/>","night":"<path d=\"M8 22h8\"/><path d=\"M7 10h10\"/><path d=\"M12 15v7\"/><path d=\"M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5Z\"/>","shop":"<path d=\"M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z\"/><path d=\"M3 6h18\"/><path d=\"M16 10a4 4 0 0 1-8 0\"/>","nature":"<path d=\"M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0Z\"/><path d=\"M7 16v6\"/><path d=\"M13 19v3\"/><path d=\"M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5\"/>","museum":"<line x1=\"22\" x2=\"2\" y1=\"6\" y2=\"6\"/><line x1=\"22\" x2=\"2\" y1=\"18\" y2=\"18\"/><line x1=\"6\" x2=\"6\" y1=\"2\" y2=\"22\"/><line x1=\"18\" x2=\"18\" y1=\"2\" y2=\"22\"/>","study":"<path d=\"M12 7v14\"/><path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"/>","campus":"<path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/><path d=\"M22 10v6\"/><path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/>","download":"<path d=\"M12 15V3\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/>","globe":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/><path d=\"M2 12h20\"/>"};
 const svg = (name, cls) => `<svg class="ic${cls?" "+cls:""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]||""}</svg>`;
 const I = new Proxy({}, {get:(_, k)=>svg(k)});
 
@@ -11,14 +11,14 @@ const I = new Proxy({}, {get:(_, k)=>svg(k)});
 const CURRENCIES = ["SGD","EUR","GBP","USD","CHF","CZK","HUF","PLN","SEK","NOK","DKK","ISK","TRY","RON","BGN","MAD","AUD","NZD","CAD","JPY","KRW","CNY","HKD","TWD","THB","MYR","IDR","INR"];
 // Approximate value of 1 unit in SGD. Editable in Settings.
 const DEFAULT_RATES_SGD = {CZK:0.057,HUF:0.0036,PLN:0.33,ISK:0.0095,TRY:0.033,RON:0.29,BGN:0.74,MAD:0.13,SGD:1,EUR:1.50,GBP:1.73,USD:1.30,AUD:0.86,NZD:0.78,CAD:0.95,CHF:1.62,SEK:0.135,NOK:0.125,DKK:0.20,JPY:0.0088,KRW:0.00095,CNY:0.18,HKD:0.167,TWD:0.041,THB:0.039,MYR:0.30,IDR:0.00008,INR:0.0155};
-const CATS = ["Rent","Food","Groceries","Transport","Travel","School","Fun","Shopping","Phone & bills","Other"];
-const CAT_COLORS = {"Rent":"#6C5BA8","Food":"#D0743C","Groceries":"#4F9A55","Transport":"#2F7DB8","Travel":"#5E6AD2","School":"#B08A1E","Fun":"#C2508A","Shopping":"#8C6A4E","Phone & bills":"#5E7681","Other":"#8A8F93","Shared trips":"#828FFF"};
+const CATS = ["Accommodation","Food","Groceries","Transport","Travel","School","Fun","Shopping","Phone & bills","Other"];
+const CAT_COLORS = {"Accommodation":"#6C5BA8","Rent":"#6C5BA8","Food":"#D0743C","Groceries":"#4F9A55","Transport":"#2F7DB8","Travel":"#5E6AD2","School":"#B08A1E","Fun":"#C2508A","Shopping":"#8C6A4E","Phone & bills":"#5E7681","Other":"#8A8F93","Shared trips":"#828FFF"};
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
-const SECTIONS = ["settings","expenses","trips","plans","flights","stays","classes","deadlines","wallet","packing","contacts","places","journal","housing","bucket","stops"];
+const SECTIONS = ["settings","expenses","trips","plans","flights","stays","classes","deadlines","wallet","packing","contacts","places","journal","housing","bucket","stops","recurring","income","owed"];
 // Lists that mirror the WooHoo Google Sheets (see sheets-sync/Code.gs).
 const SHEET_GROUPS = ["Daily","Monthly","Pre-Trip","Travel"];
-const SUB2CAT = {"Accoms":"Travel","Activity":"Fun","Baggage":"Travel","Food":"Food","Gym":"Fun","Haircut":"Other","Housing - Application":"Rent","Housing - Rent":"Rent","Housing - Security Deposit":"Rent","Laundry":"Other","Mobile Data":"Phone & bills","NIL":"Other","Others":"Other","Shopping":"Shopping","Shopping/Health":"Shopping","Transport - Car Hire":"Transport","Transport - Car Rental":"Transport","Transport - Flight":"Travel","Transport - Train/Bus":"Transport","Visa":"School"};
-const CAT2SUB = {"Rent":"Housing - Rent","Food":"Food","Groceries":"Food","Transport":"Transport - Train/Bus","Travel":"Transport - Flight","School":"Others","Fun":"Activity","Shopping":"Shopping","Phone & bills":"Mobile Data","Other":"Others"};
+const SUB2CAT = {"Accoms":"Travel","Activity":"Fun","Baggage":"Travel","Food":"Food","Gym":"Fun","Haircut":"Other","Housing - Application":"Accommodation","Housing - Rent":"Accommodation","Housing - Security Deposit":"Accommodation","Laundry":"Other","Mobile Data":"Phone & bills","NIL":"Other","Others":"Other","Shopping":"Shopping","Shopping/Health":"Shopping","Transport - Car Hire":"Transport","Transport - Car Rental":"Transport","Transport - Flight":"Travel","Transport - Train/Bus":"Transport","Visa":"School"};
+const CAT2SUB = {"Accommodation":"Housing - Rent","Rent":"Housing - Rent","Food":"Food","Groceries":"Food","Transport":"Transport - Train/Bus","Travel":"Transport - Flight","School":"Others","Fun":"Activity","Shopping":"Shopping","Phone & bills":"Mobile Data","Other":"Others"};
 const DECISIONS = ["hell yeah","uh think harder first","noh"];
 const TIERS = ["Must go","Not must but like to go","Okay if convenient","If got time","Meh"];
 
@@ -160,7 +160,7 @@ function keepOrder(old, next){ const pos = new Map((old||[]).map((x,i)=>[x.id,i]
 function gotFirst(){
   if (!CLOUD.uid || CLOUD.ready || !CLOUD.first.settings || SECTIONS.slice(1).some(k=>!CLOUD.first[k])) return;
   try { localStorage.setItem("xc.owner", CLOUD.uid); localStorage.removeItem("xc.dirty"); } catch(e){}
-  CLOUD.mode = "remote"; CLOUD.ready = true; gsSoon();
+  CLOUD.mode = "remote"; CLOUD.ready = true; gsSoon(); moneyTick();
 }
 function cloudPush(secs){
   if (!CLOUD.ref){ if (AUTH.state==="offline") try { localStorage.setItem("xc.dirty","1"); } catch(e){} return; }
@@ -271,22 +271,33 @@ function rate(cur){ const r = S.settings.rates||{}; const home = S.settings.home
 const toHome = (amt,cur) => (Number(amt)||0) * rate(cur||S.settings.home);
 function money(v,cur,dp){ cur = cur||S.settings.home; const n = Number(v)||0; const d = dp!=null?dp:(["JPY","KRW","IDR"].includes(cur)?0:(Math.abs(n)>=1000?0:2));
   return esc(cur)+" "+n.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d}); }
-function myShare(e){ if (e.settle) return 0; const others = splitNames(e.splitWith); return toHome(e.amount,e.cur)/(others.length+1); }
 function splitNames(s){ return String(s||"").split(",").map(x=>x.trim()).filter(Boolean).filter(x=>x.toLowerCase()!=="me"); }
 const isMe = p => !p || p.trim().toLowerCase()==="me";
-function toast(msg){ ui.toast = msg; renderToast(); clearTimeout(toast.t); toast.t = setTimeout(()=>{ui.toast=null;renderToast();},2200); }
-function renderToast(){ let el = document.getElementById("toast"); if (!ui.toast){ if (el) el.remove(); return; } if(!el){ el=document.createElement("div"); el.id="toast"; el.className="toast"; el.setAttribute("role","status"); document.body.appendChild(el);} el.textContent = ui.toast; }
+// A toast can carry Undo for an expense that was just logged
+function toast(msg, undoId){ ui.toast = msg; ui.toastUndo = undoId||null; renderToast(); clearTimeout(toast.t); toast.t = setTimeout(()=>{ui.toast=null;ui.toastUndo=null;renderToast();}, undoId?5000:2200); }
+function renderToast(){ let el = document.getElementById("toast"); if (!ui.toast){ if (el) el.remove(); return; } if(!el){ el=document.createElement("div"); el.id="toast"; el.className="toast"; el.setAttribute("role","status"); document.body.appendChild(el);}
+  el.textContent = ui.toast; el.classList.toggle("undo", !!ui.toastUndo);
+  if (ui.toastUndo){ const b = document.createElement("button"); b.className = "btn ghost sm"; b.dataset.act = "undoAdd"; b.dataset.id = ui.toastUndo; b.textContent = "Undo"; el.appendChild(b); } }
 
 /* ---------- form schemas ---------- */
 const curOpts = () => CURRENCIES.map(c=>[c,c]);
 const tripOpts = () => [["","(none)"]].concat(S.trips.map(t=>[t.id,t.name]));
 const SCHEMA = {
+  recurring:{title:"Recurring bill", fields:[{k:"note",label:"What is it?",type:"text",req:true,full:true},{k:"amount",label:"Amount",type:"number",req:true},{k:"cur",label:"Currency",type:"select",opts:curOpts,def:()=>S.settings.local},
+    {k:"cat",label:"Category",type:"select",opts:()=>CATS.map(c=>[c,c]),def:"Accommodation"},{k:"next",label:"Next payment",type:"date",req:true,def:today,hint:"Then the same day every month"},
+    {k:"paidWith",label:"Paid with",type:"select",opts:()=>[["","Not saying"]].concat(METHODS().map(m=>[m,m])),full:true}]},
+  income:{title:"Money in", fields:[{k:"note",label:"Where it comes from",type:"text",req:true,full:true,hint:"Savings, allowance from home, scholarship, part-time pay"},{k:"amount",label:"Amount",type:"number",req:true},{k:"cur",label:"Currency",type:"select",opts:curOpts,def:()=>S.settings.home},
+    {k:"monthly",label:"Every month",type:"checkbox"}]},
+  owed:{title:"Money owed back", fields:[{k:"note",label:"What is it?",type:"text",req:true,full:true,hint:"Flat deposit, refund, reimbursement"},{k:"amount",label:"Amount",type:"number",req:true},{k:"cur",label:"Currency",type:"select",opts:curOpts,def:()=>S.settings.local},
+    {k:"due",label:"Expected by",type:"date"},{k:"received",label:"Received",type:"checkbox"}]},
   expenses:{title:"Expense", fields:[
     {k:"amount",label:"Amount",type:"number",req:true},{k:"cur",label:"Currency",type:"select",opts:curOpts,def:()=>S.settings.local},
     {k:"cat",label:"Category",type:"select",opts:()=>CATS.map(c=>[c,c]),def:"Food"},{k:"date",label:"Date",type:"date",def:today},
     {k:"note",label:"What was it?",type:"text",full:true},
     {k:"paidBy",label:"Paid by",type:"text",def:"me",hint:"\"me\" or a friend's name"},{k:"splitWith",label:"Split with",type:"text",hint:"Friends' names, comma separated"},
     {k:"tripId",label:"Trip",type:"select",opts:tripOpts,full:true},
+    {k:"kind",label:"Counts as",type:"select",opts:()=>[["","Pick for me"],["living","Living costs"],["travel","Travel"],["pre","Before you left"]]},
+    {k:"paidWith",label:"Paid with",type:"select",opts:()=>[["","Not saying"]].concat(METHODS().map(m=>[m,m]))},
     {k:"group",label:"Sheet type",type:"select",opts:()=>[["","Auto"]].concat(SHEET_GROUPS.map(x=>[x,x])),hint:"Daily, Monthly, Pre-Trip or Travel in your budget sheet"},{k:"city",label:"City / country",type:"text"}]},
   trips:{title:"Trip", fields:[{k:"name",label:"Trip name",type:"text",req:true,full:true},{k:"dest",label:"Destination",type:"text",full:true},{k:"start",label:"Start",type:"date",req:true},{k:"end",label:"End",type:"date",req:true},{k:"budget",label:"Trip budget (home currency)",type:"number"},{k:"cc",label:"Country",type:"select",opts:()=>COUNTRY_OPTS(),full:true},{k:"transport",label:"Getting there",type:"select",opts:()=>[["","Not sure yet"]].concat(TRANSPORT.map(([k,i,l])=>[k,l]))},{k:"transportBack",label:"Coming back",type:"select",opts:()=>[["","Same way"]].concat(TRANSPORT.map(([k,i,l])=>[k,l]))},{k:"wanderlog",label:"Wanderlog trip link",type:"text",full:true,hint:"In Wanderlog, tap Share › Copy link and paste it here"},{k:"note",label:"Notes",type:"textarea",full:true}]},
   plans:{title:"Plan", fields:[{k:"title",label:"What",type:"text",req:true,full:true},{k:"date",label:"Date",type:"date",req:true},{k:"time",label:"Time",type:"time"},{k:"place",label:"Where",type:"text",full:true},{k:"note",label:"Notes",type:"textarea",full:true}]},
@@ -353,6 +364,8 @@ function renderSheet(){
   if (!sheet){ root.innerHTML = ""; return; }
   if (sheet.sec === "settings") return renderSettingsSheet(root);
   if (sheet.sec === "paste") return renderPasteSheet(root);
+  if (sheet.sec === "qlog") return renderQuickLog(root);
+  if (sheet.sec === "budget") return renderBudgetSheet(root);
   const sc = SCHEMA[sheet.sec]; const shared = sheet.sec.startsWith("shared");
   const pool = !shared ? S[sheet.sec] : sheet.sec==="sharedTrips" ? SH.trips : sheet.sec==="sharedExp" ? (SH.exp[SH.open]||[]) : (SH.plans[SH.open]||[]);
   const rec = sheet.id ? pool.find(x=>x.id===sheet.id) : null;
@@ -402,9 +415,11 @@ function renderSheet(){
       return;
     }
     if (!rec && sheet.sec==='expenses') out.createdAt = Date.now();
+    if (sheet.sec==='expenses' && (!rec || rec.cur!==out.cur || !(Number(out.fx)>0))) out.fx = liveFx(out.cur);
+    if (sheet.sec==='recurring') out.day = Number(String(out.next).slice(8,10));
     const list = S[sheet.sec]; const i = list.findIndex(x=>x.id===out.id);
     if (i>=0) list[i] = out; else list.push(out);
-    const sec = sheet.sec; closeSheet(); save(sec); pulse(out.id); toast(rec?"Saved":"Added");
+    const sec = sheet.sec; closeSheet(); if (sec==='recurring' && runRecurring()) save(sec,'expenses'); else save(sec); pulse(out.id); toast(rec?"Saved":"Added");
   });
 }
 function renderSettingsSheet(root){
@@ -519,7 +534,7 @@ function viewHome(){
   return topBar("OneExchange") + examplesBanner() + hero + warnH +
     `<section class="stack"><div class="sect-head"><h2>Today, ${fmtDW(t)}</h2><button class="btn ghost sm" data-act="tab" data-k="school">Timetable</button></div>${classesH}</section>` +
     `<section class="stack"><div class="sect-head"><h2>Coming up</h2></div>${nextH}</section>` +
-    `<section class="stack"><div class="sect-head"><h2>This month</h2><button class="btn ghost sm" data-act="tab" data-k="money">Money</button></div>${budgetCard(t.slice(0,7), true)}</section>`;
+    `<section class="stack"><div class="sect-head"><h2>This month</h2><button class="btn ghost sm" data-act="tab" data-k="money">Money</button></div>${moneyMini()}</section>`;
 }
 // The part of a stay's price that falls inside a trip. Your student flat isn't a trip cost.
 function stayCost(x, tr){
@@ -531,56 +546,418 @@ function stayCost(x, tr){
 function rel(s){ const n = daysBetween(today(), s.slice(0,10)); if (n===0) return "today"; if (n===1) return "tomorrow"; if (n===-1) return "yesterday"; return n>0 ? `in ${n} days` : `${-n} days ago`; }
 
 function monthExpenses(m){ return S.expenses.filter(e=>(e.date||"").slice(0,7)===m); }
-function budgetCard(m, compact){
-  const st = S.settings, ex = monthExpenses(m), shm = sharedMine(m), shSum = shm.reduce((s,x)=>s+x.share,0), spent = ex.reduce((s,e)=>s+myShare(e),0) + shSum, b = Number(st.budget)||0;
-  const pct = b ? Math.min(100, spent/b*100) : 0, over = b && spent > b;
-  const [y,mo] = m.split("-").map(Number); const dim = new Date(y,mo,0).getDate();
-  const isCur = m===today().slice(0,7); const dayN = isCur ? new Date().getDate() : dim;
-  const perDay = b ? (b - spent) / Math.max(1, dim - dayN + (isCur?1:0)) : 0;
-  let cats = "";
-  if (!compact){
-    const by = {}; ex.forEach(e=>{ if (e.settle) return; by[e.cat||"Other"] = (by[e.cat||"Other"]||0) + myShare(e); }); if (shSum) by["Shared trips"] = shSum;
-    const rows = Object.entries(by).sort((a,b)=>b[1]-a[1]); const max = rows.length ? rows[0][1] : 1;
-    cats = rows.length ? `<div class="stack" style="gap:8px;margin-top:8px">${rows.map(([c,v])=>`<div class="cat-row"><span>${esc(c)}</span><div class="meter"><i style="width:${v/max*100}%;background:${CAT_COLORS[c]||"var(--accent)"}"></i></div><span class="num">${money(v,null,0)}</span></div>`).join("")}</div>` : "";
+
+/* ---------- money model ----------
+   Every expense keeps the rate it was logged at (fx = 1 unit in SGD), so past totals never move
+   when the euro does. Expenses are living costs, travel, or "before you left" (pre); living costs
+   count against the monthly budget, trips against their own budget, and the semester pot covers both. */
+const SYM = {EUR:"€",GBP:"£",SGD:"S$",USD:"US$"};
+const NO_CENTS = ["JPY","KRW","IDR","HUF","ISK"];
+function cash(v, cur, dp){
+  cur = cur || S.settings.local; const n = Number(v)||0, a = Math.abs(n);
+  const d = dp!=null ? dp : NO_CENTS.includes(cur) || a>=100 || Math.abs(a-Math.round(a))<0.005 ? 0 : 2;
+  return (n<0?"−":"")+esc(SYM[cur]||cur+" ")+a.toLocaleString("en-GB",{minimumFractionDigits:d,maximumFractionDigits:d});
+}
+const L = () => S.settings.local || "EUR";
+const H = () => S.settings.home || "SGD";
+// 1 unit of cur in SGD today; an unknown currency counts as the home currency, like rate() does
+function liveFx(cur){ const r = S.settings.rates||{}; if (cur==="SGD") return 1; if (r[cur]!=null) return r[cur]; return r[H()]||1; }
+const fxOf = e => Number(e.fx)>0 ? Number(e.fx) : liveFx(e.cur||H());
+function inCur(e, cur){ const amt = Number(e.amount)||0; if ((e.cur||H())===cur) return amt; return amt*fxOf(e)/liveFx(cur); }
+const conv = (amt, from, to) => from===to ? (Number(amt)||0) : (Number(amt)||0)*liveFx(from)/liveFx(to);
+function myShareIn(e, cur){ if (e.settle) return 0; return inCur(e, cur)/(splitNames(e.splitWith).length+1); }
+function myShare(e){ return myShareIn(e, H()); }
+function kindOf(e){
+  if (e.kind) return e.kind;
+  if (S.settings.start && e.date && e.date < S.settings.start) return "pre";
+  return e.tripId || e.cat==="Travel" ? "travel" : "living";
+}
+const KIND_LABEL = {living:"Living", travel:"Travel", pre:"Before you left"};
+const CC_CUR = {CZ:"CZK",GB:"GBP",CH:"CHF",HU:"HUF",PL:"PLN",SE:"SEK",NO:"NOK",DK:"DKK",IS:"ISK",TR:"TRY",RO:"RON",BG:"BGN",MA:"MAD",US:"USD",JP:"JPY",SG:"SGD"};
+const tripOn = d => S.trips.find(t=>t.start<=d && d<=t.end);
+const tripCur = tr => (tr && CC_CUR[tripCC(tr)]) || L();
+const dim = m => { const [y,mo] = m.split("-").map(Number); return new Date(y,mo,0).getDate(); };
+function addMonth(d, day){ const [y,m] = d.split("-").map(Number); const nx = new Date(y, m, 1); const ym = nx.getFullYear()+"-"+pad(nx.getMonth()+1); return ym+"-"+pad(Math.min(day||Number(d.slice(8,10)), dim(ym))); }
+const weekStart = d => addDays(d, -dowIdx(d));
+const catColor = c => CAT_COLORS[c] || "#8A8F93";
+const catName = c => c==="Rent" ? "Accommodation" : (c||"Other");
+
+// One-off tidy-ups: lock a rate on expenses from before rates were saved, and Rent becomes Accommodation.
+function moneyMigrate(){
+  let ch = false;
+  S.expenses.forEach(e=>{ if (!(Number(e.fx)>0) && !e.settle){ e.fx = liveFx(e.cur||H()); ch = true; } if (e.cat==="Rent"){ e.cat = "Accommodation"; ch = true; } });
+  (S.recurring||[]).forEach(r=>{ if (r.cat==="Rent"){ r.cat = "Accommodation"; ch = true; } });
+  return ch;
+}
+// Recurring costs log themselves on their day. The id is fixed per payment, so two phones never log one twice.
+function runRecurring(){
+  const t = today(); let ch = false;
+  (S.recurring||[]).forEach(r=>{
+    let guard = 0;
+    while (r.next && r.next <= t && guard++ < 24){
+      const id = "r_"+r.id+"_"+r.next;
+      if (!S.expenses.some(e=>e.id===id)) S.expenses.push({id, date:r.next, cat:r.cat||"Other", note:r.note||"", amount:Number(r.amount)||0, cur:r.cur||L(), paidBy:"me", splitWith:"", tripId:"", paidWith:r.paidWith||"", kind:"living", recurId:r.id, fx:liveFx(r.cur||L()), createdAt:Date.now()});
+      r.next = addMonth(r.next, r.day); ch = true;
+    }
+  });
+  return ch;
+}
+function moneyTick(){
+  if (CLOUD.uid && !CLOUD.ready) return;   // wait until the account has loaded, so nothing is logged from a stale copy
+  const a = moneyMigrate(), b = runRecurring();
+  if (a || b) save("expenses","recurring");
+}
+
+// Living costs for a month, in cur, split by before today / today
+function livingSpend(m, cur){
+  const t = today(); let before = 0, todayAmt = 0, total = 0;
+  S.expenses.forEach(e=>{ if ((e.date||"").slice(0,7)!==m || kindOf(e)!=="living") return; const v = myShareIn(e, cur); total += v; if (e.date===t) todayAmt += v; else if (e.date < t) before += v; });
+  return {before, today:todayAmt, total};
+}
+// Recurring payments still to come this month (living costs not logged yet)
+function dueThisMonth(cur){
+  const t = today(), end = t.slice(0,7)+"-"+pad(dim(t.slice(0,7)));
+  return (S.recurring||[]).filter(r=>r.next && r.next>t && r.next<=end).map(r=>({r, amt:conv(r.amount, r.cur||L(), cur)}));
+}
+function monthBudget(cur){ return (Number(S.settings.budget)||0)/liveFx(cur)*liveFx(H()); }
+function safeToday(){
+  const t = today(), tr = tripOn(t);
+  if (tr && Number(tr.budget)>0){
+    const cur = tripCur(tr), budget = conv(tr.budget, H(), cur);
+    let before = 0, now = 0;
+    S.expenses.filter(e=>e.tripId===tr.id).forEach(e=>{ const v = myShareIn(e, cur); if (e.date===t) now += v; else before += v; });
+    const left = Math.max(1, daysBetween(t, tr.end)+1), allow = (budget-before)/left;
+    return {cur, safe:allow-now, allow, trip:tr};
   }
-  return `<div class="card stack">
-    <div class="row between"><div><div class="label">Spent${b?" of "+money(b,null,0):""}</div><div class="stat"><span class="v">${money(spent,null,0)}</span></div></div>
-    ${b?`<div style="text-align:right"><div class="label">${over?"Over by":"Left"}</div><div class="num" style="font-weight:500;color:${over?"var(--bad)":"var(--good)"}">${money(Math.abs(b-spent),null,0)}</div>${isCur&&!over?`<div class="small muted num">${money(perDay,null,0)} a day</div>`:""}</div>`:`<button class="btn sm" data-act="settings">Set a budget</button>`}</div>
-    ${b?`<div class="meter${over?" over":""}" role="img" aria-label="${Math.round(pct)}% of budget used"><i style="width:${pct}%"></i></div>`:""}
-    ${S.settings.home!==S.settings.local?`<div class="small muted num">1 ${esc(S.settings.local)} ≈ ${money(rate(S.settings.local),null,2)}</div>`:""}
-    ${cats}</div>`;
+  const cur = L(), B = monthBudget(cur); if (!B) return null;
+  const m = t.slice(0,7), sp = livingSpend(m, cur), due = dueThisMonth(cur).reduce((s,x)=>s+x.amt,0);
+  const left = dim(m) - Number(t.slice(8,10)) + 1, allow = (B - sp.before - due)/left;
+  return {cur, safe:allow - sp.today, allow, B, spent:sp.total, due};
+}
+function potInfo(){
+  const st = S.settings, h = H();
+  if (!st.start || !st.end) return null;
+  const [sy,sm] = st.start.split("-").map(Number), [ey,em] = st.end.split("-").map(Number), months = Math.max(1,(ey-sy)*12+(em-sm)+1);
+  let pot = 0;
+  (S.income||[]).forEach(i=>{ pot += conv(i.amount, i.cur||h, h) * (i.monthly ? months : 1); });
+  (S.owed||[]).forEach(o=>{ if (o.received) pot += conv(o.amount, o.cur||L(), h); });
+  let pre = 0, used = 0;
+  S.expenses.forEach(e=>{ const v = myShare(e); if (kindOf(e)==="pre") pre += v; else used += v; });
+  used += sharedMine().reduce((s,x)=>s+x.share,0);
+  const avail = pot - pre, total = Math.max(1, daysBetween(st.start, st.end)+1), into = Math.min(total, Math.max(0, daysBetween(st.start, today())+1));
+  const expected = avail * into/total;
+  return {pot, pre, used, avail, months, into, total, ahead: expected-used, started: today() >= st.start};
+}
+// Where the money went, in cur: by category, for this month or the whole semester (trips included, before-you-left kept out)
+function whereItWent(period, cur){
+  const m = today().slice(0,7), st = S.settings, by = {};
+  const inP = d => period==="month" ? (d||"").slice(0,7)===m : (!st.start || d >= st.start);
+  S.expenses.forEach(e=>{ if (e.settle || kindOf(e)==="pre" || !inP(e.date)) return; const c = catName(e.cat); by[c] = (by[c]||0) + myShareIn(e, cur); });
+  sharedMine().forEach(x=>{ if (!inP(x.date)) return; const c = catName(x.cat||"Travel"); by[c] = (by[c]||0) + conv(x.share, H(), cur); });
+  return Object.entries(by).filter(([,v])=>v>0.005).sort((a,b)=>b[1]-a[1]);
+}
+function personalBalances(){
+  const bal = {}; S.expenses.forEach(e=>{ if (e.settle){ bal[e.person]=(bal[e.person]||0)-Number(e.delta||0); return; } const others = splitNames(e.splitWith); if (!others.length) return; const share = myShare(e);
+    if (isMe(e.paidBy)) others.forEach(o=>bal[o]=(bal[o]||0)+share);
+    else { const p = e.paidBy.trim(); bal[p]=(bal[p]||0)-share; } });
+  return bal;
+}
+function owedSummary(cur){
+  let owed = 0, owe = 0;
+  Object.values(personalBalances()).forEach(v=>{ const x = conv(v, H(), cur); if (x>0.005) owed += x; else if (x<-0.005) owe -= x; });
+  const me = myName();
+  if (me) SH.trips.forEach(tr=>{ const b = shBalances(tr.id), v = Object.entries(b).find(([n])=>sameName(n,me)); if (!v) return; const x = conv(v[1], tr.cur||"EUR", cur); if (x>0.005) owed += x; else if (x<-0.005) owe -= x; });
+  return {owed, owe};
+}
+const CAT_LIMITS = () => S.settings.limits || {};
+function limitRows(m, cur){
+  const lim = CAT_LIMITS(), by = {};
+  S.expenses.forEach(e=>{ if ((e.date||"").slice(0,7)!==m || kindOf(e)!=="living") return; const c = catName(e.cat); by[c] = (by[c]||0)+myShareIn(e, cur); });
+  return Object.entries(lim).filter(([,v])=>Number(v)>0).map(([c,v])=>{ const cap = conv(v, S.settings.limitsCur||L(), cur), sp = by[c]||0; return {c, cap, sp, p: sp/cap}; }).sort((a,b)=>b.p-a.p);
+}
+
+/* ---------- Money: dashboard ---------- */
+const meter = (p, col, extra) => `<div class="meter"${extra||""}><i style="width:${Math.max(0,Math.min(100,p*100)).toFixed(1)}%${col?";background:"+esc(col):""}"></i></div>`;
+function backBtn(k){ return `<button class="btn sm back" data-act="mScreen" data-k="${esc(k||"dash")}">${I.back}Back</button>`; }
+function safeCard(){
+  const st = S.settings, t = today(), cur = L();
+  if (st.start && t < st.start){
+    const pre = S.expenses.filter(e=>kindOf(e)==="pre").reduce((s,e)=>s+myShare(e),0), n = daysBetween(t, st.start);
+    return `<div class="card safe"><div class="label">Spent before you leave</div><div class="safe-v num">${cash(pre, H())}</div>
+      <div class="small muted">Exchange starts in ${n} day${n===1?"":"s"}</div>${logRow()}</div>`;
+  }
+  const s = safeToday();
+  if (!s) return `<div class="card safe"><div class="label">Safe to spend today</div><div class="small muted">Set a monthly budget and this shows what you can spend today</div>
+    <div class="row"><button class="btn sm" data-act="mBudgetSet">Set a budget</button></div>${logRow()}</div>`;
+  const over = s.safe < -0.005;
+  return `<div class="card safe"><div class="label">Safe to spend today${s.trip?" in "+esc(s.trip.name):""}</div>
+    <div class="row" style="align-items:baseline;gap:10px"><span class="safe-v num">${cash(Math.max(0,s.safe), s.cur, 0)}</span>${s.cur!==H()?`<span class="muted num">${cash(conv(Math.max(0,s.safe), s.cur, H()), H(), 0)}</span>`:""}</div>
+    ${over?`<div class="small num" style="color:var(--bad)">${cash(-s.safe, s.cur, 0)} over today's amount</div>`:""}${logRow()}</div>`;
+}
+const logRow = () => `<div class="row log-row"><button class="btn primary lg" data-act="qlog">Log expense</button><button class="btn lg sq" data-act="scan" aria-label="Scan receipt">${I.camera}</button></div>`;
+function potCard(){
+  const p = potInfo(); if (!p) return "";
+  if (!p.pot) return `<div class="card stack"><div class="row between"><h3>Semester</h3><button class="btn sm" data-act="mScreen" data-k="budgets">Add your pot</button></div><div class="small muted">Add your savings and allowance to see if you're on pace for the semester</div></div>`;
+  const h = H(), used = p.avail>0 ? p.used/p.avail : 1, mark = p.into/p.total;
+  const pace = !p.started ? `<span class="muted small">Starts ${fmtD(S.settings.start)}</span>` : Math.abs(p.ahead) < p.avail*0.01 ? `<span class="small" style="color:var(--fg2)">On track</span>`
+    : p.ahead>0 ? `<span class="small" style="color:var(--good-ink)">${cash(p.ahead, h, 0)} ahead</span>` : `<span class="small" style="color:var(--bad)">${cash(-p.ahead, h, 0)} behind</span>`;
+  return `<button class="card stack plain-card" data-act="mScreen" data-k="budgets"><div class="row between"><h3>Semester</h3>${pace}</div>
+    <div class="pace"><i style="width:${(Math.min(1,used)*100).toFixed(1)}%"></i>${p.started?`<b style="left:${(mark*100).toFixed(1)}%"></b>`:""}</div>
+    <div class="row between small muted num"><span>${cash(p.used, h, 0)} of ${cash(p.avail, h, 0)} used</span><span>Ends ${fmtD(S.settings.end)}</span></div></button>`;
+}
+function monthCard(){
+  const t = today(), m = t.slice(0,7), cur = L(), B = monthBudget(cur), sp = livingSpend(m, cur), due = dueThisMonth(cur);
+  if (S.settings.start && t < S.settings.start) return "";
+  const dueSum = due.reduce((s,x)=>s+x.amt,0), name = new Date(m+"-01T00:00").toLocaleDateString("en-GB",{month:"long"});
+  const left = dim(m) - Number(t.slice(8,10));
+  const foot = due.length===1 ? `${esc(due[0].r.note||catName(due[0].r.cat))} ${cash(due[0].amt, cur, 0)} still to come` : due.length ? `${cash(dueSum, cur, 0)} of bills still to come` : "No bills left this month";
+  const over = B && sp.total > B;
+  return `<button class="card stack plain-card" data-act="mScreen" data-k="expenses" data-view="month"><div class="row between"><h3>${esc(name)} living costs</h3><span class="num small">${cash(sp.total, cur, 0)}${B?` <span class="muted">of ${cash(B, cur, 0)}</span>`:""}</span></div>
+    ${B?`<div class="stackbar"><i style="width:${(Math.min(1,sp.total/B)*100).toFixed(1)}%;background:${over?"var(--bad)":"var(--accent)"}"></i><i class="soft" style="width:${(Math.max(0,Math.min(1-sp.total/B, dueSum/B))*100).toFixed(1)}%"></i></div>`:""}
+    <div class="row between small muted"><span>${foot}</span><span>${left} day${left===1?"":"s"} left</span></div></button>`;
+}
+function whereCard(){
+  const cur = L(), p = ui.mCatP || "month", rows = whereItWent(p, cur), tot = rows.reduce((s,[,v])=>s+v,0);
+  const seg = `<div class="seg mini" role="group" aria-label="Period">${[["month",new Date().toLocaleDateString("en-GB",{month:"long"})],["sem","Semester"]].map(([k,l])=>`<button data-act="mCatP" data-k="${k}" aria-pressed="${p===k}">${esc(l)}</button>`).join("")}</div>`;
+  return `<div class="card stack"><div class="row between"><h3>Where it went</h3>${seg}</div>
+    ${rows.length ? `<div class="stackbar seg-bar" role="img" aria-label="Spending by category">${rows.map(([c,v])=>`<i style="flex:${v.toFixed(2)} 0 0;background:${esc(catColor(c))}"></i>`).join("")}</div>
+    <div class="stack" style="gap:8px">${rows.map(([c,v])=>`<button class="where-row" data-act="mScreen" data-k="expenses" data-view="month" data-f="cat:${esc(c)}"><span class="dot" style="background:${esc(catColor(c))}"></span><span class="n">${esc(c)}</span><span class="muted small num">${Math.round(v/tot*100)}%</span><span class="num">${cash(v, cur, 0)}</span></button>`).join("")}</div>
+    <div class="row between small total"><span class="muted">Total</span><span class="num" style="font-weight:500">${cash(tot, cur, 0)}</span></div>` : `<div class="small muted">Nothing logged ${p==="month"?"this month":"yet"}</div>`}</div>`;
+}
+function comingUp(){
+  const t = today(), lim = addDays(t, 31), out = [];
+  (S.recurring||[]).forEach(r=>{ if (r.next && r.next<=lim) out.push({d:r.next, name:r.note||catName(r.cat), amt:cash(r.amount, r.cur||L(), 0), col:catColor(catName(r.cat)), act:`data-act="edit" data-sec="recurring" data-id="${esc(r.id)}"`}); });
+  S.trips.forEach(tr=>{ if (tr.start>t && tr.start<=lim) out.push({d:tr.start, name:tr.name+(tr.budget?", budget":""), amt:tr.budget?cash(tr.budget, H(), 0):"", col:catColor("Travel"), act:`data-act="trip" data-id="${esc(tr.id)}"`}); });
+  (S.owed||[]).forEach(o=>{ if (!o.received && o.due && o.due<=lim) out.push({d:o.due, name:(o.note||"Money owed")+" back", amt:cash(o.amount, o.cur||L(), 0), col:"var(--good)", act:`data-act="edit" data-sec="owed" data-id="${esc(o.id)}"`}); });
+  out.sort((a,b)=>a.d.localeCompare(b.d));
+  if (!out.length) return "";
+  return `<section class="stack"><h2>Coming up</h2><div class="list">${out.slice(0,3).map(x=>`<button class="item" ${x.act}><span class="dot" style="background:${esc(x.col)}"></span><div class="main"><div class="t">${esc(x.name)}</div></div><span class="small muted">${fmtD(x.d)}</span><div class="r num">${x.amt}</div></button>`).join("")}</div></section>`;
+}
+function viewMoneyDash(){
+  const cur = L(), t = today(), o = owedSummary(cur);
+  const wk = weekStart(t), weekSpend = S.expenses.filter(e=>e.date>=wk && e.date<=addDays(wk,6)).reduce((s,e)=>s+myShareIn(e,cur),0);
+  const near = limitRows(t.slice(0,7), cur).filter(x=>x.p>=0.8).length, ngroups = Object.keys(personalBalances()).length + SH.trips.length;
+  const groupsRow = (o.owed||o.owe) ? `<button class="card row between plain-card" data-act="mScreen" data-k="groups"><span>Friends owe you <b class="num" style="color:var(--good-ink)">${cash(o.owed, cur, 0)}</b></span><span>You owe <b class="num" style="color:var(--bad)">${cash(o.owe, cur, 0)}</b></span></button>` : "";
+  return topBar("Money") + examplesBanner() + safeCard() + potCard() + monthCard() + whereCard() + comingUp() + groupsRow +
+    `<div class="doors">
+      <button class="tile" data-act="mScreen" data-k="expenses"><span>Expenses</span><span class="small muted num">${cash(weekSpend, cur, 0)} this week</span></button>
+      <button class="tile" data-act="mScreen" data-k="groups"><span>Groups</span><span class="small muted">${ngroups ? ngroups+" with balances" : "Split bills"}</span></button>
+      <button class="tile" data-act="mScreen" data-k="budgets"><span>Budgets</span><span class="small" style="color:${near?"var(--warn)":"var(--muted)"}">${near ? near+" near limit" : "Pot, bills, limits"}</span></button>
+    </div>`;
+}
+// Small version for the Home tab
+function moneyMini(){
+  const s = (!S.settings.start || today() >= S.settings.start) ? safeToday() : null;
+  return s ? `<button class="card row between plain-card" data-act="tab" data-k="money"><span><span class="label">Safe to spend today</span><br><b class="num" style="font-size:1.5rem;font-weight:600">${cash(Math.max(0,s.safe), s.cur, 0)}</b></span><span class="btn primary sm" data-act="qlog">Log expense</span></button>`
+    : `<button class="card row between plain-card" data-act="tab" data-k="money"><span>Money</span><span class="btn primary sm" data-act="qlog">Log expense</span></button>`;
+}
+
+/* ---------- Money: expenses (day, week, month, calendar) ---------- */
+function expFilter(){
+  const f = ui.mf || "all", q = (ui.mq||"").trim().toLowerCase();
+  return e => {
+    if (e.settle) return false;
+    if (f==="living"||f==="travel"||f==="pre"){ if (kindOf(e)!==f) return false; }
+    else if (f.startsWith("cat:")){ if (catName(e.cat)!==f.slice(4)) return false; }
+    else if (f.startsWith("pw:")){ if ((e.paidWith||"")!==f.slice(3)) return false; }
+    if (q && !`${e.note||""} ${e.cat||""} ${e.city||""} ${e.paidWith||""} ${e.splitWith||""}`.toLowerCase().includes(q)) return false;
+    return true;
+  };
+}
+function expRow(e){
+  const others = splitNames(e.splitWith), trip = e.tripId && S.trips.find(x=>x.id===e.tripId);
+  const sub = [catName(e.cat), trip?trip.name:"", others.length?`split ${others.length+1} ways`:"", !isMe(e.paidBy)?`${e.paidBy} paid`:"", e.paidWith||"", e.recurId?"recurring":"", e.cur!==H()?cash(inCur(e,H()),H()):""].filter(Boolean).join(" · ");
+  return `<button class="item" data-act="edit" data-sec="expenses" data-id="${esc(e.id)}"><span class="dot" style="background:${esc(catColor(catName(e.cat)))}"></span><div class="main"><div class="t">${esc(e.note||catName(e.cat))}</div><div class="s">${esc(sub)}</div></div><div class="r num" style="font-weight:500">${cash(e.amount, e.cur||H())}</div></button>`;
+}
+function listByDay(ex){
+  if (!ex.length) return "";
+  let last = null, rows = "";
+  ex.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"") || (b.createdAt||0)-(a.createdAt||0)).forEach(e=>{ if (e.date!==last){ rows += `<div class="daygroup">${fmtDW(e.date)}</div>`; last = e.date; } rows += expRow(e); });
+  return `<div class="list">${rows}</div>`;
+}
+const stepper = (label, aria) => `<div class="row between stepper"><button class="btn ghost sm" data-act="mStep" data-d="-1" aria-label="Previous ${aria}">${I.back}</button><h2>${esc(label)}</h2><button class="btn ghost sm" data-act="mStep" data-d="1" aria-label="Next ${aria}">${I.next}</button></div>`;
+function expBody(){
+  const cur = L(), v = ui.mView || "day", d = ui.mDate || today(), ok = expFilter(), t = today();
+  const sum = list => list.reduce((s,e)=>s+myShareIn(e,cur),0);
+  const B = monthBudget(cur);
+  if (v==="day"){
+    const ex = S.expenses.filter(e=>e.date===d && ok(e)), tot = sum(ex), s = d===t ? safeToday() : null;
+    const allow = s ? s.allow : B ? B/dim(d.slice(0,7)) : 0;
+    return stepper(d===t ? "Today" : fmtDW(d), "day") + `<div class="card stack"><div class="row between" style="align-items:baseline"><span class="big num">${cash(tot, cur)}</span>${allow>0&&(ui.mf||"all")==="all"?`<span class="small muted num">of ${cash(allow, cur, 0)} for ${d===t?"today":"the day"}</span>`:""}</div>${allow>0&&(ui.mf||"all")==="all"?meter(tot/allow, tot>allow?"var(--bad)":null):""}</div>` +
+      (ex.length ? listByDay(ex) : `<div class="empty">Nothing logged ${d===t?"today":"on this day"}</div>`);
+  }
+  if (v==="week"){
+    const ws = weekStart(d), days = [...Array(7)].map((_,i)=>addDays(ws,i)), per = days.map(x=>sum(S.expenses.filter(e=>e.date===x && ok(e)))), tot = per.reduce((a,b)=>a+b,0);
+    const allow = B ? B/dim(d.slice(0,7)) : 0, max = Math.max(allow*1.4, ...per, 1);
+    const bars = days.map((x,i)=>`<button class="wbar" data-act="mDay" data-d="${x}" aria-label="${fmtDW(x)}, ${cash(per[i],cur,0)}"><span class="small muted num">${per[i]?cash(per[i],cur,0):""}</span><i style="height:${Math.max(2,per[i]/max*120).toFixed(0)}px;${per[i]>allow&&allow?"":"opacity:.5;"}${x===t?"box-shadow:0 0 0 1.5px var(--fg);":""}"></i></button>`).join("");
+    const ex = S.expenses.filter(e=>e.date>=ws && e.date<=days[6] && ok(e));
+    return stepper(`${fmtD(ws)} to ${fmtD(days[6])}`, "week") + `<div class="card stack"><div class="row between" style="align-items:baseline"><span class="big num">${cash(tot, cur, 0)}</span><span class="small muted num">${cash(tot/7, cur, 0)} a day</span></div>
+      <div class="wchart">${allow?`<span class="wline" style="bottom:${(allow/max*120).toFixed(0)}px"></span>`:""}${bars}</div>
+      <div class="wdays">${days.map(x=>`<span>${DAYS[dowIdx(x)].slice(0,1)}</span>`).join("")}</div>${allow?`<div class="small muted">The line is your ${cash(allow,cur,0)} daily budget</div>`:""}</div>` + listByDay(ex);
+  }
+  const m = d.slice(0,7), label = new Date(m+"-01T00:00").toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+  const mex = S.expenses.filter(e=>(e.date||"").slice(0,7)===m && ok(e));
+  if (v==="month"){
+    const tot = sum(mex), living = sum(mex.filter(e=>kindOf(e)==="living")), trav = sum(mex.filter(e=>kindOf(e)==="travel"));
+    const lims = (ui.mf||"all")==="all" ? limitRows(m, cur) : [];
+    const all = S.expenses.filter(e=>kindOf(e)!=="pre").reduce((s,e)=>s+myShare(e),0), st = S.settings;
+    let avg = ""; if (st.start && t>=st.start){ const n = Math.max(1, daysBetween(st.start, t<(st.end||t)?t:st.end)+1); avg = ` · ${cash(all/n, H(), 0)} a day`; }
+    return stepper(label, "month") + `<div class="card stack"><div class="row between" style="align-items:baseline"><span class="big num">${cash(tot, cur, 0)}</span><span class="small muted num">${cash(living,cur,0)} living${trav?` · ${cash(trav,cur,0)} travel`:""}</span></div>
+      ${B&&(ui.mf||"all")==="all"?meter(living/B, living>B?"var(--bad)":null):""}
+      ${lims.map(x=>`<div class="stack" style="gap:6px"><div class="row between small num"><span>${esc(x.c)}</span><span class="muted">${cash(x.sp,cur,0)} of ${cash(x.cap,cur,0)}</span></div>${meter(x.p, x.p>=1?"var(--bad)":x.p>=0.8?"var(--warn)":catColor(x.c))}</div>`).join("")}</div>` +
+      (mex.length ? listByDay(mex) : `<div class="empty">Nothing logged in ${esc(label)}</div>`) +
+      `<div class="small muted num">Whole exchange so far ${cash(all, H(), 0)}${avg}</div>`;
+  }
+  // calendar
+  const n = dim(m), first = dowIdx(m+"-01"), per = {}; mex.forEach(e=>{ per[e.date] = (per[e.date]||0)+myShareIn(e,cur); });
+  const vals = Object.values(per).filter(x=>x>0).sort((a,b)=>a-b), q = p => vals.length ? vals[Math.min(vals.length-1, Math.floor(p*vals.length))] : 0;
+  const cuts = [q(.25), q(.5), q(.8)], lvl = x => !x ? 0 : x<=cuts[0] ? .18 : x<=cuts[1] ? .42 : x<=cuts[2] ? .7 : 1;
+  const sel = ui.mSel && ui.mSel.slice(0,7)===m ? ui.mSel : (t.slice(0,7)===m ? t : m+"-01");
+  let cells = ""; for (let i=0;i<first;i++) cells += `<span></span>`;
+  for (let i=1;i<=n;i++){ const ds = m+"-"+pad(i), a = per[ds]||0, l = lvl(a), trip = tripOn(ds);
+    cells += `<button class="cday${trip?" trip":""}${ds===sel?" sel":""}${ds>t?" future":""}" data-act="mSel" data-d="${ds}" style="background:${l?`rgba(94,106,210,${l})`:"var(--surface2)"}" aria-label="${fmtD(ds)}${a?", "+cash(a,cur,0):""}${trip?", "+esc(trip.name):""}"><b>${i}</b><span class="num">${a?cash(a,cur,0):""}</span></button>`; }
+  const dayEx = mex.filter(e=>e.date===sel);
+  return stepper(label, "month") + `<div class="card stack" style="gap:6px"><div class="cal">${DAYS.map(x=>`<span class="dh">${x.slice(0,1)}</span>`).join("")}${cells}</div>
+    <div class="row small muted cal-key"><span class="row" style="gap:4px">Less <i style="background:rgba(94,106,210,.18)"></i><i style="background:rgba(94,106,210,.42)"></i><i style="background:rgba(94,106,210,.7)"></i><i style="background:var(--accent)"></i> More</span><span class="row" style="gap:4px"><i class="tripkey"></i> Trip</span></div></div>` +
+    `<section class="stack"><div class="sect-head"><h2>${fmtDW(sel)}</h2><span class="num">${cash(sum(dayEx), cur)}</span></div>${dayEx.length ? `<div class="list">${dayEx.map(expRow).join("")}</div>` : `<div class="empty">Nothing logged on this day</div>`}</section>`;
+}
+function viewMoneyExpenses(){
+  const v = ui.mView || "day", f = ui.mf || "all";
+  const used = [...new Set(S.expenses.map(e=>catName(e.cat)))].filter(Boolean).sort((a,b)=>CATS.indexOf(a)-CATS.indexOf(b));
+  const pws = [...new Set(S.expenses.map(e=>e.paidWith).filter(Boolean))];
+  const chips = [["all","All"],["living","Living"],["travel","Travel"],["pre","Before you left"]].concat(used.map(c=>["cat:"+c,c]), pws.map(p=>["pw:"+p,p]));
+  return topBar("Expenses", backBtn()) +
+    `<div class="seg" role="group" aria-label="View">${[["day","Day"],["week","Week"],["month","Month"],["cal","Calendar"]].map(([k,l])=>`<button data-act="mView" data-k="${k}" aria-pressed="${v===k}">${l}</button>`).join("")}</div>
+    <div class="row" style="flex-wrap:nowrap"><label class="sr" for="mq">Search expenses</label><input id="mq" class="search" type="search" placeholder="Search" value="${esc(ui.mq||"")}" autocomplete="off"><button class="btn sq" data-act="mExport" aria-label="Export as CSV">${svg("download")}</button></div>
+    <div class="chips">${chips.map(([k,l])=>`<button class="chip" data-act="mFilter" data-k="${esc(k)}" aria-pressed="${f===k}">${esc(l)}</button>`).join("")}</div>
+    <div id="mRes" class="stack">${expBody()}</div>`;
+}
+function exportCsv(){
+  const v = ui.mView || "day", d = ui.mDate || today(), ok = expFilter();
+  let from = d, to = d;
+  if (v==="week"){ from = weekStart(d); to = addDays(from,6); } else if (v!=="day"){ from = d.slice(0,7)+"-01"; to = d.slice(0,7)+"-"+pad(dim(d.slice(0,7))); }
+  const rows = S.expenses.filter(e=>e.date>=from && e.date<=to && ok(e)).sort((a,b)=>a.date.localeCompare(b.date));
+  const q = x => { const s = String(x==null?"":x); return /[",\n]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s; };
+  const head = ["Date","What","Category","Kind","Amount","Currency",H()+" at the time","Your share "+H(),"Paid by","Split with","Paid with","Trip"];
+  const lines = [head].concat(rows.map(e=>[e.date, e.note||"", catName(e.cat), KIND_LABEL[kindOf(e)], e.amount, e.cur, r2(inCur(e,H())), r2(myShare(e)), e.paidBy||"me", e.splitWith||"", e.paidWith||"", (S.trips.find(x=>x.id===e.tripId)||{}).name||""]));
+  const csv = lines.map(r=>r.map(q).join(",")).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download = `expenses-${from}${to!==from?"-to-"+to:""}.csv`; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000); toast(rows.length+" expense"+(rows.length===1?"":"s")+" exported");
+}
+
+/* ---------- Money: groups (who you split with) ---------- */
+function viewMoneyGroups(){
+  const cur = L(), o = owedSummary(cur), bal = personalBalances(), me = myName();
+  const balRows = Object.entries(bal).filter(([,v])=>Math.abs(v)>0.005).sort((a,b)=>b[1]-a[1]);
+  const people = balRows.length ? `<div class="list">${balRows.map(([n,v])=>`<div class="item static"><span class="avatar">${esc(n.slice(0,1).toUpperCase())}</span><div class="main"><div class="t">${esc(n)}</div><div class="s">${v>0?"owes you":"you owe"}</div></div><div class="r num" style="font-weight:500;color:${v>0?"var(--good-ink)":"var(--bad)"}">${cash(Math.abs(conv(v,H(),cur)), cur)}</div><button class="btn sm" data-act="settle" data-n="${esc(n)}" data-v="${esc(v)}">Settle</button></div>`).join("")}</div>`
+    : `<div class="empty">All square<br>Turn on Split when you log an expense and the app works out who owes who</div>`;
+  const trips = SH.trips.map(tr=>{ const b = shBalances(tr.id), mine = me ? Object.entries(b).find(([n])=>sameName(n,me)) : null, v = mine ? mine[1] : 0;
+    return `<button class="item" data-act="mShared" data-id="${esc(tr.id)}"><span class="avatar">${esc((tr.name||"T").slice(0,1).toUpperCase())}</span><div class="main"><div class="t">${esc(tr.name)}</div><div class="s">${fmtD(tr.start)} – ${fmtD(tr.end)} · ${(tr.members||[]).length} people</div></div><div class="r small num">${Math.abs(v)>0.005?`<span style="color:${v>0?"var(--good-ink)":"var(--bad)"}">${v>0?"owed ":"you owe "}${cash(Math.abs(v), tr.cur||"EUR")}</span>`:`<span class="muted">square</span>`}</div></button>`; }).join("");
+  return topBar("Groups", backBtn()) +
+    `<div class="grid-2"><div class="card"><div class="label">Owed to you</div><div class="big num" style="color:var(--good-ink)">${cash(o.owed, cur)}</div></div><div class="card"><div class="label">You owe</div><div class="big num" style="color:var(--bad)">${cash(o.owe, cur)}</div></div></div>` +
+    `<section class="stack"><h2>Friends</h2>${people}</section>` +
+    `<section class="stack"><div class="sect-head"><h2>Shared trips</h2><button class="btn ghost sm" data-act="mShared">Open Friends</button></div>${trips ? `<div class="list">${trips}</div>` : `<div class="empty">No shared trips yet<br>Start one in Travel › Friends and everyone adds their own bills</div>`}</section>`;
+}
+
+/* ---------- Money: budgets ---------- */
+function viewMoneyBudgets(){
+  const cur = L(), h = H(), p = potInfo(), m = today().slice(0,7), B = Number(S.settings.budget)||0;
+  const row = (name, val, extra, act) => `<${act?"button":"div"} class="item${act?"":" static"}"${act||""}><div class="main"><div class="t">${name}</div>${extra||""}</div><div class="r num">${val}</div></${act?"button":"div"}>`;
+  const add = (sec, label) => `<button class="btn ghost sm" data-act="add" data-sec="${sec}">${label}</button>`;
+  const inc = (S.income||[]).map(i=>row(esc(i.note||"Money in"), cash(i.amount, i.cur||h, 0)+(i.monthly?" a month":""), "", ` data-act="edit" data-sec="income" data-id="${esc(i.id)}"`)).join("");
+  const potH = `<section class="stack"><div class="sect-head"><h2>Semester pot</h2>${add("income","Add money in")}</div>
+    ${inc || p && p.pre ? `<div class="list">${inc}
+      ${p && p.pre ? row("Before you left", "−"+cash(p.pre, h, 0)) : ""}
+      ${p && p.pot ? row("<b>For the semester</b>", `<b>${cash(p.avail, h, 0)}</b>`, `<div style="margin-top:8px">${meter(p.avail>0?p.used/p.avail:1)}</div><div class="s num">${cash(p.used, h, 0)} used so far</div>`) : ""}</div>` : `<div class="empty">Add your savings, allowance or scholarship<br>Monthly money counts once for each month of the exchange</div>`}</section>`;
+  const due = (S.recurring||[]).slice().sort((a,b)=>(a.next||"").localeCompare(b.next||""));
+  const recH = `<section class="stack"><div class="sect-head"><h2>Recurring</h2>${add("recurring","Add a bill")}</div>${due.length ? `<div class="list">${due.map(r=>row(esc(r.note||catName(r.cat)), cash(r.amount, r.cur||cur), `<div class="s">${esc(catName(r.cat))} · next ${fmtD(r.next)}</div>`, ` data-act="edit" data-sec="recurring" data-id="${esc(r.id)}"`)).join("")}</div>` : `<div class="empty">Rent, phone, gym or a transport pass<br>They log themselves on the day and count as coming up until then</div>`}</section>`;
+  const lims = limitRows(m, cur);
+  const monthH = `<section class="stack"><div class="sect-head"><h2>Monthly living</h2><button class="btn ghost sm" data-act="mBudgetSet">Edit</button></div><div class="list">
+    ${row("Budget", B ? `${cash(monthBudget(cur), cur, 0)}${cur!==h?` <span class="muted small">${cash(B, h, 0)}</span>`:""}` : `<span class="muted">Not set</span>`)}
+    ${lims.map(x=>row(esc(x.c), `${cash(x.sp,cur,0)} <span class="muted">of ${cash(x.cap,cur,0)}</span>`, `<div style="margin-top:8px">${meter(x.p, x.p>=1?"var(--bad)":x.p>=0.8?"var(--warn)":catColor(x.c))}</div>`)).join("")}
+    ${!lims.length ? row(`<span class="muted">No category limits</span>`, "") : ""}</div></section>`;
+  const trips = S.trips.slice().sort((a,b)=>b.start.localeCompare(a.start));
+  const tripH = trips.length ? `<section class="stack"><h2>Trips</h2><div class="list">${trips.map(tr=>{ const sp = S.expenses.filter(e=>e.tripId===tr.id).reduce((s,e)=>s+myShare(e),0), b = Number(tr.budget)||0;
+    return row(esc(tr.name), b ? `${cash(sp,h,0)} <span class="muted">of ${cash(b,h,0)}</span>` : cash(sp,h,0), `<div class="s">${fmtD(tr.start)} – ${fmtD(tr.end)}</div>${b?`<div style="margin-top:8px">${meter(sp/b, sp>b?"var(--bad)":catColor("Travel"))}</div>`:""}`, ` data-act="trip" data-id="${esc(tr.id)}"`); }).join("")}</div></section>` : "";
+  const ow = (S.owed||[]).slice().sort((a,b)=>(a.received?1:0)-(b.received?1:0) || (a.due||"").localeCompare(b.due||""));
+  const owedH = `<section class="stack"><div class="sect-head"><h2>Owed back to you</h2>${add("owed","Add")}</div>${ow.length ? `<div class="list">${ow.map(o=>row(esc(o.note||"Money owed"), cash(o.amount, o.cur||cur, 0), `<div class="s">${o.received?"Received, counts towards your pot":o.due?"Expected by "+fmtD(o.due):"Not received yet"}</div>`, ` data-act="edit" data-sec="owed" data-id="${esc(o.id)}"`)).join("")}</div>` : `<div class="empty">Flat deposit, refunds, reimbursements<br>Tick them off when the money arrives</div>`}</section>`;
+  return topBar("Budgets", backBtn()) + potH + monthH + recH + tripH + owedH;
+}
+function renderBudgetSheet(root){
+  const st = S.settings, cur = L(), lim = CAT_LIMITS();
+  root.innerHTML = `<div class="scrim" data-act="scrim"><form class="sheet" id="budForm" role="dialog" aria-modal="true" aria-label="Monthly budget">
+    <div class="row between"><h2>Monthly budget</h2><button type="button" class="btn ghost" data-act="close">Cancel</button></div>
+    <div class="fields">
+      <div class="field full"><label for="b_budget">Living costs a month (${esc(H())})</label><input id="b_budget" type="number" step="any" inputmode="decimal" value="${esc(st.budget||"")}"><span class="hint">Rent, food and everyday costs<br>Trips have their own budgets</span></div>
+      ${CATS.filter(c=>c!=="Travel").map(c=>`<div class="field"><label for="bl_${esc(c)}">${esc(c)} (${esc(cur)})</label><input id="bl_${esc(c)}" data-cat="${esc(c)}" type="number" step="any" inputmode="decimal" placeholder="No limit" value="${esc(lim[c]||"")}"></div>`).join("")}
+    </div>
+    <div class="row" style="justify-content:flex-end"><button class="btn primary" type="submit">Save</button></div></form></div>`;
+  root.querySelector("#budForm").addEventListener("submit", ev=>{
+    ev.preventDefault();
+    st.budget = Number(document.getElementById("b_budget").value)||0;
+    const out = {}; root.querySelectorAll("[data-cat]").forEach(el=>{ const v = Number(el.value); if (v>0) out[el.dataset.cat] = v; });
+    st.limits = out; st.limitsCur = cur;
+    closeSheet(); save("settings"); toast("Budget saved");
+  });
+}
+
+/* ---------- quick log: amount, then a category, done ---------- */
+const Q = {amt:""};
+function catOrder(){
+  const since = addDays(today(), -60), n = {};
+  S.expenses.forEach(e=>{ if (e.date>=since && !e.settle) n[catName(e.cat)] = (n[catName(e.cat)]||0)+1; });
+  return CATS.slice().sort((a,b)=>(n[b]||0)-(n[a]||0) || CATS.indexOf(a)-CATS.indexOf(b));
+}
+const METHODS = () => S.settings.methods || ["Card","Cash","Revolut","Wise","YouTrip"];
+function renderQuickLog(root){
+  const t = today(), tr = tripOn(t), cur = (sheet.preset && sheet.preset.cur) || (tr ? tripCur(tr) : L()), last = S.settings.lastMethod || "";
+  Q.amt = "";
+  root.innerHTML = `<div class="scrim" data-act="scrim"><div class="sheet qlog" role="dialog" aria-modal="true" aria-label="Log expense">
+    <div class="row between"><button type="button" class="btn ghost" data-act="close">Cancel</button>
+      <label class="sr" for="q_cur">Currency</label><select id="q_cur" class="pill">${CURRENCIES.map(c=>`<option${c===cur?" selected":""}>${c}</option>`).join("")}</select></div>
+    <div class="q-amt"><output id="q_show" class="num">${cash(0, cur, 0)}</output><span id="q_home" class="muted small num"></span></div>
+    <div class="chips q-cats" role="group" aria-label="Category, tap to save">${catOrder().map(c=>`<button type="button" class="chip" data-act="qsave" data-cat="${esc(c)}"><span class="dot" style="background:${esc(catColor(c))}"></span>${esc(c)}</button>`).join("")}</div>
+    <div id="q_msg" class="small" style="color:var(--bad);min-height:1px"></div>
+    <details class="q-more"><summary class="row between"><span>More</span><span class="small muted">Note, date, paid with, trip, split</span></summary>
+      <div class="fields" style="margin-top:12px">
+        <div class="field full"><label for="q_note">What was it?</label><input id="q_note" autocomplete="off"></div>
+        <div class="field"><label for="q_date">Date</label><input id="q_date" type="date" value="${t}"></div>
+        <div class="field"><label for="q_pw">Paid with</label><select id="q_pw"><option value="">Not saying</option>${METHODS().map(m=>`<option${m===last?" selected":""}>${esc(m)}</option>`).join("")}</select></div>
+        <div class="field full"><label for="q_trip">Trip</label><select id="q_trip"><option value="auto">Pick from the date</option><option value="">None</option>${S.trips.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</select></div>
+        <div class="field full"><label for="q_split">Split with</label><input id="q_split" placeholder="Friends' names, comma separated" autocomplete="off"><span class="hint">Split equally, you paid<br>Open the expense afterwards to change who paid</span></div>
+      </div></details>
+    <div class="keypad">${["1","2","3","4","5","6","7","8","9",".","0","del"].map(k=>`<button type="button" data-act="qk" data-k="${k}"${k==="del"?' aria-label="Delete"':""}>${k==="del"?svg("back"):k}</button>`).join("")}</div>
+  </div></div>`;
+  root.querySelector("#q_cur").addEventListener("change", qPaint);
+  qPaint();
+}
+function qPaint(){
+  const cur = (document.getElementById("q_cur")||{}).value || L(), n = Number(Q.amt)||0, show = document.getElementById("q_show"), home = document.getElementById("q_home");
+  if (!show) return;
+  show.innerHTML = esc(SYM[cur]||cur+" ") + (Q.amt || "0");
+  home.innerHTML = cur!==H() && n ? "≈ "+cash(conv(n, cur, H()), H()) : "";
+}
+function qKey(k){
+  let a = Q.amt;
+  if (k==="del") a = a.slice(0,-1);
+  else if (k==="."){ if (!a.includes(".")) a = (a||"0")+"."; }
+  else if (!(a.includes(".") && a.split(".")[1].length>=2) && a.replace(".","").length<7) a = (a==="0"?"":a)+k;
+  Q.amt = a; const m = document.getElementById("q_msg"); if (m) m.textContent = ""; qPaint();
+}
+function qSave(cat){
+  const amt = Number(Q.amt);
+  if (!(amt>0)){ const m = document.getElementById("q_msg"); if (m) m.textContent = "Type the amount first"; return; }
+  const g = id => (document.getElementById(id)||{}).value || "";
+  const cur = g("q_cur") || L(), date = g("q_date") || today(), tsel = g("q_trip"), tr = tsel==="auto" ? tripOn(date) : S.trips.find(x=>x.id===tsel);
+  const e = {id:uidGen(), date, cat, note:g("q_note").trim(), amount:amt, cur, paidBy:"me", splitWith:g("q_split").trim(), tripId:tr?tr.id:"", paidWith:g("q_pw"), fx:liveFx(cur), createdAt:Date.now()};
+  if (e.paidWith) S.settings.lastMethod = e.paidWith;
+  S.expenses.push(e); closeSheet(); save("expenses","settings"); pulse(e.id);
+  toast(cash(amt, cur)+" "+cat, e.id);
 }
 
 function viewMoney(){
-  if (!ui.month) ui.month = today().slice(0,7);
-  const m = ui.month, [y,mo] = m.split("-").map(Number);
-  const label = new Date(y,mo-1,1).toLocaleDateString(undefined,{month:"long",year:"numeric"});
-  const ex = monthExpenses(m).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
-  let lastD = null, rows = "";
-  ex.forEach(e=>{
-    if (e.date!==lastD){ rows += `<div class="daygroup">${fmtDW(e.date)}</div>`; lastD = e.date; }
-    const others = splitNames(e.splitWith), home = S.settings.home;
-    const sub = [e.cat, others.length?`split ${others.length+1} ways`:"", !isMe(e.paidBy)?`${e.paidBy} paid`:"", e.cur!==home?money(toHome(e.amount,e.cur),home):""].filter(Boolean).join(" · ");
-    rows += `<button class="item" data-act="edit" data-sec="expenses" data-id="${esc(e.id)}"><span class="dot" style="background:${CAT_COLORS[e.cat]||"var(--muted)"}"></span><div class="main"><div class="t">${esc(e.note||e.cat)}</div><div class="s">${esc(sub)}</div></div><div class="r num" style="font-weight:500">${money(e.amount,e.cur)}</div></button>`;
-  });
-  // balances
-  const bal = {}; S.expenses.forEach(e=>{ if (e.settle){ bal[e.person]=(bal[e.person]||0)-Number(e.delta||0); return; } const others = splitNames(e.splitWith); const share = toHome(e.amount,e.cur)/(others.length+1);
-    if (isMe(e.paidBy)) others.forEach(o=>bal[o]=(bal[o]||0)+share);
-    else { const p = e.paidBy.trim(); bal[p]=(bal[p]||0)-share; } });
-  const balRows = Object.entries(bal).filter(([,v])=>Math.abs(v)>0.005).sort((a,b)=>b[1]-a[1]);
-  const balH = balRows.length ? `<div class="list">${balRows.map(([n,v])=>`<div class="item static"><div class="main"><div class="t">${esc(n)}</div><div class="s">${v>0?"owes you":"you owe"}</div></div><div class="r num" style="font-weight:500;color:${v>0?"var(--good)":"var(--bad)"}">${money(Math.abs(v))}</div><button class="btn sm" data-act="settle" data-n="${esc(n)}" data-v="${esc(v)}">Settle</button></div>`).join("")}</div>`
-    : `<div class="empty">All square<br>Put friends' names in "Split with" on an expense and the app works out who owes who</div>`;
-  const total = S.expenses.reduce((s,e)=>s+myShare(e),0);
-  const st = S.settings; let avg = "";
-  if (st.start){ const d0 = st.start, d1 = today() < (st.end||today()) ? today() : st.end; const n = Math.max(1, daysBetween(d0,d1)+1); if (daysBetween(d0,today())>=0) avg = ` · ${money(total/n,null,0)} a day on average`; }
-  return topBar("Money") + examplesBanner() +
-    `<div class="row between"><button class="btn sm" data-act="month" data-d="-1" aria-label="Previous month">‹</button><h2>${esc(label)}</h2><button class="btn sm" data-act="month" data-d="1" aria-label="Next month">›</button></div>` +
-    budgetCard(m,false) +
-    `<div class="row" style="gap:8px"><button class="btn primary" data-act="add" data-sec="expenses" style="flex:1">Add expense</button><button class="btn" data-act="scan" style="flex:1">${svg("camera")}Scan receipt</button></div>` +
-    (OCR.busy?`<div class="banner"><span id="ocrMsg">${esc(OCR.msg)}</span></div>`:"") +
-    `<section class="stack"><h2>Expenses</h2>${rows?`<div class="list">${rows}</div>`:`<div class="empty">No expenses logged in ${esc(label)}.</div>`}</section>` +
-    `<section class="stack"><h2>Split with friends</h2>${balH}</section>` +
-    `<div class="small muted num">Whole exchange so far: ${money(total,null,0)}${avg}</div>`;
+  const v = {expenses:viewMoneyExpenses, groups:viewMoneyGroups, budgets:viewMoneyBudgets}[ui.mScreen];
+  return v ? v() : viewMoneyDash();
 }
 
 function viewTravel(){
@@ -786,9 +1163,10 @@ function gsNorm(type, x){
 }
 function gsHash(sec, v){ const f = GS_FIELDS[sec]; return JSON.stringify(Object.keys(f).map(k=>gsNorm(f[k], v[k]))); }
 function gsAutoGroup(e){
-  if (e.date && S.settings.start && e.date < S.settings.start) return "Pre-Trip";
-  if (e.tripId || e.cat==="Travel") return "Travel";
-  if (e.cat==="Rent" || e.cat==="Phone & bills") return "Monthly";
+  const k = kindOf(e);
+  if (k==="pre") return "Pre-Trip";
+  if (k==="travel") return "Travel";
+  if (e.recurId || e.cat==="Accommodation" || e.cat==="Rent" || e.cat==="Phone & bills") return "Monthly";
   return "Daily";
 }
 // app item -> the sheet's columns
@@ -981,11 +1359,13 @@ async function notify(title, body, key){
   try { new Notification(title, opts); } catch(e){}
 }
 function runChecks(){
+  moneyTick();
   if (!S.settings.notify || S.settings.hasExamples) return;
   const t = today(), tm = addDays(t,1), m = t.slice(0,7), st = S.settings;
-  if (st.budget>0){ const spent = monthExpenses(m).reduce((a,e)=>a+myShare(e),0), pct = spent/st.budget;
-    if (pct>=1) notify("Over budget this month", `You've spent ${money(spent,null,0)} of your ${money(st.budget,null,0)} budget`, "b100-"+m);
-    else if (pct>=0.8) notify("80% of this month's budget used", `${money(st.budget-spent,null,0)} left for the rest of the month`, "b80-"+m); }
+  if (st.budget>0){ const cur = L(), B = monthBudget(cur), spent = livingSpend(m, cur).total, pct = spent/B;
+    if (pct>=1) notify("Over budget this month", `You've spent ${cash(spent,cur,0)} of your ${cash(B,cur,0)} living budget`, "b100-"+m);
+    else if (pct>=0.8) notify("80% of this month's budget used", `${cash(B-spent,cur,0)} left for the rest of the month`, "b80-"+m);
+    limitRows(m, cur).filter(x=>x.p>=1).forEach(x=>notify(x.c+" limit reached", `${cash(x.sp,cur,0)} of ${cash(x.cap,cur,0)} this month`, "lim-"+x.c+"-"+m)); }
   S.deadlines.filter(d=>!d.done && d.due>=t && d.due<=tm).forEach(d=>notify(d.due===t?"Due today":"Due tomorrow", [d.title,d.course].filter(Boolean).join(" · "), "dl-"+d.id+"-"+d.due));
   S.trips.filter(x=>x.start===tm).forEach(x=>notify("Trip tomorrow: "+x.name, x.dest||"Have a good one!", "tr-"+x.id+"-"+x.start));
   S.flights.filter(f=>(f.dep||"").slice(0,10)===tm).forEach(f=>notify("Flight tomorrow: "+f.from+" → "+f.to, [fmtTime(f.dep), f.airline, f.num].filter(Boolean).join(" · "), "fl-"+f.id+"-"+f.dep));
@@ -1197,9 +1577,9 @@ function viewWorld(){
 function loadExamples(){
   const t = today(), d = n => addDays(t,n), mon = addDays(t, -dowIdx(t));
   const s = S; const id = uidGen;
-  Object.assign(s.settings,{city:"Madrid",country:"Spain",school:"IE University",start:addDays(t,-40),end:addDays(t,110),local:"EUR",budget:1800,hasExamples:true});
+  Object.assign(s.settings,{city:"Madrid",country:"Spain",school:"IE University",start:addDays(t,-40),end:addDays(t,110),local:"EUR",budget:1900,hasExamples:true});
   const tripA = id(), tripB = id(), tripC = id();
-  s.trips = [{id:tripA,name:"Barcelona weekend",dest:"Barcelona",start:d(9),end:d(11),budget:350,note:"AVE train is about 2.5 h; compare with flights"},{id:tripB,name:"Toledo day trip",dest:"Toledo",start:d(-12),end:d(-12),budget:60},{id:tripC,name:"Lisbon over the long weekend",dest:"Lisbon, Portugal",start:d(30),end:d(33),budget:450}];
+  s.trips = [{id:tripA,name:"Barcelona weekend",dest:"Barcelona",start:d(9),end:d(11),budget:350,note:"AVE train is about 2.5 h; compare with flights"},{id:tripB,name:"Toledo day trip",dest:"Toledo",start:d(-12),end:d(-12),budget:90},{id:tripC,name:"Lisbon over the long weekend",dest:"Lisbon, Portugal",start:d(30),end:d(33),budget:450}];
   s.plans = [{id:id(),tripId:tripA,date:d(9),time:"18:00",title:"Check in, walk the Gothic Quarter",place:"Barri Gòtic"},{id:id(),tripId:tripA,date:d(10),time:"10:00",title:"Sagrada Família",place:"Book tickets ahead"},{id:id(),tripId:tripA,date:d(10),time:"20:30",title:"Tapas with the exchange group",place:"El Born"},{id:id(),tripId:tripC,date:d(31),time:"11:00",title:"Belém and pastéis",place:"Belém"}];
   s.flights = [{id:id(),from:"MAD",to:"BCN",dep:d(9)+"T15:10",arr:d(9)+"T16:25",airline:"Vueling",num:"VY 1003",ref:"XK7P2M",status:"booked",price:39,cur:"EUR",note:"Cabin bag only"},{id:id(),from:"BCN",to:"MAD",dep:d(11)+"T20:40",arr:d(11)+"T21:55",airline:"Iberia Express",num:"I2 3725",ref:"IB4QT9",status:"booked",price:52,cur:"EUR"},{id:id(),from:"MAD",to:"LIS",dep:d(30)+"T08:05",arr:d(30)+"T08:25",airline:"TAP",num:"",status:"watching",price:70,cur:"EUR",note:"Fares change often, check again"},{id:id(),from:"MAD",to:"SIN",dep:addDays(t,111)+"T12:00",arr:addDays(t,112)+"T09:00",airline:"",num:"",status:"idea",price:900,cur:"SGD",note:"Going home"}];
   s.stays = [{id:id(),name:"Student flat in Chamberí",kind:"Student housing",status:"booked",checkin:addDays(t,-41),checkout:addDays(t,110),address:"Example address, Madrid",price:3250,cur:"EUR",paid:false,note:"Rent paid monthly"},{id:id(),name:"Hostel near Plaça Catalunya",kind:"Hostel",status:"booked",checkin:d(9),checkout:d(11),address:"Barcelona",ref:"HW-55120",price:64,cur:"EUR",paid:true},{id:id(),name:"Alfama guesthouse",kind:"Airbnb",status:"idea",checkin:d(30),checkout:d(33),address:"Lisbon",price:180,cur:"EUR",paid:false}];
@@ -1207,7 +1587,17 @@ function loadExamples(){
   s.deadlines = [{id:id(),title:"Case study write-up",kind:"Assignment",course:"BUS2201",due:d(2),done:false},{id:id(),title:"Group presentation",kind:"Assignment",course:"MKT3300",due:d(16),done:false},{id:id(),title:"TIE fingerprint appointment",kind:"Visa / permit",due:d(5),done:false},{id:id(),title:"Corporate Finance final",kind:"Exam",course:"FIN2100",due:d(70),done:false},{id:id(),title:"Register address (empadronamiento)",kind:"Admin",due:d(-30),done:true}];
   const cats = [["Groceries","Mercadona",38,"EUR",""],["Food","Menú del día",13.5,"EUR",""],["Transport","Monthly transport pass",20,"EUR",""],["Fun","Real Madrid tickets",180,"EUR","Ana, Lucas"],["Food","Churros at San Ginés",6,"EUR",""],["Phone & bills","SIM top-up",15,"EUR",""],["Groceries","Lidl",42,"EUR",""],["School","Textbook",35,"EUR",""],["Food","Tapas night",96,"EUR","Ana, Lucas, Mei"]];
   s.expenses = cats.map((c,i)=>({id:id(),date:d(-(i*2)),cat:c[0],note:c[1],amount:c[2],cur:c[3],splitWith:c[4],paidBy:i===3?"Ana":"me",tripId:""}));
-  s.expenses.push({id:id(),date:d(-30),cat:"Rent",note:"Last month's rent",amount:650,cur:"EUR",paidBy:"me",splitWith:"",tripId:""});
+  const pw = ["Revolut","Cash","Revolut","Card","Cash","Revolut","Wise","Card","Revolut"];
+  s.expenses.forEach((e,i)=>{ e.paidWith = pw[i]; e.fx = s.settings.rates[e.cur]||1; e.createdAt = Date.now()-i; });
+  const rentDay = addDays(t, -(Number(t.slice(8,10))-1));
+  s.expenses.push({id:id(),date:rentDay,cat:"Accommodation",note:"Rent",amount:650,cur:"EUR",paidBy:"me",splitWith:"",tripId:"",paidWith:"Wise",recurId:"ex-rent",fx:s.settings.rates.EUR,kind:"living"});
+  s.expenses.push({id:id(),date:addDays(s.settings.start,-20),cat:"Travel",note:"Flight to Madrid",amount:1180,cur:"SGD",paidBy:"me",splitWith:"",tripId:"",fx:1});
+  s.expenses.push({id:id(),date:addDays(s.settings.start,-30),cat:"School",note:"Visa and insurance",amount:510,cur:"SGD",paidBy:"me",splitWith:"",tripId:"",fx:1});
+  const nextOn = day => { const x = rentDay.slice(0,8)+pad(day); return x > t ? x : addMonth(x, day); };
+  s.recurring = [{id:"ex-rent",note:"Rent",amount:650,cur:"EUR",cat:"Accommodation",next:nextOn(1),day:1,paidWith:"Wise"},{id:id(),note:"Phone",amount:15,cur:"EUR",cat:"Phone & bills",next:nextOn(5),day:5,paidWith:"Card"},{id:id(),note:"Gym",amount:30,cur:"EUR",cat:"Fun",next:nextOn(20),day:20,paidWith:"Revolut"}];
+  s.income = [{id:id(),note:"Savings",amount:9000,cur:"SGD",monthly:false},{id:id(),note:"From home",amount:500,cur:"SGD",monthly:true}];
+  s.owed = [{id:id(),note:"Flat deposit",amount:650,cur:"EUR",due:addDays(s.settings.end,14),received:false}];
+  s.settings.limits = {Food:250,Fun:120,Shopping:80}; s.settings.limitsCur = "EUR";
   s.expenses.push({id:id(),date:d(-12),cat:"Travel",note:"Train + cathedral",amount:28,cur:"EUR",paidBy:"me",splitWith:"",tripId:tripB});
   s.wallet = [{id:id(),name:"Passport",number:"K1234567X",expiry:addDays(t,900),note:"Original in the flat"},{id:id(),name:"Student visa",number:"Example only",expiry:addDays(t,140)},{id:id(),name:"NIE / TIE card",number:"Y0000000X",expiry:addDays(t,120)},{id:id(),name:"Travel insurance",number:"POL-000123",expiry:addDays(t,45),note:"24h hotline in Emergency info"},{id:id(),name:"IE student ID",number:"S-998877",expiry:addDays(t,120)}];
   s.packing = [["Passport + visa","Before departure",true],["Plug adapter (Type C/F)","Before departure",true],["Light jacket","Before departure",false],["Insurance details","Before departure",true],["Toothbrush","Weekend trip",false],["Power bank","Weekend trip",false],["Deregister address","Going home",false]].map(([text,list,done])=>({id:id(),text,list,done}));
@@ -1355,7 +1745,7 @@ function sharedMine(month){
   const out = [];
   SH.trips.forEach(tr=>{ (SH.exp[tr.id]||[]).forEach(e=>{ if (e.transfer || (month && (e.date||"").slice(0,7)!==month)) return;
     const sp = (e.split&&e.split.length)?e.split:(tr.members||[]); if (!sp.some(m=>sameName(m,me))) return;
-    out.push({date:e.date, share:(Number(e.tripAmt)||0)/sp.length*rate(tr.cur||"EUR")}); }); });
+    out.push({date:e.date, cat:e.cat, share:(Number(e.tripAmt)||0)/sp.length*rate(tr.cur||"EUR")}); }); });
   return out;
 }
 function friendsView(){
@@ -1580,7 +1970,7 @@ function transition(kind, from, update, findTarget){
   });
   t.finished.finally(()=>{ delete html.dataset.vt; document.querySelectorAll("#app, #app [style*=view-transition-name]").forEach(x=>x.style.viewTransitionName = ""); });
 }
-const FADE_ACTS = new Set(["tab","tseg","tripSeg","shSeg","day","month"]);
+const FADE_ACTS = new Set(["tab","tseg","tripSeg","shSeg","day","month","mScreen","mView","mStep"]);
 function navigate(a, ds, el, run){
   const app = document.getElementById("app"), q = s => app.querySelector(s);
   if (FADE_ACTS.has(a)) return transition("fade", null, run);
@@ -1754,7 +2144,24 @@ document.addEventListener("click", ev=>{
 });
 function act(a, ds, el, ev){
   switch(a){
-    case "tab": ui.tab = ds.k; ui.more = null; try{localStorage.setItem("xc.tab",ds.k);}catch(e){} render(); window.scrollTo(0,0); break;
+    case "qlog": openSheet("qlog", null, {}, el); break;
+    case "qk": qKey(ds.k); break;
+    case "qsave": qSave(ds.cat); break;
+    case "undoAdd": { const id = ds.id; gsTomb("expenses", id); S.expenses = S.expenses.filter(e=>e.id!==id); ui.toast = null; ui.toastUndo = null; renderToast(); save("expenses"); break; }
+    case "mScreen": ui.mScreen = ds.k==="dash" ? null : ds.k; if (ds.view) ui.mView = ds.view; if (ds.k==="expenses"){ ui.mf = ds.f || "all"; ui.mDate = today(); ui.mSel = null; } render(); window.scrollTo(0,0); break;
+    case "mView": ui.mView = ds.k; render(); break;
+    case "mStep": { const d = ui.mDate || today(), n = Number(ds.d), v = ui.mView || "day";
+      if (v==="day") ui.mDate = addDays(d, n); else if (v==="week") ui.mDate = addDays(d, 7*n);
+      else { const [y,m] = d.split("-").map(Number), x = new Date(y, m-1+n, 1); ui.mDate = x.getFullYear()+"-"+pad(x.getMonth()+1)+"-01"; ui.mSel = null; }
+      render(); break; }
+    case "mDay": ui.mView = "day"; ui.mDate = ds.d; render(); break;
+    case "mSel": ui.mSel = ds.d; render(); break;
+    case "mFilter": ui.mf = ds.k; render(); break;
+    case "mCatP": ui.mCatP = ds.k; render(); break;
+    case "mExport": exportCsv(); break;
+    case "mBudgetSet": openSheet("budget", null, null, el); break;
+    case "mShared": ui.tab = "travel"; ui.travelSeg = "friends"; ui.openTrip = null; SH.open = ds.id || null; SH.seg = "plan"; render(); window.scrollTo(0,0); break;
+    case "tab": if (ds.k==="money" && ui.tab==="money") ui.mScreen = null; ui.tab = ds.k; ui.more = null; try{localStorage.setItem("xc.tab",ds.k);}catch(e){} render(); window.scrollTo(0,0); break;
     case "close": closeSheet(); break;
     case "add": { const preset = {}; if (ds.trip) preset.tripId = ds.trip; if (ds.date){ if (ds.sec==="plans"||ds.sec==="sharedPlans") preset.date = ds.date; if (ds.sec==="trips"){ preset.start = ds.date; preset.end = ds.end||ds.date; } if (ds.sec==="flights") preset.dep = ds.date+"T09:00"; if (ds.sec==="stays"){ preset.checkin = ds.date; preset.checkout = ds.end||ds.date; } }
       if (ds.day!=null) preset.day = ds.day; openSheet(ds.sec,null,preset,el); break; }
@@ -1832,7 +2239,13 @@ function act(a, ds, el, ev){
     case "wipe": if (!ui.wipeArm){ ui.wipeArm = true; render(); } else { ui.wipeArm = false; S = blank(); save(...SECTIONS); toast("Everything erased"); } break;
   }
 }
-document.addEventListener("keydown", ev=>{ if (ev.key==="Escape" && sheet) closeSheet(); });
+document.addEventListener("keydown", ev=>{ if (ev.key==="Escape" && sheet) closeSheet();
+  // the quick log keypad also takes a keyboard
+  if (sheet && sheet.sec==="qlog" && !/INPUT|SELECT|TEXTAREA/.test((ev.target||{}).tagName||"")){
+    if (/^[0-9.]$/.test(ev.key)){ qKey(ev.key); ev.preventDefault(); } else if (ev.key==="Backspace"){ qKey("del"); ev.preventDefault(); } }
+});
+// Search on the Expenses screen updates the results without redrawing the box you're typing in
+document.addEventListener("input", ev=>{ if (ev.target && ev.target.id==="mq"){ ui.mq = ev.target.value; const r = document.getElementById("mRes"); if (r) r.innerHTML = expBody(); } });
 
 initStore();
 })();
