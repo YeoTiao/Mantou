@@ -104,6 +104,9 @@ html.snap #app.wrap{position:static;overflow:visible;height:auto}
 .wstat .n{font-size:1.5rem;font-weight:500;letter-spacing:-.4px;color:var(--fg);font-variant-numeric:tabular-nums;line-height:1.2}
 .wstat .l{font-size:.75rem;color:var(--muted)}
 .w-chips{flex-wrap:wrap}
+.sos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.sos-n{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--sunk);color:var(--fg);text-decoration:none;min-height:44px}
+.sos-n b{font-size:1.25rem;font-weight:600;color:var(--fg)}.sos-n span{font-size:.75rem;color:var(--muted)}
 .exam-count{text-align:left;cursor:pointer;border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
 .exam-count .big{font-size:1.5rem;font-weight:600}
 .list.ses .item.done{opacity:.5}
@@ -550,6 +553,7 @@ button.item:active,.plain-card:active,.tile:active,.where-row:active{background:
 <main class="wrap" id="app" aria-live="polite"></main>
 <div id="sheetRoot"></div>
 <input type="file" id="importFile" accept="application/json" hidden>
+<input type="file" id="packFile" accept="image/*" hidden>
 <input type="file" id="outlineFile" accept="application/pdf" hidden>
 <input type="file" id="receiptFile" accept="image/*" capture="environment" hidden>
 
