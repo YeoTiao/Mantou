@@ -1699,13 +1699,16 @@ function setupGlassBar(){
     addEventListener("resize", ()=>{ bar.updateSizeFromDOM(); refreshGlass(); });
   }).catch(()=>{});
 }
+FX.lastInput = 0;
+["pointerdown","touchstart","scroll","keydown"].forEach(t=>addEventListener(t, ()=>{ FX.lastInput = performance.now(); }, {passive:true}));
 function refreshGlass(){
   if (!FX.bar) return;
   clearTimeout(FX.glassT);
   FX.glassT = setTimeout(()=>{
     const idle = window.requestIdleCallback || (f=>setTimeout(f,1));
     idle(()=>{
-      if (document.body.classList.contains("staged") || document.documentElement.dataset.vt) return refreshGlass();
+      // retaking the picture takes a few hundred ms, so wait until the person has stopped touching and scrolling
+      if (document.body.classList.contains("staged") || document.documentElement.dataset.vt || performance.now()-FX.lastInput < 1200) return refreshGlass();
       glassCapture().then(snap=>{
         const b = FX.bar, r = b.gl_refs, gl = r.gl;
         Container.pageSnapshot = snap;
@@ -1718,7 +1721,7 @@ function refreshGlass(){
         b.render && b.render();
       }).catch(()=>{});
     });
-  }, 450);
+  }, 900);
 }
 function effects(){
   placeGradient();
