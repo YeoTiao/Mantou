@@ -3,7 +3,7 @@
 "use strict";
 /* ---------- icons ----------
    Lucide (ISC licence), one set at one stroke. svg(name) gives an inline icon that takes the text colour. */
-const ICON_PATHS = {"back":"<path d=\"m15 18-6-6 6-6\"/>","home":"<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>","money":"<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/>","travel":"<path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z\"/>","school":"<path d=\"M8 2v4\"/><path d=\"M16 2v4\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M3 10h18\"/>","more":"<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>","wallet":"<path d=\"M16 10h2\"/><path d=\"M16 14h2\"/><path d=\"M6.17 15a3 3 0 0 1 5.66 0\"/><circle cx=\"9\" cy=\"11\" r=\"2\"/><rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/>","pack":"<path d=\"M6 20a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2\"/><path d=\"M8 18V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v14\"/><path d=\"M10 20h4\"/><circle cx=\"16\" cy=\"20\" r=\"2\"/><circle cx=\"8\" cy=\"20\" r=\"2\"/>","sos":"<path d=\"M7 18v-6a5 5 0 1 1 10 0v6\"/><path d=\"M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z\"/><path d=\"M21 12h1\"/><path d=\"M18.5 4.5 18 5\"/><path d=\"M2 12h1\"/><path d=\"M12 2v1\"/><path d=\"m4.929 4.929.707.707\"/><path d=\"M12 12v6\"/>","pin":"<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>","map":"<path d=\"M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z\"/><path d=\"M15 5.764v15\"/><path d=\"M9 3.236v15\"/>","house":"<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>","star":"<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z\"/>","book":"<path d=\"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4\"/><path d=\"M2 6h4\"/><path d=\"M2 10h4\"/><path d=\"M2 14h4\"/><path d=\"M2 18h4\"/><path d=\"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z\"/>","gear":"<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","camera":"<path d=\"M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z\"/><circle cx=\"12\" cy=\"13\" r=\"3\"/>","bed":"<path d=\"M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8\"/><path d=\"M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4\"/><path d=\"M12 4v6\"/><path d=\"M2 18h20\"/>","plane":"<path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z\"/>","train":"<path d=\"M8 3.1V7a4 4 0 0 0 8 0V3.1\"/><path d=\"m9 15-1-1\"/><path d=\"m15 15 1-1\"/><path d=\"M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z\"/><path d=\"m8 19-2 3\"/><path d=\"m16 19 2 3\"/>","bus":"<path d=\"M8 6v6\"/><path d=\"M15 6v6\"/><path d=\"M2 12h19.6\"/><path d=\"M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/><path d=\"M9 18h5\"/><circle cx=\"16\" cy=\"18\" r=\"2\"/>","car":"<path d=\"M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2\"/><circle cx=\"7\" cy=\"17\" r=\"2\"/><path d=\"M9 17h6\"/><circle cx=\"17\" cy=\"17\" r=\"2\"/>","ferry":"<path d=\"M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1\"/><path d=\"M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76\"/><path d=\"M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6\"/><path d=\"M12 10v4\"/><path d=\"M12 2v3\"/>","walk":"<path d=\"M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z\"/><path d=\"M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z\"/><path d=\"M16 17h4\"/><path d=\"M4 13h4\"/>","sight":"<line x1=\"3\" x2=\"21\" y1=\"22\" y2=\"22\"/><line x1=\"6\" x2=\"6\" y1=\"18\" y2=\"11\"/><line x1=\"10\" x2=\"10\" y1=\"18\" y2=\"11\"/><line x1=\"14\" x2=\"14\" y1=\"18\" y2=\"11\"/><line x1=\"18\" x2=\"18\" y1=\"18\" y2=\"11\"/><polygon points=\"12 2 20 7 4 7\"/>","food":"<path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\"/><path d=\"M7 2v20\"/><path d=\"M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7\"/>","cafe":"<path d=\"M10 2v2\"/><path d=\"M14 2v2\"/><path d=\"M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1\"/><path d=\"M6 2v2\"/>","night":"<path d=\"M8 22h8\"/><path d=\"M7 10h10\"/><path d=\"M12 15v7\"/><path d=\"M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5Z\"/>","shop":"<path d=\"M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z\"/><path d=\"M3 6h18\"/><path d=\"M16 10a4 4 0 0 1-8 0\"/>","nature":"<path d=\"M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0Z\"/><path d=\"M7 16v6\"/><path d=\"M13 19v3\"/><path d=\"M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5\"/>","museum":"<line x1=\"22\" x2=\"2\" y1=\"6\" y2=\"6\"/><line x1=\"22\" x2=\"2\" y1=\"18\" y2=\"18\"/><line x1=\"6\" x2=\"6\" y1=\"2\" y2=\"22\"/><line x1=\"18\" x2=\"18\" y1=\"2\" y2=\"22\"/>","study":"<path d=\"M12 7v14\"/><path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"/>","campus":"<path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/><path d=\"M22 10v6\"/><path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/>","globe":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/><path d=\"M2 12h20\"/>"};
+const ICON_PATHS = {"back":"<path d=\"m15 18-6-6 6-6\"/>","next":"<path d=\"m9 18 6-6-6-6\"/>","home":"<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>","money":"<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/>","travel":"<path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z\"/>","school":"<path d=\"M8 2v4\"/><path d=\"M16 2v4\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M3 10h18\"/>","more":"<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>","wallet":"<path d=\"M16 10h2\"/><path d=\"M16 14h2\"/><path d=\"M6.17 15a3 3 0 0 1 5.66 0\"/><circle cx=\"9\" cy=\"11\" r=\"2\"/><rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/>","pack":"<path d=\"M6 20a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2\"/><path d=\"M8 18V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v14\"/><path d=\"M10 20h4\"/><circle cx=\"16\" cy=\"20\" r=\"2\"/><circle cx=\"8\" cy=\"20\" r=\"2\"/>","sos":"<path d=\"M7 18v-6a5 5 0 1 1 10 0v6\"/><path d=\"M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z\"/><path d=\"M21 12h1\"/><path d=\"M18.5 4.5 18 5\"/><path d=\"M2 12h1\"/><path d=\"M12 2v1\"/><path d=\"m4.929 4.929.707.707\"/><path d=\"M12 12v6\"/>","pin":"<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>","map":"<path d=\"M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z\"/><path d=\"M15 5.764v15\"/><path d=\"M9 3.236v15\"/>","house":"<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>","star":"<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z\"/>","book":"<path d=\"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4\"/><path d=\"M2 6h4\"/><path d=\"M2 10h4\"/><path d=\"M2 14h4\"/><path d=\"M2 18h4\"/><path d=\"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z\"/>","gear":"<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","camera":"<path d=\"M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z\"/><circle cx=\"12\" cy=\"13\" r=\"3\"/>","bed":"<path d=\"M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8\"/><path d=\"M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4\"/><path d=\"M12 4v6\"/><path d=\"M2 18h20\"/>","plane":"<path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z\"/>","train":"<path d=\"M8 3.1V7a4 4 0 0 0 8 0V3.1\"/><path d=\"m9 15-1-1\"/><path d=\"m15 15 1-1\"/><path d=\"M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z\"/><path d=\"m8 19-2 3\"/><path d=\"m16 19 2 3\"/>","bus":"<path d=\"M8 6v6\"/><path d=\"M15 6v6\"/><path d=\"M2 12h19.6\"/><path d=\"M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/><path d=\"M9 18h5\"/><circle cx=\"16\" cy=\"18\" r=\"2\"/>","car":"<path d=\"M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2\"/><circle cx=\"7\" cy=\"17\" r=\"2\"/><path d=\"M9 17h6\"/><circle cx=\"17\" cy=\"17\" r=\"2\"/>","ferry":"<path d=\"M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1\"/><path d=\"M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76\"/><path d=\"M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6\"/><path d=\"M12 10v4\"/><path d=\"M12 2v3\"/>","walk":"<path d=\"M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z\"/><path d=\"M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z\"/><path d=\"M16 17h4\"/><path d=\"M4 13h4\"/>","sight":"<line x1=\"3\" x2=\"21\" y1=\"22\" y2=\"22\"/><line x1=\"6\" x2=\"6\" y1=\"18\" y2=\"11\"/><line x1=\"10\" x2=\"10\" y1=\"18\" y2=\"11\"/><line x1=\"14\" x2=\"14\" y1=\"18\" y2=\"11\"/><line x1=\"18\" x2=\"18\" y1=\"18\" y2=\"11\"/><polygon points=\"12 2 20 7 4 7\"/>","food":"<path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\"/><path d=\"M7 2v20\"/><path d=\"M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7\"/>","cafe":"<path d=\"M10 2v2\"/><path d=\"M14 2v2\"/><path d=\"M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1\"/><path d=\"M6 2v2\"/>","night":"<path d=\"M8 22h8\"/><path d=\"M7 10h10\"/><path d=\"M12 15v7\"/><path d=\"M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5Z\"/>","shop":"<path d=\"M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z\"/><path d=\"M3 6h18\"/><path d=\"M16 10a4 4 0 0 1-8 0\"/>","nature":"<path d=\"M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0Z\"/><path d=\"M7 16v6\"/><path d=\"M13 19v3\"/><path d=\"M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5\"/>","museum":"<line x1=\"22\" x2=\"2\" y1=\"6\" y2=\"6\"/><line x1=\"22\" x2=\"2\" y1=\"18\" y2=\"18\"/><line x1=\"6\" x2=\"6\" y1=\"2\" y2=\"22\"/><line x1=\"18\" x2=\"18\" y1=\"2\" y2=\"22\"/>","study":"<path d=\"M12 7v14\"/><path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"/>","campus":"<path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/><path d=\"M22 10v6\"/><path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/>","globe":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/><path d=\"M2 12h20\"/>"};
 const svg = (name, cls) => `<svg class="ic${cls?" "+cls:""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]||""}</svg>`;
 const I = new Proxy({}, {get:(_, k)=>svg(k)});
 
@@ -100,10 +100,10 @@ async function signIn(){
 }
 function authError(e){
   if (!e || e.code==="auth/popup-closed-by-user" || e.code==="auth/user-cancelled") return;
-  AUTH.err = e.code==="auth/unauthorized-domain" ? "Sign-in isn't allowed on this web address yet. Add it under Firebase › Authentication › Settings › Authorized domains."
-    : e.code==="auth/operation-not-allowed" ? "Google sign-in isn't switched on yet. Turn it on under Firebase › Authentication › Sign-in method."
-    : e.code==="auth/network-request-failed" ? "No connection. Try again when you're online."
-    : "Sign-in didn't work ("+(e.code||e.message||e)+").";
+  AUTH.err = e.code==="auth/unauthorized-domain" ? "Sign-in isn't allowed on this web address yet\nAdd it under Firebase › Authentication › Settings › Authorized domains"
+    : e.code==="auth/operation-not-allowed" ? "Google sign-in isn't switched on yet\nTurn it on under Firebase › Authentication › Sign-in method"
+    : e.code==="auth/network-request-failed" ? "No connection\nTry again when you're online"
+    : "Sign-in didn't work ("+(e.code||e.message||e)+")";
   render();
 }
 // Signing out removes this phone's copy, so first make sure every change has reached the account.
@@ -114,7 +114,7 @@ async function unsyncedChanges(){
   return !done;
 }
 async function signOut(force){
-  if (!force && await unsyncedChanges()){ ui.signOutArm = true; render(); toast("Some changes haven't uploaded yet. Go online, or tap again to sign out and lose them."); return; }
+  if (!force && await unsyncedChanges()){ ui.signOutArm = true; render(); toast("Some changes haven't uploaded yet\nGo online, or tap again to sign out and lose them"); return; }
   ui.signOutArm = false;
   CLOUD.unsub.forEach(u=>{ try{u();}catch(e){} }); CLOUD.unsub = []; CLOUD.uid = null; CLOUD.ref = null; CLOUD.remote = {}; CLOUD.first = {}; CLOUD.ready = false;
   Object.values(SH.subs).forEach(a=>a.forEach(u=>u())); SH.subs = {}; SH.trips = []; SH.exp = {}; SH.plans = {}; if (SH.unsub){ SH.unsub(); SH.unsub = null; }
@@ -186,13 +186,13 @@ function suggestName(){ const u = AUTH.user||{}; const base = normName((u.displa
 function checkName(n){
   clearTimeout(UNAME.timer); UNAME.draft = n;
   if (!n){ UNAME.state = ""; UNAME.msg = ""; return paintName(); }
-  if (!nameOk(n)){ UNAME.state = "bad"; UNAME.msg = "3 to 20 characters: letters, numbers, dot or underscore. It can't start or end with a dot or underscore."; return paintName(); }
-  if (n===AUTH.username){ UNAME.state = "mine"; UNAME.msg = "That's your current username."; return paintName(); }
+  if (!nameOk(n)){ UNAME.state = "bad"; UNAME.msg = "3 to 20 characters: letters, numbers, dot or underscore\nIt can't start or end with a dot or underscore"; return paintName(); }
+  if (n===AUTH.username){ UNAME.state = "mine"; UNAME.msg = "That's your current username"; return paintName(); }
   UNAME.state = "checking"; UNAME.msg = "Checking…"; paintName();
   UNAME.timer = setTimeout(async ()=>{
     try { const d = await db.collection("usernames").doc(n).get(); if (UNAME.draft!==n) return;
-      const free = !d.exists || d.data().uid===uid; UNAME.state = free?"ok":"taken"; UNAME.msg = free?"@"+n+" is available.":"@"+n+" is taken. Try another.";
-    } catch(e){ UNAME.state = "bad"; UNAME.msg = "Couldn't check right now. Are you online?"; }
+      const free = !d.exists || d.data().uid===uid; UNAME.state = free?"ok":"taken"; UNAME.msg = free?"@"+n+" is available":"@"+n+" is taken\nTry another";
+    } catch(e){ UNAME.state = "bad"; UNAME.msg = "Couldn't check right now\nAre you online?"; }
     paintName();
   }, 350);
 }
@@ -214,7 +214,7 @@ async function claimName(){
     AUTH.username = n; UNAME.draft = null; UNAME.state = ""; UNAME.msg = ""; UNAME.editing = false;
     if (!myName() || myName()===old) { S.settings.myName = n; save("settings"); }
     toast("You're @"+n); render();
-  } catch(e){ UNAME.state = e.code==="taken"?"taken":"bad"; UNAME.msg = e.code==="taken"?"@"+n+" was just taken. Try another.":"Couldn't save that username ("+(e.code||e.message||e)+")."; }
+  } catch(e){ UNAME.state = e.code==="taken"?"taken":"bad"; UNAME.msg = e.code==="taken"?"@"+n+" was just taken\nTry another":"Couldn't save that username ("+(e.code||e.message||e)+")"; }
   UNAME.busy = false; paintName();
 }
 function nameForm(first){
@@ -227,19 +227,19 @@ function nameForm(first){
 }
 function viewPickName(){
   return `<div class="gate stack"><div class="cover small"><img src="icons/icon-512.png" alt="" width="130" height="130"></div><h1 style="font-size:1.6rem">Pick a username</h1>
-    <p class="muted">Your unique name in OneExchange. You can change it later in Settings.</p>${nameForm(true)}</div>`;
+    <p class="muted">Your unique name in OneExchange<br>You can change it later in Settings</p>${nameForm(true)}</div>`;
 }
 document.addEventListener("input", ev=>{ if (ev.target.id==="uname"){ const n = normName(ev.target.value); if (n!==ev.target.value) ev.target.value = n; checkName(n); } });
 document.addEventListener("keydown", ev=>{ if (ev.target.id==="uname" && ev.key==="Enter"){ ev.preventDefault(); claimName(); } });
 function viewGate(){
   const busy = AUTH.state==="loading";
-  const msg = AUTH.state==="noconn" ? "You're offline. Connect to the internet to sign in." : "";
+  const msg = AUTH.state==="noconn" ? "You're offline\nConnect to the internet to sign in" : "";
   return `<div class="gate-bg"></div><div class="gate stack"><div class="cover"><img src="icons/icon-512.png" alt="OneExchange" width="200" height="200"></div><h1>OneExchange</h1>
-    <p class="muted">Budget, trips, flights, flats, timetable and bill splitting, all in one place. Sign in to keep everything in your account and use it on any phone.</p>
-    ${busy?`<div class="muted small">Loading…</div>`:AUTH.state==="noconn"?`<div class="small">${msg}</div>`:`<button class="btn primary gbtn" data-act="signIn"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9H1.4v3.1C3.4 21.4 7.4 24 12 24z"/><path fill="#FBBC05" d="M5.4 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.6.4-2.4V6.5H1.4C.5 8.2 0 10 0 12s.5 3.8 1.4 5.5z"/><path fill="#EA4335" d="M12 4.8c1.7 0 3.3.6 4.5 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.4 0 3.4 2.6 1.4 6.5l4 3.1C6.3 6.9 8.9 4.8 12 4.8z"/></svg>Continue with Google</button>`}
-    ${AUTH.err?`<div class="small" style="color:var(--bad)">${esc(AUTH.err)}</div>`:""}
+    <p class="muted">Budget, trips, flights, flats, timetable and bill splitting, all in one place<br>Sign in to keep everything in your account and use it on any phone</p>
+    ${busy?`<div class="muted small">Loading…</div>`:AUTH.state==="noconn"?`<div class="small msg">${msg}</div>`:`<button class="btn primary gbtn" data-act="signIn"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9H1.4v3.1C3.4 21.4 7.4 24 12 24z"/><path fill="#FBBC05" d="M5.4 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.6.4-2.4V6.5H1.4C.5 8.2 0 10 0 12s.5 3.8 1.4 5.5z"/><path fill="#EA4335" d="M12 4.8c1.7 0 3.3.6 4.5 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.4 0 3.4 2.6 1.4 6.5l4 3.1C6.3 6.9 8.9 4.8 12 4.8z"/></svg>Continue with Google</button>`}
+    ${AUTH.err?`<div class="small msg" style="color:var(--bad)">${esc(AUTH.err)}</div>`:""}
     ${localOwner()===null && SECTIONS.slice(1).some(k=>(S[k]||[]).length && !S.settings.hasExamples)?`<div class="small muted">What's already on this phone will be moved into your account.</div>`:""}
-    <div class="small muted">Signing in with Google gives the app your name and email only. Nothing is posted to your Google account.</div></div>`;
+    <div class="small muted">Signing in with Google gives the app your name and email only<br>Nothing is posted to your Google account</div></div>`;
 }
 async function joinFromLink(){
   const m = location.hash.match(/^#join=([A-Za-z0-9_-]{6,40})(?:\.([A-Za-z0-9_-]{20,64}))?$/); if (!m) return;
@@ -248,9 +248,9 @@ async function joinFromLink(){
   const open = msg => { ui.tab = "travel"; ui.travelSeg = "friends"; SH.open = m[1]; SH.seg = "plan"; SH.waitUntil = Date.now()+5000; toast(msg); };
   // Already in the trip? Then the link just opens it.
   try { const d = await ref.get(); if (d.exists) return open("Opened the trip"); } catch(e){}
-  if (!m[2]) return toast("That's an old invite link. Ask for a new one.");
+  if (!m[2]) return toast("That's an old invite link\nAsk for a new one");
   try { await ref.update({memberUids: firebase.firestore.FieldValue.arrayUnion(uid), joinCode: m[2]}); open("You've joined the trip"); }
-  catch(e){ toast("That invite link has expired or was turned off. Ask for a new one."); }
+  catch(e){ toast("That invite link has expired or was turned off\nAsk for a new one"); }
 }
 
 /* ---------- helpers ---------- */
@@ -306,7 +306,7 @@ const SCHEMA = {
   contacts:{title:"Emergency contact", fields:[{k:"label",label:"Who",type:"text",req:true,full:true},{k:"value",label:"Phone / email",type:"text",req:true,full:true},{k:"note",label:"Notes",type:"text",full:true}]},
   places:{title:"Place", fields:[{k:"name",label:"Name",type:"text",req:true,full:true},{k:"kind",label:"Type",type:"select",opts:()=>PLACE_KINDS.map(([k])=>k).map(x=>[x,x]),def:"Food"},{k:"city",label:"City",type:"text"},{k:"tripId",label:"For trip",type:"select",opts:tripOpts,full:true},{k:"address",label:"Address",type:"text",full:true},{k:"link",label:"Link",type:"text",full:true,hint:"Google Maps, Wanderlog or a website"},{k:"visited",label:"Been there",type:"checkbox"},{k:"note",label:"Notes",type:"text",full:true}]},
   sharedTrips:{title:"Shared trip", fields:[{k:"name",label:"Trip name",type:"text",req:true,full:true},{k:"dest",label:"Destination",type:"text",full:true},{k:"start",label:"Start",type:"date",req:true},{k:"end",label:"End",type:"date",req:true},
-    {k:"members",label:"Who's going",type:"text",req:true,full:true,hint:"Names, comma separated. Include yourself.",def:()=>myName()},{k:"cur",label:"Split bills in",type:"select",opts:curOpts,def:"EUR"}]},
+    {k:"members",label:"Who's going",type:"text",req:true,full:true,hint:"Names, comma separated\nInclude yourself",def:()=>myName()},{k:"cur",label:"Split bills in",type:"select",opts:curOpts,def:"EUR"}]},
   sharedPlans:{title:"Plan", fields:[{k:"title",label:"What",type:"text",req:true,full:true},{k:"date",label:"Date",type:"date",req:true},{k:"time",label:"Time",type:"time"},{k:"place",label:"Where",type:"text",full:true},{k:"note",label:"Notes",type:"text",full:true}]},
   sharedExp:{title:"Shared expense", fields:[{k:"note",label:"What was it?",type:"text",req:true,full:true},{k:"amount",label:"Amount",type:"number",req:true},{k:"cur",label:"Currency",type:"select",opts:curOpts,def:()=>{ const t = shTrip(SH.open); return t&&t.cur||"EUR"; }},
     {k:"paidBy",label:"Paid by",type:"select",opts:()=>((shTrip(SH.open)||{}).members||[]).map(m=>[m,m]),def:()=>{ const t = shTrip(SH.open)||{}; return (t.members||[]).find(m=>sameName(m,myName()))||(t.members||[])[0]||""; }},{k:"date",label:"Date",type:"date",def:today},
@@ -386,12 +386,12 @@ function renderSheet(){
       let v = f.type==="checkbox" ? el.checked : f.type==="multi" ? [...el.querySelectorAll("input:checked")].map(x=>x.value) : el.value.trim();
       if (f.upper && typeof v==="string") v = v.toUpperCase();
       if (f.type==="number" && v!=="") v = Number(v);
-      if (f.type==="multi" && !v.length){ document.getElementById("formErr").textContent = "Pick at least one person to split with."; return; }
-      if (f.req && (v===""||v==null)){ document.getElementById("formErr").textContent = f.label+" is needed."; el.focus(); return; }
+      if (f.type==="multi" && !v.length){ document.getElementById("formErr").textContent = "Pick at least one person to split with"; return; }
+      if (f.req && (v===""||v==null)){ document.getElementById("formErr").textContent = f.label+" is needed"; el.focus(); return; }
       out[f.k] = v;
     }
-    if ((sheet.sec==="trips"||sheet.sec==="sharedTrips") && out.end < out.start){ document.getElementById("formErr").textContent = "The trip ends before it starts. Check the dates."; return; }
-    if (sheet.sec==="stays" && out.checkout < out.checkin){ document.getElementById("formErr").textContent = "Check-out is before check-in. Check the dates."; return; }
+    if ((sheet.sec==="trips"||sheet.sec==="sharedTrips") && out.end < out.start){ document.getElementById("formErr").textContent = "The trip ends before it starts\nCheck the dates"; return; }
+    if (sheet.sec==="stays" && out.checkout < out.checkin){ document.getElementById("formErr").textContent = "Check-out is before check-in\nCheck the dates"; return; }
     if (shared){
       const sec = sheet.sec;
       if (sec==="sharedTrips"){ out.members = [...new Set(String(out.members).split(",").map(x=>x.trim()).filter(Boolean))]; if (!rec){ out.createdAt = Date.now(); out.memberUids = [uid]; out.ownerUid = uid; out.id = db.collection("shared").doc().id; } }
@@ -445,14 +445,10 @@ function renderTabs(){
   requestAnimationFrame(()=>moveGlass(true));
 }
 function topBar(title, back){
-  const st = S.settings;
-  const pill = AUTH.state==="in" ? `<span class="save-pill" title="Saved to your account (${esc(AUTH.user&&AUTH.user.email||"")}) and on this phone"><i></i>Saved</span>`
-    : AUTH.state==="offline" ? `<span class="save-pill off" title="Changes stay on this phone and upload when you're back online"><i></i>Offline</span>`
-    : `<span class="save-pill" title="Your data is kept on this device"><i></i>On this phone</span>`;
-  // Same header on every page: title on the left, one control on the right (save state, or Back on sub-pages)
-  return `<header class="top${window.scrollY>4?" stuck":""}" id="topbar"><h1>${esc(title)}</h1><div class="top-r">${back||pill}</div></header>`;
+  // Same header on every page: title on the left, Back on sub-pages
+  return `<header class="top${window.scrollY>4?" stuck":""}" id="topbar"><h1>${esc(title)}</h1><div class="top-r">${back||""}</div></header>`;
 }
-function renderTop(){ const el = document.getElementById("topbar"), old = el && el.querySelector(".save-pill"); if (old){ const tmp=document.createElement("div"); tmp.innerHTML = topBar(""); old.replaceWith(tmp.querySelector(".save-pill")); } }
+function renderTop(){}   // the header no longer shows save state
 addEventListener("scroll", ()=>{ const el = document.getElementById("topbar"); if (el) el.classList.toggle("stuck", window.scrollY>4); }, {passive:true});
 
 /* Liquid glass lens under the current tab. It slides to the new tab, stretching mid-way like a drop of liquid. */
@@ -478,8 +474,8 @@ addEventListener("resize", ()=>moveGlass(false));
 
 function examplesBanner(){
   const nothing = SECTIONS.slice(1).every(k=>!S[k].length);
-  if (S.settings.hasExamples) return `<div class="banner"><span>You're looking at <b>example data</b>. Clear it when you're ready to add your own.</span><button class="btn sm" data-act="clearEx">Clear examples</button></div>`;
-  if (nothing) return `<div class="banner"><span>Nothing here yet. Set your exchange details, or load example data to see how everything works.</span><span class="row"><button class="btn sm" data-act="settings">Set details</button><button class="btn sm primary" data-act="loadEx">Load examples</button></span></div>`;
+  if (S.settings.hasExamples) return `<div class="banner"><span>You're looking at <b>example data</b><br>Clear it when you're ready to add your own</span><button class="btn sm" data-act="clearEx">Clear examples</button></div>`;
+  if (nothing) return `<div class="banner"><span>Nothing here yet<br>Set your exchange details, or load example data to see how everything works</span><span class="row"><button class="btn sm" data-act="settings">Set details</button><button class="btn sm primary" data-act="loadEx">Load examples</button></span></div>`;
   return "";
 }
 
@@ -500,7 +496,7 @@ function viewHome(){
   // today's classes
   const dIdx = dowIdx(t);
   const todays = S.classes.filter(c=>Number(c.day)===dIdx).sort((a,b)=>a.start.localeCompare(b.start));
-  const classesH = todays.length ? `<div class="list">${todays.map(classRow).join("")}</div>` : `<div class="empty">No classes today.</div>`;
+  const classesH = todays.length ? `<div class="list">${todays.map(classRow).join("")}</div>` : `<div class="empty">No classes today</div>`;
   // up next
   const nowStr = t+"T"+pad(new Date().getHours())+":"+pad(new Date().getMinutes());
   const next = [];
@@ -510,7 +506,7 @@ function viewHome(){
   S.trips.filter(tr=>tr.start>=t).sort((a,b)=>a.start.localeCompare(b.start)).slice(0,1).forEach(tr=>next.push({d:tr.start,h:`<button class="item" data-act="trip" data-id="${esc(tr.id)}"><span class="tag">Trip</span><div class="main"><div class="t">${esc(tr.name)}</div><div class="s">${fmtD(tr.start)} – ${fmtD(tr.end)}</div></div><div class="r small muted">${rel(tr.start)}</div></button>`}));
   IE_CAL.filter(c=>c.d>=t && c.k!=="term").slice(0,1).forEach(c=>next.push({d:c.d,h:`<button class="item" data-act="tab" data-k="school"><span class="tag ${c.k==="hol"?"bad":"accent"}">${c.k==="hol"?"Holiday":"Break"}</span><div class="main"><div class="t">${esc(c.t)}</div><div class="s">${fmtDW(c.d)}${c.e?" – "+fmtDW(c.e):""}</div></div><div class="r small muted">${rel(c.d)}</div></button>`}));
   next.sort((a,b)=>a.d.localeCompare(b.d));
-  const nextH = next.length ? `<div class="list">${next.map(n=>n.h).join("")}</div>` : `<div class="empty">Nothing coming up. Add a flight, trip or deadline and it shows here.</div>`;
+  const nextH = next.length ? `<div class="list">${next.map(n=>n.h).join("")}</div>` : `<div class="empty">Nothing coming up<br>Add a flight, trip or deadline and it shows here</div>`;
   // documents expiring
   const soon = S.wallet.filter(w=>w.expiry && daysBetween(t,w.expiry) <= 60);
   const warnH = soon.length ? `<div class="banner"><span>${soon.map(w=>`<b>${esc(w.name)}</b> ${daysBetween(t,w.expiry)<0?"expired":"expires "+rel(w.expiry)}`).join(" · ")}</span><button class="btn sm" data-act="more" data-k="wallet">Open wallet</button></div>` : "";
@@ -567,7 +563,7 @@ function viewMoney(){
     else { const p = e.paidBy.trim(); bal[p]=(bal[p]||0)-share; } });
   const balRows = Object.entries(bal).filter(([,v])=>Math.abs(v)>0.005).sort((a,b)=>b[1]-a[1]);
   const balH = balRows.length ? `<div class="list">${balRows.map(([n,v])=>`<div class="item static"><div class="main"><div class="t">${esc(n)}</div><div class="s">${v>0?"owes you":"you owe"}</div></div><div class="r num" style="font-weight:500;color:${v>0?"var(--good)":"var(--bad)"}">${money(Math.abs(v))}</div><button class="btn sm" data-act="settle" data-n="${esc(n)}" data-v="${esc(v)}">Settle</button></div>`).join("")}</div>`
-    : `<div class="empty">All square. Put friends' names in "Split with" on an expense and the app works out who owes who.</div>`;
+    : `<div class="empty">All square<br>Put friends' names in "Split with" on an expense and the app works out who owes who</div>`;
   const total = S.expenses.reduce((s,e)=>s+myShare(e),0);
   const st = S.settings; let avg = "";
   if (st.start){ const d0 = st.start, d1 = today() < (st.end||today()) ? today() : st.end; const n = Math.max(1, daysBetween(d0,d1)+1); if (daysBetween(d0,today())>=0) avg = ` · ${money(total/n,null,0)} a day on average`; }
@@ -625,7 +621,7 @@ function tripDetail(id){
   const segH = `<div class="seg" role="group" aria-label="Trip view">${[["plan","Plan"],["places","Places"],["money","Money"]].map(([k,l])=>`<button data-act="tripSeg" data-k="${esc(k)}" aria-pressed="${esc(seg===k)}">${l}</button>`).join("")}</div>`;
   const unsched = S.places.filter(p=>p.tripId===id && !p.visited && !plans.some(x=>x.placeId===p.id)).length;
   const stayH = `<section class="stack"><div class="sect-head"><h2>Where you're staying</h2><button class="btn ghost sm" data-act="add" data-sec="stays" data-date="${esc(tr.start)}" data-end="${esc(tr.end)}">+ Add stay</button></div>${st.length?`<div class="list">${st.map(s=>{ const n = daysBetween(s.checkin,s.checkout);
-      return `<div class="item static"><span class="kind-ic">${svg("bed")}</span><button class="main plain" data-act="edit" data-sec="stays" data-id="${esc(s.id)}" ><div class="t">${esc(s.name)}${s.status==="idea"?' <span class="tag">Shortlisted</span>':""}</div><div class="s">${fmtD(s.checkin)} – ${fmtD(s.checkout)} · ${n} night${n===1?"":"s"}${s.address?" · "+esc(s.address):""}</div></button>${s.address||s.name?`<a class="btn ghost sm" href="${esc(mapsQ({name:s.name,address:s.address,city:tr.dest}))}" target="_blank" rel="noopener">Map</a>`:""}</div>`; }).join("")}</div>`:`<div class="empty">No hotel or hostel added for this trip yet.</div>`}</section>`;
+      return `<div class="item static"><span class="kind-ic">${svg("bed")}</span><button class="main plain" data-act="edit" data-sec="stays" data-id="${esc(s.id)}" ><div class="t">${esc(s.name)}${s.status==="idea"?' <span class="tag">Shortlisted</span>':""}</div><div class="s">${fmtD(s.checkin)} – ${fmtD(s.checkout)} · ${n} night${n===1?"":"s"}${s.address?" · "+esc(s.address):""}</div></button>${s.address||s.name?`<a class="btn ghost sm" href="${esc(mapsQ({name:s.name,address:s.address,city:tr.dest}))}" target="_blank" rel="noopener">Map</a>`:""}</div>`; }).join("")}</div>`:`<div class="empty">No hotel or hostel added for this trip yet</div>`}</section>`;
   let body;
   if (seg==="money") body = tripMoney(id);
   else if (seg==="places") body = tripPlaces(id);
@@ -703,7 +699,7 @@ const MORE = [
   ["settings","Settings & backup",I.gear,"Dates, currencies, rates, export"]
 ];
 function viewMore(){
-  if (!ui.more) return topBar("More") + examplesBanner() + `<div class="more-grid">${MORE.map(([k,l,ic,s])=>`<button class="tile" data-act="more" data-k="${esc(k)}">${ic}<span>${l}</span></button>`).join("")}</div>`;
+  if (!ui.more) return topBar("More") + examplesBanner() + `<div class="list more-list">${MORE.map(([k,l,ic])=>`<button class="item" data-act="more" data-k="${esc(k)}"><span class="kind-ic">${ic}</span><span class="main t">${l}</span>${svg("next","sm chev")}</button>`).join("")}</div>`;
   const back = `<button class="btn sm back" data-act="more" data-k="">${svg("back","sm")}More</button>`;
   const k = ui.more, meta = MORE.find(x=>x[0]===k);
   if (k==="settings") return topBar("Settings", back) + settingsView();
@@ -712,36 +708,36 @@ function viewMore(){
     const t = today();
     body = (S.wallet.length?`<div class="list">${S.wallet.slice().sort((a,b)=>(a.expiry||"9").localeCompare(b.expiry||"9")).map(w=>{ const n = w.expiry?daysBetween(t,w.expiry):null;
       const tag = n==null?"":n<0?'<span class="tag bad">Expired</span>':n<=60?`<span class="tag stamp">Expires ${rel(w.expiry)}</span>`:`<span class="tag">Valid to ${fmtD(w.expiry,{month:"short",year:"numeric"})}</span>`;
-      return `<button class="item" data-act="edit" data-sec="wallet" data-id="${esc(w.id)}"><div class="main"><div class="t">${esc(w.name)}</div><div class="s mono">${esc(w.number||"")}</div>${w.note?`<div class="s">${esc(w.note)}</div>`:""}</div><div class="r">${tag}</div></button>`; }).join("")}</div>`:`<div class="empty">Add your passport, visa, travel insurance and student ID so the numbers and expiry dates are in one place.</div>`);
+      return `<button class="item" data-act="edit" data-sec="wallet" data-id="${esc(w.id)}"><div class="main"><div class="t">${esc(w.name)}</div><div class="s mono">${esc(w.number||"")}</div>${w.note?`<div class="s">${esc(w.note)}</div>`:""}</div><div class="r">${tag}</div></button>`; }).join("")}</div>`:`<div class="empty">Add your passport, visa, travel insurance and student ID so the numbers and expiry dates are in one place</div>`);
   }
   if (k==="packing"){
     const lists = ["Before departure","Weekend trip","Going home"];
     body = lists.map(l=>{ const its = S.packing.filter(p=>(p.list||lists[0])===l); if (!its.length) return ""; const d = its.filter(p=>p.done).length;
-      return `<section class="stack"><div class="sect-head"><h3>${l}</h3><span class="small muted num">${d}/${its.length} packed</span></div><div class="list">${its.map(p=>`<div class="item${p.done?" done":""}" style="cursor:default"><button class="check${p.done?" on":""}" data-act="toggle" data-sec="packing" data-id="${esc(p.id)}" aria-label="Mark ${esc(p.text)} ${p.done?"unpacked":"packed"}">${p.done?"✓":""}</button><button class="main plain" data-act="edit" data-sec="packing" data-id="${esc(p.id)}"><div class="t">${esc(p.text)}</div></button></div>`).join("")}</div>${d?`<button class="btn ghost sm" data-act="unpack" data-l="${esc(l)}" style="align-self:flex-start">Uncheck all</button>`:""}</section>`; }).join("") || `<div class="empty">No packing lists yet.</div>`;
+      return `<section class="stack"><div class="sect-head"><h3>${l}</h3><span class="small muted num">${d}/${its.length} packed</span></div><div class="list">${its.map(p=>`<div class="item${p.done?" done":""}" style="cursor:default"><button class="check${p.done?" on":""}" data-act="toggle" data-sec="packing" data-id="${esc(p.id)}" aria-label="Mark ${esc(p.text)} ${p.done?"unpacked":"packed"}">${p.done?"✓":""}</button><button class="main plain" data-act="edit" data-sec="packing" data-id="${esc(p.id)}"><div class="t">${esc(p.text)}</div></button></div>`).join("")}</div>${d?`<button class="btn ghost sm" data-act="unpack" data-l="${esc(l)}" style="align-self:flex-start">Uncheck all</button>`:""}</section>`; }).join("") || `<div class="empty">No packing lists yet</div>`;
     if (!S.packing.length) body += `<button class="btn" data-act="packStarter">Add a starter list</button>`;
   }
   if (k==="contacts"){
-    body = `<div class="banner"><span>Emergency number in Spain and across the EU: <b class="mono">112</b>. Check the local number before trips outside the EU.</span></div>` + (S.contacts.length?`<div class="list">${S.contacts.map(c=>`<div class="item static"><button class="main plain" data-act="edit" data-sec="contacts" data-id="${esc(c.id)}"><div class="t">${esc(c.label)}</div><div class="s mono">${esc(c.value)}</div>${c.note?`<div class="s">${esc(c.note)}</div>`:""}</button><button class="btn sm" data-act="copy" data-v="${esc(c.value)}">Copy</button></div>`).join("")}</div>`:`<div class="empty">Add your embassy, insurance hotline, school's international office and someone at home.</div><button class="btn" data-act="sosStarter">Add Spain emergency numbers</button>`);
+    body = `<div class="banner"><span>Emergency number in Spain and across the EU: <b class="mono">112</b><br>Check the local number before trips outside the EU.</span></div>` + (S.contacts.length?`<div class="list">${S.contacts.map(c=>`<div class="item static"><button class="main plain" data-act="edit" data-sec="contacts" data-id="${esc(c.id)}"><div class="t">${esc(c.label)}</div><div class="s mono">${esc(c.value)}</div>${c.note?`<div class="s">${esc(c.note)}</div>`:""}</button><button class="btn sm" data-act="copy" data-v="${esc(c.value)}">Copy</button></div>`).join("")}</div>`:`<div class="empty">Add your embassy, insurance hotline, school's international office and someone at home</div><button class="btn" data-act="sosStarter">Add Spain emergency numbers</button>`);
   }
   if (k==="places"){
-    body = S.places.length?`<div class="list">${S.places.map(p=>`<div class="item static"><button class="main plain" data-act="edit" data-sec="places" data-id="${esc(p.id)}"><div class="t">${esc(p.name)} ${p.visited?'<span class="tag good">Been</span>':""}</div><div class="s">${esc([p.kind,p.city,p.note].filter(Boolean).join(" · "))}</div></button><a class="btn sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([p.name,p.city].filter(Boolean).join(" "))}" target="_blank" rel="noopener">Map</a></div>`).join("")}</div>`:`<div class="empty">Save places people recommend so you don't lose them in a group chat.</div>`;
+    body = S.places.length?`<div class="list">${S.places.map(p=>`<div class="item static"><button class="main plain" data-act="edit" data-sec="places" data-id="${esc(p.id)}"><div class="t">${esc(p.name)} ${p.visited?'<span class="tag good">Been</span>':""}</div><div class="s">${esc([p.kind,p.city,p.note].filter(Boolean).join(" · "))}</div></button><a class="btn sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([p.name,p.city].filter(Boolean).join(" "))}" target="_blank" rel="noopener">Map</a></div>`).join("")}</div>`:`<div class="empty">Save places people recommend so you don't lose them in a group chat</div>`;
   }
   if (k==="bucket"){
     const tierRank = t => { const i = TIERS.indexOf(t); return i<0?9:i; };
     const best = b => Math.min(...[b.tierG,b.tierC,b.yawhong,b.xinhui].map(tierRank));
     const rows = S.bucket.slice().sort((a,b)=>best(a)-best(b) || (a.country||"").localeCompare(b.country||"") || (a.city||"").localeCompare(b.city||""));
     const who = b => [["You",b.tierG],["C",b.tierC],["Yawhong",b.yawhong],["Xinhui",b.xinhui]].filter(x=>x[1]).map(x=>`<span class="tag${x[1]==="Must go"?" stamp":""}">${esc(x[0])}: ${esc(x[1])}</span>`).join(" ");
-    body = gsHint() + (rows.length?`<div class="list">${rows.map(b=>`<div class="item static"><button class="main plain" data-act="edit" data-sec="bucket" data-id="${esc(b.id)}"><div class="t">${esc([b.city,b.country].filter(Boolean).join(", "))}</div><div class="s">${esc([b.start&&b.end?fmtD(b.start)+" – "+fmtD(b.end):b.start?fmtD(b.start):"",b.todo].filter(Boolean).join(" · "))}</div>${who(b)?`<div class="row" style="gap:4px;margin-top:4px">${who(b)}</div>`:""}</button><a class="btn sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([b.city,b.country].filter(Boolean).join(" "))}" target="_blank" rel="noopener">Map</a></div>`).join("")}</div>`:`<div class="empty">Countries and cities you want to see. Link your Places to Visit sheet in Settings to pull them in.</div>`);
+    body = gsHint() + (rows.length?`<div class="list">${rows.map(b=>`<div class="item static"><button class="main plain" data-act="edit" data-sec="bucket" data-id="${esc(b.id)}"><div class="t">${esc([b.city,b.country].filter(Boolean).join(", "))}</div><div class="s">${esc([b.start&&b.end?fmtD(b.start)+" – "+fmtD(b.end):b.start?fmtD(b.start):"",b.todo].filter(Boolean).join(" · "))}</div>${who(b)?`<div class="row" style="gap:4px;margin-top:4px">${who(b)}</div>`:""}</button><a class="btn sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([b.city,b.country].filter(Boolean).join(" "))}" target="_blank" rel="noopener">Map</a></div>`).join("")}</div>`:`<div class="empty">Countries and cities you want to see<br>Link your Places to Visit sheet in Settings to pull them in</div>`);
   }
   if (k==="housing"){
     const rank = d => d==="hell yeah"?0:d==="uh think harder first"?1:d==="noh"?3:2;
     const has = x => x!==""&&x!=null;
     const rows = S.housing.slice().sort((a,b)=>rank(a.decision)-rank(b.decision) || (Number(a.eur)||1e9)-(Number(b.eur)||1e9));
     const tag = d => !d?"":`<span class="tag${d==="hell yeah"?" good":d==="noh"?" bad":" stamp"}">${esc(d)}</span>`;
-    body = gsHint() + (rows.length?`<div class="list">${rows.map(h=>`<div class="item static"><button class="main plain" data-act="edit" data-sec="housing" data-id="${esc(h.id)}"><div class="t">${esc(h.location||"Flat")} ${tag(h.decision)}</div><div class="s num">${esc([has(h.eur)?"€"+h.eur+"/mo":"",h.sgdPP?"S$"+Math.round(h.sgdPP)+" pp":"",has(h.metro)?h.metro+" min to IE":"",h.size?h.size+" m²":"",h.beds?h.beds+" bed":"",h.baths?h.baths+" toilet":""].filter(Boolean).join(" · "))}</div>${h.notes?`<div class="s" style="white-space:pre-wrap">${esc(String(h.notes).slice(0,140))}${String(h.notes).length>140?"…":""}</div>`:""}</button>${/^https?:/.test(h.link||"")?`<a class="btn sm" href="${esc(h.link)}" target="_blank" rel="noopener">Open</a>`:""}</div>`).join("")}</div>`:`<div class="empty">Flats you're considering. Link your Madrid Exchange Planning sheet in Settings to pull them in.</div>`);
+    body = gsHint() + (rows.length?`<div class="list">${rows.map(h=>`<div class="item static"><button class="main plain" data-act="edit" data-sec="housing" data-id="${esc(h.id)}"><div class="t">${esc(h.location||"Flat")} ${tag(h.decision)}</div><div class="s num">${esc([has(h.eur)?"€"+h.eur+"/mo":"",h.sgdPP?"S$"+Math.round(h.sgdPP)+" pp":"",has(h.metro)?h.metro+" min to IE":"",h.size?h.size+" m²":"",h.beds?h.beds+" bed":"",h.baths?h.baths+" toilet":""].filter(Boolean).join(" · "))}</div>${h.notes?`<div class="s" style="white-space:pre-wrap">${esc(String(h.notes).slice(0,140))}${String(h.notes).length>140?"…":""}</div>`:""}</button>${/^https?:/.test(h.link||"")?`<a class="btn sm" href="${esc(h.link)}" target="_blank" rel="noopener">Open</a>`:""}</div>`).join("")}</div>`:`<div class="empty">Flats you're considering<br>Link your Madrid Exchange Planning sheet in Settings to pull them in</div>`);
   }
   if (k==="journal"){
-    body = S.journal.length?`<div class="stack">${S.journal.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(j=>`<button class="card" data-act="edit" data-sec="journal" data-id="${esc(j.id)}" style="text-align:left;cursor:pointer"><h3>${esc(j.title)}</h3><div class="label">${fmtDW(j.date)}</div><div class="small" style="white-space:pre-wrap;margin-top:8px">${esc(j.text||"")}</div></button>`).join("")}</div>`:`<div class="empty">A few lines a week is enough. You'll be glad you did.</div>`;
+    body = S.journal.length?`<div class="stack">${S.journal.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(j=>`<button class="card" data-act="edit" data-sec="journal" data-id="${esc(j.id)}" style="text-align:left;cursor:pointer"><h3>${esc(j.title)}</h3><div class="label">${fmtDW(j.date)}</div><div class="small" style="white-space:pre-wrap;margin-top:8px">${esc(j.text||"")}</div></button>`).join("")}</div>`:`<div class="empty">A few lines a week is enough<br>You'll be glad you did</div>`;
   }
   if (k==="map") return topBar("Map", back) + viewMap();
   return topBar(meta[1], back) + `<button class="btn primary" data-act="add" data-sec="${esc(k)}">Add</button>` + body;
@@ -817,7 +813,7 @@ function gsSoon(){ if (!S.settings.gsync || GS.applying) return; clearTimeout(GS
 async function gsSync(manual){
   // With accounts on, only sync once the account's copy has loaded, or stale phone data could overwrite the sheet.
   const cfg = S.settings.gsync; if (!cfg || AUTH.state!=="local" && !(AUTH.state==="in" && CLOUD.ready)) return;
-  if (S.settings.hasExamples){ GS.err = "Clear the example data first, so it doesn't end up in your sheets."; render(); return; }
+  if (S.settings.hasExamples){ GS.err = "Clear the example data first, so it doesn't end up in your sheets"; render(); return; }
   if (GS.busy){ GS.again = true; return; }
   GS.busy = true; GS.err = ""; if (manual) render();
   try {
@@ -867,7 +863,7 @@ async function gsSync(manual){
     GS.applying = true; cacheLocal(); render(); cloudPush(["settings"].concat(GS_SECS)); GS.applying = false;
     if (manual) toast(failed ? failed+" change"+(failed>1?"s":"")+" didn't save to the sheet" : "Synced"+(changed||ops.length?` · ${changed} in, ${ops.length-failed} out`:""));
   } catch(e){
-    GS.err = navigator.onLine===false ? "You're offline. Changes will sync when you're back online." : "Couldn't sync: " + (e && e.message || e);
+    GS.err = navigator.onLine===false ? "You're offline\nChanges will sync when you're back online" : "Couldn't sync: " + (e && e.message || e);
     render();
   } finally {
     GS.busy = false;
@@ -882,12 +878,12 @@ function relTime(iso){ const m = Math.round((Date.now()-new Date(iso))/60000); r
 function gsCard(){
   const c = S.settings.gsync; const names = {expenses:"Budget",housing:"Flat hunt",bucket:"Bucket list"};
   const issues = Object.entries(GS.st.issues||{}).map(([k,v])=>`<div class="small" style="color:var(--warn)">${esc(names[k])}: ${esc(v)}</div>`).join("");
-  if (!c) return `<div class="card stack"><h3>Google Sheets</h3><div class="small muted">Keeps expenses, flats and the bucket list in step with your sheets. Set up the sheet script from the README first</div>
+  if (!c) return `<div class="card stack"><h3>Google Sheets</h3><div class="small muted">Keeps expenses, flats and the bucket list in step with your sheets<br>Set up the sheet script from the README first</div>
     <div class="fields"><div class="field full"><label for="gs_url">Web app link</label><input id="gs_url" type="url" placeholder="https://script.google.com/macros/s/…/exec"></div><div class="field full"><label for="gs_tok">Secret</label><input id="gs_tok" type="text" autocomplete="off"></div></div>
-    ${GS.err?`<div class="small" style="color:var(--bad)">${esc(GS.err)}</div>`:""}<div><button class="btn sm primary" data-act="gsSave">Link and sync</button></div></div>`;
+    ${GS.err?`<div class="small msg" style="color:var(--bad)">${esc(GS.err)}</div>`:""}<div><button class="btn sm primary" data-act="gsSave">Link and sync</button></div></div>`;
   return `<div class="card stack"><div class="row between"><h3>Google Sheets</h3><span class="save-pill"><i></i>Linked</span></div>
     <div class="small muted">${GS.busy?"Syncing…":GS.st.last?"Last synced "+relTime(GS.st.last):"Not synced yet"}</div>${issues}
-    ${GS.err?`<div class="small" style="color:var(--bad)">${esc(GS.err)}</div>`:""}
+    ${GS.err?`<div class="small msg" style="color:var(--bad)">${esc(GS.err)}</div>`:""}
     <div class="row"><button class="btn sm" data-act="gsNow">Sync now</button><button class="btn sm ghost" data-act="gsOff">Unlink</button></div></div>`;
 }
 document.addEventListener("visibilitychange", ()=>{ if (document.visibilityState==="visible") gsSync(false); });
@@ -908,7 +904,7 @@ async function refreshRates(force){
     Object.entries(j.rates).forEach(([c,v])=>{ if (v>0 && CURRENCIES.includes(c)) st.rates[c] = Math.round(1/v*1e6)/1e6; });
     st.rates.SGD = 1; st.ratesAt = new Date().toISOString(); st.ratesDate = j.date;
     save("settings"); if (force) toast("Rates updated ("+j.date+")");
-  } catch(e){ if (force) toast("Couldn't fetch rates. Are you online?"); }
+  } catch(e){ if (force) toast("Couldn't fetch rates\nAre you online?"); }
 }
 
 /* ---------- receipt scanning ----------
@@ -932,9 +928,9 @@ async function onReceipt(file){
     const res = await Tesseract.recognize(canvas, "spa+eng", {logger:m=>{ if (m.status==="recognizing text"){ OCR.pct = Math.round(m.progress*100); OCR.msg = "Reading the receipt… "+OCR.pct+"%"; const el = document.getElementById("ocrMsg"); if (el) el.textContent = OCR.msg; } else if (/loading/.test(m.status)){ OCR.msg = "Getting the scanner ready (first time only)…"; const el = document.getElementById("ocrMsg"); if (el) el.textContent = OCR.msg; } }});
     const g = parseReceipt(res.data.text||"");
     OCR.busy = false; render();
-    if (!g.amount) toast("Couldn't find the total. Fill it in yourself.");
+    if (!g.amount) toast("Couldn't find the total\nFill it in yourself");
     openSheet("expenses", null, Object.assign({cur:S.settings.local||"EUR"}, OCR.trip?{tripId:OCR.trip, cat:"Travel"}:{}, g));
-  } catch(e){ OCR.busy = false; render(); toast("Couldn't read that photo. Try again in better light."); }
+  } catch(e){ OCR.busy = false; render(); toast("Couldn't read that photo\nTry again in better light"); }
 }
 const toNum = s => { s = s.replace(/\s/g,""); if (/,\d{2}$/.test(s)) s = s.replace(/\./g,"").replace(",","."); else s = s.replace(/,/g,""); return Number(s); };
 function parseReceipt(text){
@@ -965,10 +961,10 @@ function parseReceipt(text){
 const NOTE = {seen:null};
 function notifyOn(){ return S.settings.notify && "Notification" in window && Notification.permission==="granted"; }
 async function enableNotify(){
-  if (!("Notification" in window)){ toast(/iPhone|iPad/.test(navigator.userAgent) ? "On iPhone, add OneExchange to your home screen first, then turn this on from there." : "This browser can't show notifications."); return; }
+  if (!("Notification" in window)){ toast(/iPhone|iPad/.test(navigator.userAgent) ? "On iPhone, add OneExchange to your home screen first, then turn this on from there" : "This browser can't show notifications"); return; }
   const p = await Notification.requestPermission();
-  if (p==="granted"){ S.settings.notify = true; save("settings"); toast("Notifications on"); runChecks(); notify("OneExchange notifications are on", "You'll hear about budgets, deadlines, trips and shared bills.", "hello"); }
-  else { S.settings.notify = false; save("settings"); toast("Notifications are blocked. Allow them in your phone's settings for this site."); }
+  if (p==="granted"){ S.settings.notify = true; save("settings"); toast("Notifications on"); runChecks(); notify("OneExchange notifications are on", "You'll hear about budgets, deadlines, trips and shared bills", "hello"); }
+  else { S.settings.notify = false; save("settings"); toast("Notifications are blocked\nAllow them in your phone's settings for this site"); }
 }
 function sent(){ try { return JSON.parse(localStorage.getItem("xc.notified")||"{}"); } catch(e){ return {}; } }
 async function notify(title, body, key){
@@ -982,8 +978,8 @@ function runChecks(){
   if (!S.settings.notify || S.settings.hasExamples) return;
   const t = today(), tm = addDays(t,1), m = t.slice(0,7), st = S.settings;
   if (st.budget>0){ const spent = monthExpenses(m).reduce((a,e)=>a+myShare(e),0), pct = spent/st.budget;
-    if (pct>=1) notify("Over budget this month", `You've spent ${money(spent,null,0)} of your ${money(st.budget,null,0)} budget.`, "b100-"+m);
-    else if (pct>=0.8) notify("80% of this month's budget used", `${money(st.budget-spent,null,0)} left for the rest of the month.`, "b80-"+m); }
+    if (pct>=1) notify("Over budget this month", `You've spent ${money(spent,null,0)} of your ${money(st.budget,null,0)} budget`, "b100-"+m);
+    else if (pct>=0.8) notify("80% of this month's budget used", `${money(st.budget-spent,null,0)} left for the rest of the month`, "b80-"+m); }
   S.deadlines.filter(d=>!d.done && d.due>=t && d.due<=tm).forEach(d=>notify(d.due===t?"Due today":"Due tomorrow", [d.title,d.course].filter(Boolean).join(" · "), "dl-"+d.id+"-"+d.due));
   S.trips.filter(x=>x.start===tm).forEach(x=>notify("Trip tomorrow: "+x.name, x.dest||"Have a good one!", "tr-"+x.id+"-"+x.start));
   S.flights.filter(f=>(f.dep||"").slice(0,10)===tm).forEach(f=>notify("Flight tomorrow: "+f.from+" → "+f.to, [fmtTime(f.dep), f.airline, f.num].filter(Boolean).join(" · "), "fl-"+f.id+"-"+f.dep));
@@ -1038,7 +1034,7 @@ async function mountMap(){
   const el = document.getElementById("map"); if (!el || el.dataset.ready) return; el.dataset.ready = "1";
   if (!window.L){
     const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"; document.head.appendChild(css);
-    try { await loadScript("https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"); } catch(e){ el.innerHTML = `<div class="empty">The map needs an internet connection.</div>`; return; }
+    try { await loadScript("https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"); } catch(e){ el.innerHTML = `<div class="empty">The map needs an internet connection</div>`; return; }
   }
   if (!document.body.contains(el)) return;
   if (MAP.map){ MAP.view = {c:MAP.map.getCenter(), z:MAP.map.getZoom()}; MAP.map.remove(); }
@@ -1159,7 +1155,7 @@ async function mountWorld(){
   try {
     if (!window.L){ const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"; document.head.appendChild(css); await loadScript("https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"); }
     await loadWorld();
-  } catch(e){ el.innerHTML = `<div class="empty">The map couldn't load. Check your connection and try again.</div>`; return; }
+  } catch(e){ el.innerHTML = `<div class="empty">The map couldn't load<br>Check your connection and try again</div>`; return; }
   if (!document.body.contains(el)) return;
   const view = WORLD.map ? {c:WORLD.map.getCenter(), z:WORLD.map.getZoom()} : null; if (WORLD.map) WORLD.map.remove();
   WORLD.map = L.map(el, {zoomControl:true, attributionControl:true, worldCopyJump:true, minZoom:1, maxZoom:8});
@@ -1197,7 +1193,7 @@ function loadExamples(){
   const s = S; const id = uidGen;
   Object.assign(s.settings,{city:"Madrid",country:"Spain",school:"IE University",start:addDays(t,-40),end:addDays(t,110),local:"EUR",budget:1800,hasExamples:true});
   const tripA = id(), tripB = id(), tripC = id();
-  s.trips = [{id:tripA,name:"Barcelona weekend",dest:"Barcelona",start:d(9),end:d(11),budget:350,note:"AVE train is about 2.5 h; compare with flights."},{id:tripB,name:"Toledo day trip",dest:"Toledo",start:d(-12),end:d(-12),budget:60},{id:tripC,name:"Lisbon over the long weekend",dest:"Lisbon, Portugal",start:d(30),end:d(33),budget:450}];
+  s.trips = [{id:tripA,name:"Barcelona weekend",dest:"Barcelona",start:d(9),end:d(11),budget:350,note:"AVE train is about 2.5 h; compare with flights"},{id:tripB,name:"Toledo day trip",dest:"Toledo",start:d(-12),end:d(-12),budget:60},{id:tripC,name:"Lisbon over the long weekend",dest:"Lisbon, Portugal",start:d(30),end:d(33),budget:450}];
   s.plans = [{id:id(),tripId:tripA,date:d(9),time:"18:00",title:"Check in, walk the Gothic Quarter",place:"Barri Gòtic"},{id:id(),tripId:tripA,date:d(10),time:"10:00",title:"Sagrada Família",place:"Book tickets ahead"},{id:id(),tripId:tripA,date:d(10),time:"20:30",title:"Tapas with the exchange group",place:"El Born"},{id:id(),tripId:tripC,date:d(31),time:"11:00",title:"Belém and pastéis",place:"Belém"}];
   s.flights = [{id:id(),from:"MAD",to:"BCN",dep:d(9)+"T15:10",arr:d(9)+"T16:25",airline:"Vueling",num:"VY 1003",ref:"XK7P2M",status:"booked",price:39,cur:"EUR",note:"Cabin bag only"},{id:id(),from:"BCN",to:"MAD",dep:d(11)+"T20:40",arr:d(11)+"T21:55",airline:"Iberia Express",num:"I2 3725",ref:"IB4QT9",status:"booked",price:52,cur:"EUR"},{id:id(),from:"MAD",to:"LIS",dep:d(30)+"T08:05",arr:d(30)+"T08:25",airline:"TAP",num:"",status:"watching",price:70,cur:"EUR",note:"Fares change often, check again"},{id:id(),from:"MAD",to:"SIN",dep:addDays(t,111)+"T12:00",arr:addDays(t,112)+"T09:00",airline:"",num:"",status:"idea",price:900,cur:"SGD",note:"Going home"}];
   s.stays = [{id:id(),name:"Student flat in Chamberí",kind:"Student housing",status:"booked",checkin:addDays(t,-41),checkout:addDays(t,110),address:"Example address, Madrid",price:3250,cur:"EUR",paid:false,note:"Rent paid monthly"},{id:id(),name:"Hostel near Plaça Catalunya",kind:"Hostel",status:"booked",checkin:d(9),checkout:d(11),address:"Barcelona",ref:"HW-55120",price:64,cur:"EUR",paid:true},{id:id(),name:"Alfama guesthouse",kind:"Airbnb",status:"idea",checkin:d(30),checkout:d(33),address:"Lisbon",price:180,cur:"EUR",paid:false}];
@@ -1211,7 +1207,7 @@ function loadExamples(){
   s.packing = [["Passport + visa","Before departure",true],["Plug adapter (Type C/F)","Before departure",true],["Light jacket","Before departure",false],["Insurance details","Before departure",true],["Toothbrush","Weekend trip",false],["Power bank","Weekend trip",false],["Deregister address","Going home",false]].map(([text,list,done])=>({id:id(),text,list,done}));
   s.contacts = EMERGENCY_STARTER.map(([label,value,note])=>({id:id(),label,value,note}));
   s.places = [{id:id(),name:"Mercado de San Miguel",kind:"Food",city:"Madrid",visited:true,note:"Pricey but fun"},{id:id(),name:"Biblioteca Nacional",kind:"Study spot",city:"Madrid",visited:false},{id:id(),name:"Templo de Debod at sunset",kind:"Sight",city:"Madrid",visited:false},{id:id(),name:"Retiro Park",kind:"Sight",city:"Madrid",visited:true}];
-  s.journal = [{id:id(),date:d(-12),title:"Toledo in a day",text:"Early train, got lost in the old town, best marzipan of my life."}];
+  s.journal = [{id:id(),date:d(-12),title:"Toledo in a day",text:"Early train, got lost in the old town, best marzipan of my life"}];
   save(...SECTIONS); toast("Example data loaded");
 }
 function clearAll(){ const keepSettings = !S.settings.hasExamples; const st = S.settings; S = blank(); if (keepSettings) S.settings = st; ui.openTrip=null; ui.more=null; save(...SECTIONS); }
@@ -1238,15 +1234,15 @@ async function exportData(){
   const name = "oneexchange-backup-"+today()+".json", msg = document.getElementById("ioMsg");
   try {
     const file = new File([json], name, {type:"application/json"});
-    if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:"OneExchange backup"}); if (msg) msg.textContent = "Backup shared."; return; }
+    if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:"OneExchange backup"}); if (msg) msg.textContent = "Backup shared"; return; }
   } catch(e){ if (e && e.name==="AbortError") return; }
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([json],{type:"application/json"})); a.download = name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href), 4000); if (msg) msg.textContent = "Backup downloaded.";
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000); if (msg) msg.textContent = "Backup downloaded";
 }
 document.getElementById("receiptFile").addEventListener("change", ev=>onReceipt(ev.target.files[0]));
 document.getElementById("importFile").addEventListener("change", ev=>{
   const f = ev.target.files[0]; if (!f) return; const r = new FileReader();
-  r.onload = () => { try { const j = JSON.parse(r.result); if (!j || !j.data || !j.data.settings) throw 0; const n = importBackup(j.data); save(...SECTIONS); toast(n ? `Added ${n} item${n>1?"s":""} from the backup` : "Everything in that backup is already here"); } catch(e){ const m = document.getElementById("ioMsg"); if (m) m.textContent = "That file isn't a OneExchange backup."; } ev.target.value = ""; };
+  r.onload = () => { try { const j = JSON.parse(r.result); if (!j || !j.data || !j.data.settings) throw 0; const n = importBackup(j.data); save(...SECTIONS); toast(n ? `Added ${n} item${n>1?"s":""} from the backup` : "Everything in that backup is already here"); } catch(e){ const m = document.getElementById("ioMsg"); if (m) m.textContent = "That file isn't a OneExchange backup"; } ev.target.value = ""; };
   r.readAsText(f);
 });
 
@@ -1303,7 +1299,7 @@ function calRow(c){
 }
 function freeList(limit){
   const t = today(); const bl = freeBlocks().filter(b=>b.b>=t).slice(0,limit||99);
-  if (!bl.length) return `<div class="empty">No more holidays or breaks in the IE calendar.</div>`;
+  if (!bl.length) return `<div class="empty">No more holidays or breaks in the IE calendar</div>`;
   return `<div class="list">${bl.map(b=>`<div class="item static"><div class="main"><div class="t">${esc(b.label)} <span class="tag good">${b.n} days off</span></div><div class="s">${fmtDW(b.a)} – ${fmtDW(b.b)}${b.why?" · "+esc(b.why):""}</div></div><button class="btn sm" data-act="add" data-sec="trips" data-date="${esc(b.a)}" data-end="${esc(b.b)}">Plan trip</button></div>`).join("")}</div>`;
 }
 
@@ -1357,9 +1353,9 @@ function sharedMine(month){
   return out;
 }
 function friendsView(){
-  if (SH.status==="unconfigured") return `<div class="card stack"><h3>Sharing isn't switched on yet</h3><div class="small">Shared trips need a free online database. The setup steps are in the README that comes with the app.</div></div>`;
-  if (SH.status==="offline") return `<div class="empty">You're offline, so shared trips can't load. Everything else still works.</div>`;
-  if (SH.status!=="ready") return SH.status==="error" ? `<div class="empty">Shared trips couldn't load. Reload the page to try again.</div>` : `<div class="empty">Loading shared trips…</div>`;
+  if (SH.status==="unconfigured") return `<div class="card stack"><h3>Sharing isn't switched on yet</h3><div class="small">Shared trips need a free online database<br>The setup steps are in the README that comes with the app</div></div>`;
+  if (SH.status==="offline") return `<div class="empty">You're offline, so shared trips can't load<br>Everything else still works</div>`;
+  if (SH.status!=="ready") return SH.status==="error" ? `<div class="empty">Shared trips couldn't load<br>Reload the page to try again</div>` : `<div class="empty">Loading shared trips…</div>`;
   if (SH.open && shTrip(SH.open)) return sharedDetail(SH.open);
   if (SH.open && SH.waitUntil > Date.now()) return `<div class="empty">Creating the trip…</div>`;
   SH.open = null;
@@ -1372,9 +1368,9 @@ function friendsView(){
     <section class="stack"><h2>Shared trips</h2>${up.length?`<div class="list">${up.map(row).join("")}</div>`:`<div class="empty">No shared trips yet. Start one, add your friends' names, and everyone can add plans and expenses.</div>`}</section>
     ${past.length?`<section class="stack"><h2>Past</h2><div class="list">${past.reverse().map(row).join("")}</div></section>`:""}
     <details class="card"><summary style="cursor:pointer;font-weight:500">How to add friends</summary><div class="small stack" style="margin-top:8px">
-      <div>Open a trip and tap <b>Invite friends</b>, then send the link. Friends sign in with Google on any phone and join the trip.</div>
-      <div>Friends see only the trips they're in. Your own budget, documents, timetable and notes stay private to your account.</div>
-      <div class="muted">Invite links work for 14 days. The trip owner can turn them off at any time.</div></div></details>`;
+      <div>Open a trip and tap <b>Invite friends</b>, then send the link<br>Friends sign in with Google on any phone and join the trip</div>
+      <div>Friends see only the trips they're in<br>Your own budget, documents, timetable and notes stay private to your account</div>
+      <div class="muted">Invite links work for 14 days<br>The trip owner can turn them off at any time</div></div></details>`;
 }
 /* ---------- trip money: summary, balances, settlements, line items ---------- */
 const byRecent = (a,b) => (b.date||"").localeCompare(a.date||"") || (b.createdAt||0)-(a.createdAt||0);
@@ -1464,14 +1460,14 @@ function tripPlaces(id){
     ${ps.length?kinds.map(k=>`<section class="stack"><h3 class="row" style="gap:8px">${kindIc(k)}${esc(k)}</h3><div class="list">${ps.filter(p=>(p.kind||"Other")===k).sort((a,b)=>(a.visited?1:0)-(b.visited?1:0)).map(row).join("")}</div></section>`).join("")
       :`<div class="empty">Save the sights, restaurants and bars you want to hit in ${esc(tr.dest||"this trip")}, then drop them into a day.</div>`}
     <details class="card"><summary style="cursor:pointer;font-weight:500">Bringing places over from Wanderlog</summary><div class="small stack" style="margin-top:8px">
-      <div>Wanderlog doesn't let other apps read your trips, so OneExchange can't pull them in by itself. The quickest way across: open your trip in Wanderlog, copy the place names (or Google Maps links) from your list, and tap <b>Paste a list</b> here. One place per line.</div>
-      <div>Hotels go under Stays, so they show on your day plan and in the trip's costs.</div></div></details>`;
+      <div>Wanderlog doesn't let other apps read your trips, so OneExchange can't pull them in by itself<br>The quickest way across: open your trip in Wanderlog, copy the place names (or Google Maps links) from your list, and tap <b>Paste a list</b> here<br>One place per line</div>
+      <div>Hotels go under Stays, so they show on your day plan and in the trip's costs</div></div></details>`;
 }
 function renderPasteSheet(root){
   const tr = S.trips.find(x=>x.id===sheet.preset.tripId);
   root.innerHTML = `<div class="scrim" data-act="scrim"><form class="sheet" id="pasteForm" role="dialog" aria-modal="true" aria-label="Paste places">
     <div class="row between"><h2>Paste places</h2><button type="button" class="btn ghost" data-act="close">Cancel</button></div>
-    <div class="small muted">One place per line, from Wanderlog, Google Maps, a group chat or anywhere. Links are kept with the place.</div>
+    <div class="small muted">One place per line, from Wanderlog, Google Maps, a group chat or anywhere<br>Links are kept with the place</div>
     <div class="fields"><div class="field full"><label for="pp_txt">Places</label><textarea id="pp_txt" rows="8" placeholder="Sagrada Família&#10;Bar Calders&#10;https://maps.app.goo.gl/…"></textarea></div>
     <div class="field"><label for="pp_kind">Type</label><select id="pp_kind">${PLACE_KINDS.map(([k,i])=>`<option value="${esc(k)}">${esc(k)}</option>`).join("")}</select></div></div>
     <div id="formErr" class="small" style="color:var(--bad)"></div>
@@ -1480,7 +1476,7 @@ function renderPasteSheet(root){
   root.querySelector("#pasteForm").addEventListener("submit", ev=>{
     ev.preventDefault();
     const found = parsePlaces(document.getElementById("pp_txt").value);
-    if (!found.length){ document.getElementById("formErr").textContent = "Paste at least one place."; return; }
+    if (!found.length){ document.getElementById("formErr").textContent = "Paste at least one place"; return; }
     const kind = document.getElementById("pp_kind").value, have = new Set(S.places.filter(p=>p.tripId===tr.id).map(p=>p.name.toLowerCase()));
     let n = 0; found.forEach(f=>{ if (have.has(f.name.toLowerCase())) return; have.add(f.name.toLowerCase()); S.places.push({id:uidGen(), name:f.name, link:f.link||"", kind, city:tr.dest||"", tripId:tr.id, visited:false}); n++; });
     closeSheet(); save("places"); toast(n ? `Added ${n} place${n>1?"s":""}` : "Those places are already saved");
@@ -1542,7 +1538,7 @@ async function shWrite(sec, tid, rec, del){
       if (sec==="sharedTrips" && shTrip(rec.id)){ ["memberUids","ownerUid","joinCode"].forEach(k=>delete body[k]); await ref.update(body); }
       else await ref.set(body); }
     return true; }
-  catch(e){ toast(e && e.code==="permission-denied" ? (sec==="sharedTrips" ? "Only the trip owner can do that." : "Only the person who added this, or the trip owner, can change it.") : "Couldn't save. Check your connection."); return false; }
+  catch(e){ toast(e && e.code==="permission-denied" ? (sec==="sharedTrips" ? "Only the trip owner can do that" : "Only the person who added this, or the trip owner, can change it") : "Couldn't save\nCheck your connection"); return false; }
 }
 
 /* ---------- motion ----------
@@ -1760,7 +1756,7 @@ function act(a, ds, el, ev){
     case "del": if (!sheet.confirmDelete){ sheet.confirmDelete = true; renderSheet(); } else if (sheet.sec.startsWith("shared")){ const sec = sheet.sec, id = sheet.id, tid = sec==="sharedTrips" ? id : SH.open;
         closeSheet();
         if (sec==="sharedTrips" && !amOwner(shTrip(id))){ SH.open = null;
-          db.collection("shared").doc(id).update({memberUids: firebase.firestore.FieldValue.arrayRemove(uid)}).then(()=>toast("You've left the trip"),()=>toast("Couldn't leave. Check your connection."));
+          db.collection("shared").doc(id).update({memberUids: firebase.firestore.FieldValue.arrayRemove(uid)}).then(()=>toast("You've left the trip"),()=>toast("Couldn't leave\nCheck your connection"));
           break; }
         const subs = sec==="sharedTrips" ? (SH.exp[id]||[]).map(e=>shWrite("sharedExp",id,e,true)).concat((SH.plans[id]||[]).map(p=>shWrite("sharedPlans",id,p,true)), stopInvites(id).catch(()=>{})) : [];
         if (sec==="sharedTrips") SH.open = null;
@@ -1791,23 +1787,23 @@ function act(a, ds, el, ev){
     case "shSeg": SH.seg = ds.k; render(); break;
     case "invite": { const tid = SH.open, tr = shTrip(tid);
       makeInvite(tid).then(url=>{
-        const text = "Join our trip \""+(tr?tr.name:"")+"\" in OneExchange. The link works for 14 days: ";
+        const text = "Join our trip \""+(tr?tr.name:"")+"\" in OneExchange\nThe link works for 14 days: ";
         if (navigator.share) navigator.share({title:tr?tr.name:"Trip", text, url}).catch(()=>{});
-        else navigator.clipboard.writeText(url).then(()=>toast("Invite link copied. It works for 14 days"),()=>toast(url));
-      }, ()=>toast("Couldn't make an invite link. Check your connection."));
+        else navigator.clipboard.writeText(url).then(()=>toast("Invite link copied\nIt works for 14 days"),()=>toast(url));
+      }, ()=>toast("Couldn't make an invite link\nCheck your connection"));
       break; }
     case "stopInvites": { if (ui.stopArm!==SH.open){ ui.stopArm = SH.open; render(); break; } ui.stopArm = null;
-      stopInvites(SH.open).then(n=>{ toast(n ? "Invite links turned off" : "No invite links to turn off"); render(); }, ()=>toast("Couldn't turn off invite links. Check your connection.")); break; }
+      stopInvites(SH.open).then(n=>{ toast(n ? "Invite links turned off" : "No invite links to turn off"); render(); }, ()=>toast("Couldn't turn off invite links\nCheck your connection")); break; }
     case "addMe": { if (!myName()){ toast("Set your name first"); openSheet("settings"); break; }
-      db.collection("shared").doc(SH.open).update({members: firebase.firestore.FieldValue.arrayUnion(myName())}).then(()=>toast("Added you to the trip"),()=>toast("Couldn't add you. Check your connection."));
+      db.collection("shared").doc(SH.open).update({members: firebase.firestore.FieldValue.arrayUnion(myName())}).then(()=>toast("Added you to the trip"),()=>toast("Couldn't add you\nCheck your connection"));
       break; }
     case "shEdit": openSheet(ds.sec, ds.id, null, el); break;
     case "iam": S.settings.myName = ds.n; save("settings"); toast("Got it, you're "+ds.n); break;
     case "shPaid": { const tr = shTrip(SH.open); const amt = Math.round(Number(ds.amt)*100)/100; shWrite("sharedExp", SH.open, {id:uidGen(), transfer:true, from:ds.from, to:ds.to, amount:amt, cur:tr.cur||"EUR", tripAmt:amt, date:today(), by:myName(), createdAt:Date.now(), createdBy:uid}).then(ok=>ok&&toast("Marked as paid")); break; }
     case "semester": { const s = SEMESTERS[Number(ds.i)]; document.getElementById("s_start").value = s[1]; document.getElementById("s_end").value = s[2]; break; }
     case "gsSave": { const u = document.getElementById("gs_url").value.trim(), t = document.getElementById("gs_tok").value.trim();
-      if (!/^https:\/\/script\.google\.com\//.test(u)){ GS.err = "That doesn't look like the web app link. It starts with https://script.google.com/macros/s/"; render(); break; }
-      if (!t){ GS.err = "Paste the secret too."; render(); break; }
+      if (!/^https:\/\/script\.google\.com\//.test(u)){ GS.err = "That doesn't look like the web app link\nIt starts with https://script.google.com/macros/s/"; render(); break; }
+      if (!t){ GS.err = "Paste the secret too"; render(); break; }
       S.settings.gsync = {url:u, token:t}; GS.err = ""; cacheLocal(); render(); gsSync(true); break; }
     case "gsNow": gsSync(true); break;
     case "signIn": signIn(); break;
