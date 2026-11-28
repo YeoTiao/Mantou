@@ -41,8 +41,8 @@
 }
 @media (prefers-color-scheme:light){:root{
   --deep:#fbf9f6; --bg:#fbf9f6; --surface:#ffffff; --surface2:#f6f2ed; --sunk:#f1ebe5; --line:#ece5dd; --line-strong:#ddd3c8; --line-3:#cbbfb2;
-  --fg:#1d1814; --fg2:#3e3530; --muted:#6d635b; --faint:#9a9088;
-  --accent:#f0603f; --accent-hover:#c8461f; --accent-2:#ffaa2b;
+  --fg:#1d1814; --fg2:#3e3530; --muted:#5f564f; --faint:#9a9088;
+  --accent:#f0603f; --accent-hover:#8f3212; --accent-2:#ffaa2b;
   --good:#1f8f3d; --bad:#d63b32; --good-ink:#1f8f3d;
   color-scheme:light;
 }}
@@ -75,6 +75,8 @@ html.snap #app.wrap{position:static;overflow:visible;height:auto}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--edge)}
 .sect-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .sect-head > .row{flex-wrap:nowrap}
+:is(.btn,.chip,.seg button,.check,.where-row){position:relative}
+:is(.btn,.chip,.seg button,.check,.where-row)::before{content:"";position:absolute;inset:min(0px,calc(50% - 22px)) min(0px,calc(50% - 22px))}
 .sect-head .btn{white-space:nowrap}
 .empty{border:1px dashed var(--line-strong);border-radius:var(--r);padding:16px;color:var(--fg2);font-size:.875rem}
 .ic{width:18px;height:18px;flex:none;vertical-align:-3px}

@@ -1,5 +1,3 @@
-> **Current look (Nov 2026):** warm minimal. Coral `#ff6b4a` to amber `#ffb53b` is the one gradient, used on the primary button, the hero and progress bars. The ground is `#0b0a09` in dark mode and `#fbf9f6` in light mode, following the phone. Cards are flat with hairline borders. There's no violet anywhere, and the tokens live in `:root` in `index.html`. The Linear analysis below is the earlier layout reference; its lavender colours no longer apply.
-
 ---
 version: alpha
 name: Linear-design-analysis
@@ -256,6 +254,20 @@ components:
     rounded: "{rounded.xs}"
     padding: 64px 32px
 ---
+
+> **Current look (Nov 2026):** warm minimal. Coral `#ff6b4a` to amber `#ffb53b` is the one gradient, used on the primary button, the hero and progress bars. The ground is `#0b0a09` in dark mode and `#fbf9f6` in light mode, following the phone. Cards are flat with hairline borders. There's no violet anywhere, and the tokens live in `:root` in `index.html`. The Linear analysis in the front matter is the earlier layout reference; its lavender colours no longer apply.
+
+## Design principles
+
+These are picked from [awesome-design-principles](https://github.com/robinstickel/awesome-design-principles) for a phone app used on the move. Each one has a check.
+
+1. **Reachable by thumb** (Apple HIG). Every control is at least 44 × 44pt to the finger. Small controls keep their look and get an invisible hit area (`::before` in `index.html`).
+2. **Readable everywhere** (WCAG, GOV.UK "This is for everyone"). Text is at least 4.5:1 against its ground in light and dark mode, and large text at least 3:1. Light mode uses a darker orange for text (`--accent-hover`) than for fills.
+3. **One thing to do** (GOV.UK "Do less"). Each screen has one gradient button for its main job, and everything else is plain or ghost.
+4. **One system** (Shopify Polaris, Ant Design). One button set, one card, one radius scale, one gradient, and no colour outside the tokens.
+5. **Say it plainly** (Mailchimp, GOV.UK). Labels are a verb and an object ("Plan a trip", "Log expense"), in sentence case, with no jargon.
+6. **Calm by default** (Material motion, Apple HIG). One effect at most (the hero wave), nothing moves on scroll, and everything rests under reduced motion.
+7. **Works without signal** (GOV.UK "Build for the context"). Everything you need on a travel day (tickets, tonight's address, emergency numbers) opens offline.
 
 ## Overview
 
