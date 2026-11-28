@@ -324,9 +324,30 @@ const SCHEMA = {
 };
 
 /* ---------- sheet (add / edit) ---------- */
-let sheet = null; // {sec, id, preset, confirmDelete}
-function openSheet(sec, id, preset){ sheet = {sec, id:id||null, preset:preset||{}, confirmDelete:false}; renderSheet(); }
-function closeSheet(){ sheet = null; renderSheet(); }
+let sheet = null; // {sec, id, preset, confirmDelete, from}
+// A sheet grows out of whatever was tapped and shrinks back into it, while the page behind steps back.
+function openSheet(sec, id, preset, from){
+  const fromRect = from && from.getBoundingClientRect && from.closest("#app,.leaflet-popup") ? from.getBoundingClientRect() : null;
+  const already = !!sheet;
+  sheet = {sec, id:id||null, preset:preset||{}, confirmDelete:false};
+  renderSheet();
+  if (!already) stage(true);
+  const el = document.querySelector("#sheetRoot .sheet");
+  if (el && !already) growFrom(el, fromRect);
+}
+function closeSheet(){
+  const root = document.getElementById("sheetRoot"), el = root.querySelector(".sheet"), scrim = root.querySelector(".scrim");
+  const id = sheet && sheet.id; sheet = null; stage(false);
+  if (!el || !MOTION()){ renderSheet(); return; }
+  // shrink back into the row it came from when it's still on screen, otherwise slide away
+  const row = id ? document.querySelector(`#app [data-id="${CSS.escape(id)}"]`) : null;
+  const r = row && row.getBoundingClientRect(), vis = r && r.bottom > 0 && r.top < innerHeight;
+  scrim && scrim.animate([{opacity:1},{opacity:0}], {duration:260, easing:EASE, fill:"forwards"});
+  const anim = vis ? el.animate([{transform:"none", opacity:1}, {transformOrigin:"0 0", transform:flipTo(el.getBoundingClientRect(), r), opacity:0, borderRadius:"12px"}], {duration:280, easing:EASE, fill:"forwards"})
+    : el.animate([{transform:"none"}, {transform:"translateY(40px)", opacity:0}], {duration:240, easing:EASE, fill:"forwards"});
+  root.style.pointerEvents = "none";
+  anim.finished.then(()=>{ root.style.pointerEvents = ""; if (!sheet) renderSheet(); });
+}
 function renderSheet(){
   const root = document.getElementById("sheetRoot");
   if (!sheet){ root.innerHTML = ""; return; }
@@ -377,13 +398,13 @@ function renderSheet(){
       const tid = sec==="sharedTrips" ? out.id : SH.open;
       if (sec==="sharedExp"){ const tr = shTrip(tid); out.tripAmt = Math.round(Number(out.amount)*rate(out.cur)/rate(tr.cur||"EUR")*100)/100; }
       if ((sec==="sharedPlans" || sec==="sharedExp") && !rec){ out.by = myName(); out.createdAt = Date.now(); out.createdBy = uid; }
-      closeSheet(); shWrite(sec, tid, out).then(ok=>{ if (ok){ toast(rec?"Saved":"Added"); if (sec==="sharedTrips" && !rec){ SH.open = out.id; SH.seg = "plan"; SH.waitUntil = Date.now()+5000; render(); } } });
+      closeSheet(); shWrite(sec, tid, out).then(ok=>{ if (ok){ pulse(out.id); toast(rec?"Saved":"Added"); if (sec==="sharedTrips" && !rec){ SH.open = out.id; SH.seg = "plan"; SH.waitUntil = Date.now()+5000; render(); } } });
       return;
     }
     if (!rec && sheet.sec==='expenses') out.createdAt = Date.now();
     const list = S[sheet.sec]; const i = list.findIndex(x=>x.id===out.id);
     if (i>=0) list[i] = out; else list.push(out);
-    const sec = sheet.sec; closeSheet(); save(sec); toast(rec?"Saved":"Added");
+    const sec = sheet.sec; closeSheet(); save(sec); pulse(out.id); toast(rec?"Saved":"Added");
   });
 }
 function renderSettingsSheet(root){
@@ -588,7 +609,7 @@ function tripDetail(id){
   else body = stayH + `<div class="row"><button class="btn sm" data-act="add" data-sec="flights" data-date="${esc(tr.start)}">Add flight</button><button class="btn sm" data-act="add" data-sec="plans" data-trip="${esc(id)}" data-date="${esc(tr.start)}">Add plan</button>${unsched?`<button class="btn sm" data-act="tripSeg" data-k="places">${unsched} saved place${unsched>1?"s":""} not in a day yet</button>`:""}</div>
     <section class="stack"><h2>Day by day</h2><div class="list tl">${dayH}</div></section>`;
   return `<div class="row between"><button class="btn ghost sm" data-act="trip" data-id="">‹ All trips</button><button class="btn sm" data-act="edit" data-sec="trips" data-id="${esc(id)}">Edit trip</button></div>
-    <div class="card stack"><div><h2 style="font-size:1.375rem">${esc(tr.name)}</h2><div class="muted">${esc([tr.dest, fmtDW(tr.start)+" – "+fmtDW(tr.end)].filter(Boolean).join(" · "))}</div></div>
+    <div class="card stack" data-vt="detail"><div><h2 style="font-size:1.375rem">${esc(tr.name)}</h2><div class="muted">${esc([tr.dest, fmtDW(tr.start)+" – "+fmtDW(tr.end)].filter(Boolean).join(" · "))}</div></div>
     <div class="grid2"><div><div class="label">Booked</div><div class="num" style="font-weight:500">${money(costs,null,0)}</div></div><div><div class="label">Spent</div><div class="num" style="font-weight:500">${money(spent,null,0)}${tr.budget?` <span class="muted small">of ${money(tr.budget,null,0)}</span>`:""}</div></div></div>
     ${tr.note?`<div class="small">${esc(tr.note)}</div>`:""}
     ${/^https:\/\/(www\.)?wanderlog\.com\//.test(tr.wanderlog||"")?`<a class="btn sm" href="${esc(tr.wanderlog)}" target="_blank" rel="noopener" style="align-self:flex-start">Open in Wanderlog ↗</a>`:`<button class="btn ghost sm" data-act="edit" data-sec="trips" data-id="${esc(id)}" style="align-self:flex-start">+ Link a Wanderlog trip</button>`}</div>
@@ -1468,7 +1489,7 @@ function sharedDetail(id){
   if (seg!=="plan") body = shMoney(id);
   const whoami = me && members.some(m=>sameName(m,me)) ? "" : `<div class="banner"><span>Which one is you?</span><span class="row">${members.map(m=>`<button class="chip" data-act="iam" data-n="${esc(m)}">${esc(m)}</button>`).join("")}<button class="chip" data-act="addMe">I'm not listed</button></span></div>`;
   return `<div class="row between"><button class="btn ghost sm" data-act="shOpen" data-id="">‹ Shared trips</button><span class="row"><button class="btn sm primary" data-act="invite">Invite friends</button><button class="btn sm" data-act="shEdit" data-sec="sharedTrips" data-id="${esc(id)}">Edit</button></span></div>
-    <div class="card stack"><div><h2 style="font-size:1.375rem">${esc(tr.name)}</h2><div class="muted">${esc([tr.dest, fmtDW(tr.start)+" – "+fmtDW(tr.end)].filter(Boolean).join(" · "))}</div></div>
+    <div class="card stack" data-vt="detail"><div><h2 style="font-size:1.375rem">${esc(tr.name)}</h2><div class="muted">${esc([tr.dest, fmtDW(tr.start)+" – "+fmtDW(tr.end)].filter(Boolean).join(" · "))}</div></div>
     <div class="row">${members.map(m=>`<span class="tag${me&&sameName(m,me)?" accent":""}">${esc(m)}</span>`).join("")}</div>
     ${amOwner(tr)?`<div><button class="btn ghost sm" data-act="stopInvites" style="padding-inline:0">${ui.stopArm===id?"Tap again to turn off invite links":"Turn off invite links"}</button></div>`:""}</div>${whoami}${segH}${body}`;
 }
@@ -1501,6 +1522,101 @@ async function shWrite(sec, tid, rec, del){
   catch(e){ toast(e && e.code==="permission-denied" ? (sec==="sharedTrips" ? "Only the trip owner can do that." : "Only the person who added this, or the trip owner, can change it.") : "Couldn't save. Check your connection."); return false; }
 }
 
+/* ---------- motion ----------
+   One easing curve everywhere. Everything here is skipped when the phone asks for reduced motion. */
+const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+const MOTION = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
+const flipTo = (from, to) => `translate(${to.left-from.left}px,${to.top-from.top}px) scale(${Math.max(.05,to.width/from.width)},${Math.max(.05,to.height/from.height)})`;
+function growFrom(el, rect){
+  if (!MOTION()) return;
+  const parts = [...el.children];
+  if (rect){
+    el.animate([{transformOrigin:"0 0", transform:flipTo(el.getBoundingClientRect(), rect), opacity:.6, borderRadius:"12px"}, {transformOrigin:"0 0", transform:"none", opacity:1}], {duration:420, easing:EASE});
+    parts.forEach(p=>p.animate([{opacity:0}, {opacity:0, offset:.35}, {opacity:1}], {duration:420, easing:EASE}));
+  } else el.animate([{transform:"translateY(24px)", opacity:0}, {transform:"none", opacity:1}], {duration:360, easing:EASE});
+  const scrim = el.closest(".scrim"); if (scrim) scrim.animate([{opacity:0}, {opacity:1}], {duration:300, easing:EASE});
+}
+// Stage the focus: the page behind a sheet shrinks a little and dims, like a card set down behind it.
+function stage(on){
+  const app = document.getElementById("app");
+  if (on) app.style.transformOrigin = `50% ${Math.round(scrollY + innerHeight/2)}px`;
+  document.body.classList.toggle("staged", on);
+}
+// Page changes. "fade" crossfades with a blur (tabs and switches); "expand" grows the tapped
+// item into the view it opens, and "collapse" shrinks the view back into its item.
+function transition(kind, from, update, findTarget){
+  if (!document.startViewTransition || !MOTION() || document.hidden){ update(); return; }
+  const html = document.documentElement; html.dataset.vt = kind;
+  if (from) from.style.viewTransitionName = "expand";
+  const t = document.startViewTransition(()=>{
+    if (from) from.style.viewTransitionName = "";
+    update();
+    const to = findTarget && findTarget(); if (to) to.style.viewTransitionName = "expand";
+  });
+  t.finished.finally(()=>{ delete html.dataset.vt; document.querySelectorAll("#app, #app [style*=view-transition-name]").forEach(x=>x.style.viewTransitionName = ""); });
+}
+const FADE_ACTS = new Set(["tab","tseg","tripSeg","shSeg","day","month"]);
+function navigate(a, ds, el, run){
+  const app = document.getElementById("app"), q = s => app.querySelector(s);
+  if (FADE_ACTS.has(a)) return transition("fade", null, run);
+  const opening = (a==="trip" || a==="shOpen") ? !!ds.id : a==="more" ? !!ds.k : null;
+  if (opening===null) return run();
+  if (opening){
+    const tile = a==="more" && el.classList.contains("tile");
+    return transition("expand", el.closest(".item,.tile,.pass") || el, run, ()=>tile ? app : q("[data-vt=detail]"));
+  }
+  // going back: the detail view shrinks into its row (or tile) again
+  const prev = a==="trip" ? ui.openTrip : a==="shOpen" ? SH.open : ui.more;
+  const from = a==="more" ? app : q("[data-vt=detail]");
+  return transition("collapse", from, run, ()=>prev && (a==="more" ? q(`.tile[data-k="${CSS.escape(prev)}"]`) : q(`[data-act="${a}"][data-id="${CSS.escape(prev)}"]`)));
+}
+// Feel like an app, not a web page: no pinch or double-tap zoom. Maps keep their own pinch.
+["gesturestart","gesturechange"].forEach(t=>document.addEventListener(t, e=>{ if (!e.target.closest || !e.target.closest(".leaflet-container")) e.preventDefault(); }, {passive:false}));
+document.addEventListener("touchmove", e=>{ if (e.touches.length > 1 && !e.target.closest(".leaflet-container")) e.preventDefault(); }, {passive:false});
+
+// Rubber band: pulling past the top or bottom stretches the page (or an open sheet) with growing
+// resistance, then it springs back on release. Pulling a sheet well down from its top closes it.
+const RB = {el:null, y0:0, x0:0, dir:0, off:0, on:false};
+const resist = (d, size) => (1 - 1/(Math.abs(d)*0.55/size + 1)) * size * Math.sign(d);
+function rbScroller(t){
+  const sh = t.closest(".sheet"); if (sh) return {el:sh, top:sh.scrollTop<=0, bottom:sh.scrollTop+sh.clientHeight>=sh.scrollHeight-1};
+  if (t.closest(".scrim,.leaflet-container,nav.tabs")) return null;
+  const app = document.getElementById("app"), se = document.scrollingElement;
+  return {el:app, top:se.scrollTop<=0, bottom:se.scrollTop+innerHeight>=se.scrollHeight-1};
+}
+document.addEventListener("touchstart", e=>{
+  RB.on = false; RB.el = null; if (e.touches.length!==1 || !MOTION() || document.body.classList.contains("staged") && !e.target.closest(".sheet")) return;
+  const sc = rbScroller(e.target); if (!sc) return;
+  Object.assign(RB, sc, {y0:e.touches[0].clientY, x0:e.touches[0].clientX, off:0});
+  RB.el.getAnimations().forEach(a=>a.cancel()); RB.el.style.transition = "none";
+}, {passive:true});
+document.addEventListener("touchmove", e=>{
+  if (!RB.el || e.touches.length!==1) return;
+  const dy = e.touches[0].clientY - RB.y0, dx = e.touches[0].clientX - RB.x0;
+  if (!RB.on){ if (Math.abs(dx) > Math.abs(dy)) { RB.el.style.transition = ""; RB.el = null; return; } if (!(dy>0 && RB.top || dy<0 && RB.bottom)) return; RB.on = true; RB.y0 = e.touches[0].clientY; if (e.cancelable) e.preventDefault(); return; }
+  const d = e.touches[0].clientY - RB.y0;
+  if (d>0 && !RB.top || d<0 && !RB.bottom){ RB.off = 0; RB.el.style.transform = ""; return; }
+  if (e.cancelable) e.preventDefault();
+  RB.off = resist(d, innerHeight); RB.el.style.transform = `translateY(${RB.off}px)`;
+}, {passive:false});
+function rbRelease(){
+  if (!RB.el || !RB.on){ if (RB.el) RB.el.style.transition = ""; RB.el = null; return; }
+  const el = RB.el, off = RB.off; RB.el = null; RB.on = false; el.style.transform = ""; el.style.transition = "";
+  if (el.classList.contains("sheet") && off > 110){ closeSheet(); return; }
+  if (off) el.animate([{transform:`translateY(${off}px)`}, {transform:"translateY(0)"}], {duration:520, easing:"cubic-bezier(0.25, 1.25, 0.5, 1)"});
+}
+document.addEventListener("touchend", rbRelease); document.addEventListener("touchcancel", rbRelease);
+
+// Pulse to confirm: the item that was just saved or ticked glows once.
+function pulse(id){ ui.flash = {id, until:Date.now()+4000}; requestAnimationFrame(applyPulse); }
+function applyPulse(){
+  const f = ui.flash; if (!f) return; if (Date.now() > f.until){ ui.flash = null; return; }
+  const el = document.querySelector(`#app [data-id="${CSS.escape(f.id)}"]`); if (!el) return;
+  ui.flash = null; const box = el.closest(".item,.pass,.card,.class,.blk") || el;
+  box.classList.remove("pulse"); void box.offsetWidth; box.classList.add("pulse");
+  box.addEventListener("animationend", ()=>box.classList.remove("pulse"), {once:true});
+}
+
 /* ---------- render + events ---------- */
 function render(){
   const gated = !["in","local","offline"].includes(AUTH.state) && !(AUTH.state==="loading" && localOwner());
@@ -1512,6 +1628,7 @@ function render(){
   document.getElementById("app").innerHTML = v();
   if (ui.tab==="more" && ui.more==="map") mountMap();
   if (ui.tab==="travel" && ui.travelSeg==="world") mountWorld();
+  if (ui.flash) applyPulse();
 }
 document.addEventListener("click", ev=>{
   const el = ev.target.closest("[data-act]"); if (!el) return;
@@ -1519,12 +1636,15 @@ document.addEventListener("click", ev=>{
   const a = el.dataset.act, ds = el.dataset;
   if (a==="scrim"){ if (ev.target===el) closeSheet(); return; }
   if (a!=="wipe") ui.wipeArm = false;
+  navigate(a, ds, el, ()=>act(a, ds, el, ev));
+});
+function act(a, ds, el, ev){
   switch(a){
     case "tab": ui.tab = ds.k; ui.more = null; try{localStorage.setItem("xc.tab",ds.k);}catch(e){} render(); window.scrollTo(0,0); break;
     case "close": closeSheet(); break;
     case "add": { const preset = {}; if (ds.trip) preset.tripId = ds.trip; if (ds.date){ if (ds.sec==="plans"||ds.sec==="sharedPlans") preset.date = ds.date; if (ds.sec==="trips"){ preset.start = ds.date; preset.end = ds.end||ds.date; } if (ds.sec==="flights") preset.dep = ds.date+"T09:00"; if (ds.sec==="stays"){ preset.checkin = ds.date; preset.checkout = ds.end||ds.date; } }
-      if (ds.day!=null) preset.day = ds.day; openSheet(ds.sec,null,preset); break; }
-    case "edit": openSheet(ds.sec, ds.id); break;
+      if (ds.day!=null) preset.day = ds.day; openSheet(ds.sec,null,preset,el); break; }
+    case "edit": openSheet(ds.sec, ds.id, null, el); break;
     case "del": if (!sheet.confirmDelete){ sheet.confirmDelete = true; renderSheet(); } else if (sheet.sec.startsWith("shared")){ const sec = sheet.sec, id = sheet.id, tid = sec==="sharedTrips" ? id : SH.open;
         closeSheet();
         if (sec==="sharedTrips" && !amOwner(shTrip(id))){ SH.open = null;
@@ -1534,7 +1654,7 @@ document.addEventListener("click", ev=>{
         if (sec==="sharedTrips") SH.open = null;
         // remove a trip's expenses, plans and invites first: once the trip is gone, nobody is a member any more
         Promise.all(subs).then(()=>shWrite(sec, tid, {id}, true)).then(ok=>ok&&toast("Deleted")); } else { const sec = sheet.sec; gsTomb(sec, sheet.id); S[sec] = S[sec].filter(x=>x.id!==sheet.id); if (sec==="trips"){ S.plans = S.plans.filter(p=>p.tripId!==sheet.id); ui.openTrip = null; } closeSheet(); save(sec,"plans"); toast("Deleted"); } break;
-    case "settings": openSheet("settings"); break;
+    case "settings": openSheet("settings", null, null, el); break;
     case "month": { const [y,m] = ui.month.split("-").map(Number); const d = new Date(y, m-1+Number(ds.d), 1); ui.month = d.getFullYear()+"-"+pad(d.getMonth()+1); render(); break; }
     case "tseg": ui.travelSeg = ds.k; ui.openTrip = null; SH.open = null; render(); break;
     case "trip": ui.tab = "travel"; ui.travelSeg = "trips"; if (ui.openTrip!==ds.id) ui.tripSeg = "plan"; ui.openTrip = ds.id || null; render(); window.scrollTo(0,0); break;
@@ -1546,7 +1666,7 @@ document.addEventListener("click", ev=>{
       openSheet("plans", null, {tripId:p.tripId, title:p.name, place:p.address||p.city||"", placeId:p.id, date:tr?(today()>tr.start&&today()<=tr.end?today():tr.start):today()}); break; }
     case "undoSettle": { if (ui.undoArm!==ds.id){ ui.undoArm = ds.id; render(); break; } ui.undoArm = null; S.expenses = S.expenses.filter(e=>e.id!==ds.id); save("expenses"); toast("Payback undone"); break; }
     case "shUndo": { if (ui.undoArm!==ds.id){ ui.undoArm = ds.id; render(); break; } ui.undoArm = null; shWrite("sharedExp", SH.open, {id:ds.id}, true).then(ok=>ok&&toast("Payback undone")); break; }
-    case "toggle": { const it = S[ds.sec].find(x=>x.id===ds.id); if (it){ it.done = !it.done; save(ds.sec); } break; }
+    case "toggle": { const it = S[ds.sec].find(x=>x.id===ds.id); if (it){ it.done = !it.done; save(ds.sec); if (it.done) pulse(it.id); } break; }
     case "unpack": S.packing.forEach(p=>{ if ((p.list||"Before departure")===ds.l) p.done=false; }); save("packing"); break;
     case "spainAdmin": SPAIN_ADMIN.forEach(([title,kind,n])=>S.deadlines.push({id:uidGen(),title,kind,course:"",due:addDays(today(),n),done:false,spain:true,note:"Suggested date, adjust it"})); save("deadlines"); toast("Checklist added"); break;
     case "sosStarter": EMERGENCY_STARTER.forEach(([label,value,note])=>S.contacts.push({id:uidGen(),label,value,note})); save("contacts"); break;
@@ -1569,7 +1689,7 @@ document.addEventListener("click", ev=>{
     case "addMe": { if (!myName()){ toast("Set your name first"); openSheet("settings"); break; }
       db.collection("shared").doc(SH.open).update({members: firebase.firestore.FieldValue.arrayUnion(myName())}).then(()=>toast("Added you to the trip"),()=>toast("Couldn't add you. Check your connection."));
       break; }
-    case "shEdit": openSheet(ds.sec, ds.id); break;
+    case "shEdit": openSheet(ds.sec, ds.id, null, el); break;
     case "iam": S.settings.myName = ds.n; save("settings"); toast("Got it, you're "+ds.n); break;
     case "shPaid": { const tr = shTrip(SH.open); const amt = Math.round(Number(ds.amt)*100)/100; shWrite("sharedExp", SH.open, {id:uidGen(), transfer:true, from:ds.from, to:ds.to, amount:amt, cur:tr.cur||"EUR", tripAmt:amt, date:today(), by:myName(), createdAt:Date.now(), createdBy:uid}).then(ok=>ok&&toast("Marked as paid")); break; }
     case "semester": { const s = SEMESTERS[Number(ds.i)]; document.getElementById("s_start").value = s[1]; document.getElementById("s_end").value = s[2]; break; }
@@ -1597,7 +1717,7 @@ document.addEventListener("click", ev=>{
     case "import": document.getElementById("importFile").click(); break;
     case "wipe": if (!ui.wipeArm){ ui.wipeArm = true; render(); } else { ui.wipeArm = false; S = blank(); save(...SECTIONS); toast("Everything erased"); } break;
   }
-});
+}
 document.addEventListener("keydown", ev=>{ if (ev.key==="Escape" && sheet) closeSheet(); });
 
 initStore();

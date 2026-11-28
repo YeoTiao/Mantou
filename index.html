@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Scripts only from these hosts: if a value ever slipped through unescaped, injected code still wouldn't run. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: data: blob:; frame-src https://mantou-462d6.firebaseapp.com https://accounts.google.com https://apis.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Mantou</title>
 <meta name="description" content="Budget, trips, flights, stays, timetable and deadlines for an exchange semester.">
 <meta name="theme-color" content="#141415">
@@ -219,7 +219,42 @@ nav.tabs button:focus-visible{outline:2px solid var(--accent)}
 .daygroup{font-size:.8125rem;font-weight:500;color:var(--fg2);padding:8px 16px;background:var(--sunk)}
 .tl{display:flex;flex-direction:column;gap:0}
 @media (max-width:480px){.fields{grid-template-columns:1fr}.cat-row{grid-template-columns:80px 1fr auto}.iata{font-size:1.25rem}}
-@media (prefers-reduced-motion:no-preference){.sheet{animation:up .32s var(--ease)}@keyframes up{from{transform:translateY(12px);opacity:0}}}
+
+
+/* App feel: no zoom, no browser overscroll (the app draws its own rubber band), no tap flash */
+html{touch-action:manipulation;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+body{overscroll-behavior:none}
+.field input,.field select,.field textarea{font-size:16px} /* below 16px, iPhone zooms in on focus */
+.leaflet-container{touch-action:none}
+/* Stage the focus: with a sheet open, the page steps back */
+#app{transition:transform .42s var(--ease),border-radius .42s var(--ease)}
+nav.tabs{transition:transform .42s var(--ease),opacity .42s var(--ease)}
+body.staged{overflow:hidden}
+body.staged #app{transform:scale(.94);border-radius:20px;pointer-events:none}
+body.staged nav.tabs{transform:translateY(8px);opacity:.35}
+.scrim{background:rgba(0,0,0,.45)}
+/* Pulse to confirm a save */
+@keyframes flash{0%{background-color:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}100%{background-color:transparent;box-shadow:inset 3px 0 0 transparent}}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(255,138,31,.5)}100%{box-shadow:0 0 0 10px rgba(255,138,31,0)}}
+.item.pulse,.class.pulse{animation:flash .9s var(--ease)}
+.pass.pulse,.card.pulse,.blk.pulse,.tile.pulse{animation:ring .7s var(--ease)}
+.item.pulse .check.on{animation:pop .36s var(--ease)}
+@keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+.toast{animation:toast-in .32s var(--ease)}
+@keyframes toast-in{from{opacity:0;transform:translate(-50%,8px) scale(.96)}}
+/* Page transitions: tabs crossfade with a blur; tapped items expand into what they open */
+nav.tabs{view-transition-name:tabs}
+::view-transition-group(*){animation-duration:.38s;animation-timing-function:var(--ease)}
+html[data-vt=fade]::view-transition-old(root){animation:vt-out .26s var(--ease) both}
+html[data-vt=fade]::view-transition-new(root){animation:vt-in .32s var(--ease) both}
+@keyframes vt-out{to{opacity:0;filter:blur(8px)}}
+@keyframes vt-in{from{opacity:0;filter:blur(8px)}}
+html[data-vt=expand]::view-transition-old(root),html[data-vt=collapse]::view-transition-old(root){animation:vt-out .22s var(--ease) both}
+html[data-vt=expand]::view-transition-new(root),html[data-vt=collapse]::view-transition-new(root){animation:vt-in .3s var(--ease) .06s both}
+::view-transition-old(expand),::view-transition-new(expand){height:100%;object-fit:cover;object-position:top;overflow:hidden}
+::view-transition-old(expand){animation:vt-out .2s var(--ease) both}
+::view-transition-new(expand){animation:vt-in .3s var(--ease) both}
+@media (prefers-reduced-motion:reduce){#app,nav.tabs{transition:none}body.staged #app{transform:none}.pulse{animation:none!important}}
 </style>
 
 </head>
