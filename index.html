@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Scripts only from these hosts: if a value ever slipped through unescaped, injected code still wouldn't run. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: data: blob:; frame-src https://mantou-462d6.firebaseapp.com https://accounts.google.com https://apis.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://api.fontshare.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com https://cdn.fontshare.com; img-src 'self' data: blob: https:; connect-src 'self' https: data: blob:; frame-src https://mantou-462d6.firebaseapp.com https://accounts.google.com https://apis.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>OneExchange</title>
 <meta name="description" content="Budget, trips, flights, stays, timetable and deadlines for an exchange semester.">
@@ -19,40 +19,49 @@
 <script src="config.js"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="preconnect" href="https://api.fontshare.com"><link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&display=swap">
 <style>
 /* Design: warm minimal (DESIGN.md). Near-black or warm-white ground (follows the phone), one surface step with hairlines,
    and one coral-to-amber gradient for the primary action, the hero and progress. No violet (taste-skill, Leonxlnx/taste-skill).
    Layout: one-column phone app with a bottom tab bar; on wide screens the bar moves to the top and content caps at 760px. */
 :root{
-  /* Warm minimal: a near-black or warm-white ground, one surface step, hairlines, and one coral-to-amber gradient
-     kept for the primary action, the hero and progress. Light and dark follow the phone. */
-  --deep:#0b0a09; --bg:#0b0a09; --surface:#151311; --surface2:#1b1815; --sunk:#211d1a; --line:#2a2622; --line-strong:#3a342e; --line-3:#4b443c;
-  --fg:#f7f4f0; --fg2:#d8d0c7; --muted:#9b9189; --faint:#6e665e;
-  --accent:#ff6b4a; --accent-2:#ffb53b; --accent-hover:#ff8f6e; --accent-ink:#1d0e07; --accent-soft:color-mix(in srgb,var(--accent) 16%,transparent); --focus:color-mix(in srgb,var(--accent) 55%,transparent);
-  --grad:linear-gradient(120deg,var(--accent),var(--accent-2));
+  /* Hallmark Coral (app scope): warm paper and ink, General Sans with Geist Mono figures, 8px stock corners,
+     one light from the left, coral for the primary action, the current selection and focus.
+     Dark mode is Coral's ink board. The one gradient (coral to amber, from Dusk) lives in the countdown hero. */
+  --deep:oklch(16% 0.01 40); --bg:oklch(17% 0.01 40); --surface:oklch(21.5% 0.011 40); --surface2:oklch(25% 0.012 40); --sunk:oklch(19% 0.01 40);
+  --line:oklch(29% 0.012 40); --line-strong:oklch(36% 0.013 42); --line-3:oklch(45% 0.014 44);
+  --fg:oklch(96.5% 0.006 70); --fg2:oklch(86% 0.01 60); --muted:oklch(70% 0.014 50); --faint:oklch(55% 0.013 48);
+  --accent:oklch(74% 0.125 30); --accent-2:oklch(82% 0.13 70); --accent-hover:oklch(80% 0.11 32); --accent-ink:oklch(21% 0.012 38);
+  --accent-soft:color-mix(in srgb,var(--accent) 16%,transparent); --focus:color-mix(in srgb,var(--accent) 60%,transparent);
+  --grad:linear-gradient(120deg,oklch(68% 0.17 32),oklch(80% 0.15 68));
   --warn:#f2c94c; --warn-soft:rgba(242,201,76,.12); --good:#2fb352; --bad:#f0584f;
-  --body:"Inter", -apple-system, "SF Pro Display", system-ui, "Segoe UI", Roboto, sans-serif;
-  --mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --r:14px; --r-xl:20px; --r-ctl:10px; --r-tag:6px;
-  --edge:none;
+  --body:"General Sans", -apple-system, "SF Pro Text", system-ui, sans-serif;
+  --mono:"Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --r:8px; --r-xl:12px; --r-ctl:8px; --r-tag:6px;
+  --shade:32% 0.03 50; --lit:100% 0.005 80;
+  --edge:none; --cast:0 1px 2px oklch(10% 0.01 35 / 0.3);
   --ease:cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme:dark;
 }
 @media (prefers-color-scheme:light){:root{
-  --deep:#fbf9f6; --bg:#fbf9f6; --surface:#ffffff; --surface2:#f6f2ed; --sunk:#f1ebe5; --line:#ece5dd; --line-strong:#ddd3c8; --line-3:#cbbfb2;
-  --fg:#1d1814; --fg2:#3e3530; --muted:#5f564f; --faint:#9a9088;
-  --accent:#f0603f; --accent-hover:#8f3212; --accent-2:#ffaa2b;
-  --good:#1f8f3d; --bad:#d63b32; --good-ink:#1f8f3d;
+  --deep:oklch(94.3% 0.008 64); --bg:oklch(97% 0.006 55); --surface:oklch(98.8% 0.0045 80); --surface2:oklch(94.5% 0.007 55); --sunk:oklch(91.5% 0.009 55);
+  --line:oklch(87% 0.009 55); --line-strong:oklch(81% 0.011 55); --line-3:oklch(72% 0.012 55);
+  --fg:oklch(21% 0.012 38); --fg2:oklch(29% 0.013 40); --muted:oklch(47% 0.013 45); --faint:oklch(62% 0.012 50);
+  --accent:oklch(74% 0.125 30); --accent-hover:oklch(48% 0.16 29); --accent-2:oklch(80% 0.14 68); --accent-ink:oklch(21% 0.012 38); --focus:oklch(54% 0.17 30);
+  --good:#1f8f3d; --bad:#c9372e; --good-ink:#1f8f3d;
+  /* one light from the left: a lit edge top-left, a shade edge and a short cast to the right */
+  --edge:inset 0 1px 0 oklch(var(--lit) / 0.9), inset 0 -1px 0 oklch(var(--shade) / 0.07), 0 0 0 0.5px oklch(var(--shade) / 0.18);
+  --cast:3px 3px 8px -5px oklch(var(--shade) / 0.3);
   color-scheme:light;
 }}
 
 *{box-sizing:border-box}
 html,body{background:var(--bg);color:var(--fg)}
-body{font-family:var(--body);font-size:15px;line-height:1.5;letter-spacing:-.05px;font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased}
+body{font-family:var(--body);font-size:15px;line-height:1.5;letter-spacing:0;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 h1,h2,h3{font-weight:600;margin:0;text-wrap:balance}
-h1{font-size:1.75rem;line-height:1.2;letter-spacing:-.6px}
+h1{font-size:1.75rem;line-height:1.1;letter-spacing:-.03em}
 h2{font-size:1.125rem;line-height:1.3;letter-spacing:-.2px;font-weight:500}
 h3{font-size:1rem;font-weight:500;letter-spacing:-.1px}
 .wrap{max-width:760px;margin:0 auto;padding-inline:16px;padding-block:0 120px;display:flex;flex-direction:column;gap:24px}
@@ -66,7 +75,7 @@ html.snap,html.snap body{height:auto;overflow:visible}
 html.snap #app.wrap{position:static;overflow:visible;height:auto}
 .muted{color:var(--muted)}
 .small{font-size:.8125rem}
-.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.mono,.item .r.num,.item .r .num,.time{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .num{font-variant-numeric:tabular-nums}
 .label{font-size:.8125rem;color:var(--muted)}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -175,7 +184,7 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;
 nav.tabs .in{position:relative;width:100%;max-width:560px;margin:0 auto}
 nav.tabs .tabrow{position:relative;z-index:1;display:flex;width:100%}
 /* Google Maps style: the glass pill sits behind the icon only, the label stays below it */
-nav.tabs .glass{position:absolute;top:0;left:0;width:64px;height:32px;opacity:0;border-radius:999px;pointer-events:none;will-change:transform,width;transform-origin:center;
+nav.tabs .glass{position:absolute;top:0;left:0;width:64px;height:32px;opacity:0;border-radius:8px;pointer-events:none;will-change:transform,width;transform-origin:center;
   background:linear-gradient(180deg,color-mix(in srgb,var(--accent-2) 34%,transparent),color-mix(in srgb,var(--accent) 20%,transparent) 60%,color-mix(in srgb,var(--accent-2) 26%,transparent));
   -webkit-backdrop-filter:blur(8px) saturate(170%) brightness(1.2);backdrop-filter:blur(8px) saturate(170%) brightness(1.2);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 color-mix(in srgb,var(--fg) 8%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--fg) 10%,transparent)}
@@ -196,19 +205,19 @@ nav.tabs button:focus-visible{outline:2px solid var(--focus)}
 .btn{border:1px solid var(--line);background:var(--surface);border-radius:var(--r-ctl);padding:8px 14px;min-height:36px;line-height:1.2;cursor:pointer;font-weight:500;font-size:.875rem;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;transition:background-color .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease)}
 .btn:hover{background:var(--surface2);border-color:var(--line-strong)}
 .btn:active{transform:scale(.98)}
-.btn.primary{background:var(--grad);border-color:transparent;color:var(--accent-ink);font-weight:600}
-.btn.primary:hover{background:var(--grad);filter:brightness(1.06);border-color:transparent}
+.btn.primary{background:var(--accent);border-color:transparent;color:var(--accent-ink);font-weight:600}
+.btn.primary:hover{background:var(--accent);filter:brightness(1.05);border-color:transparent}
 .btn.primary:active{filter:brightness(.94)}
 .btn.ghost{background:none;border-color:transparent;color:var(--fg2);padding-inline:8px}
 .btn.ghost:hover{color:var(--fg);background:var(--surface)}
 .btn.danger{color:var(--bad)}
 .btn.sm{padding:4px 12px;font-size:.8125rem;min-height:32px}
 .btn:focus-visible,.chip:focus-visible,.item:focus-visible,.tile:focus-visible,.seg button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;overflow-x:auto}
-.seg button{flex:1;border:0;background:none;border-radius:999px;padding:6px 14px;min-height:32px;cursor:pointer;font-weight:500;font-size:.875rem;color:var(--fg2);white-space:nowrap;transition:background-color .15s var(--ease),color .15s var(--ease)}
+.seg{display:flex;background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;overflow-x:auto}
+.seg button{flex:1;border:0;background:none;border-radius:7px;padding:6px 14px;min-height:32px;cursor:pointer;font-weight:500;font-size:.875rem;color:var(--fg2);white-space:nowrap;transition:background-color .15s var(--ease),color .15s var(--ease)}
 .seg button[aria-pressed="true"]{background:var(--sunk);color:var(--fg);box-shadow:inset 0 0 0 1px var(--line-strong)}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
-.chip{border:1px solid var(--line);background:var(--surface);color:var(--fg2);border-radius:99px;padding:4px 12px;font-size:.8125rem;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:8px}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--fg2);border-radius:var(--r-tag);padding:4px 12px;font-size:.8125rem;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:8px}
 .chip[aria-pressed="true"]{background:var(--sunk);color:var(--fg);border-color:var(--line-3)}
 
 /* list items */
@@ -509,24 +518,22 @@ html[data-vt=expand]::view-transition-new(root),html[data-vt=collapse]::view-tra
 .toast.undo{display:flex;align-items:center;gap:12px;padding:4px 4px 4px 14px}
 .toast.undo .btn{color:var(--accent-2)}
 @media (max-width:380px){.doors{grid-template-columns:repeat(2,minmax(0,1fr))}.safe-v{font-size:2.5rem}}
-/* ---------- Look: warm minimal with one gradient ----------
-   A faint coral and amber glow sits behind the ground; cards are flat with hairlines;
-   anything you can tap has a chevron, a lift or a filled surface, and the primary action carries the gradient. */
-body{background:
-  radial-gradient(120% 55% at 85% -10%, color-mix(in srgb,var(--accent) 14%,transparent), transparent 60%),
-  radial-gradient(90% 45% at -10% 105%, color-mix(in srgb,var(--accent-2) 9%,transparent), transparent 60%),
-  var(--bg) fixed}
-.card,.list,.tile{background:var(--surface);border-color:var(--line)}
-.btn{background:var(--surface2);border-color:var(--line-strong);color:var(--fg)}
-.btn:hover{background:var(--sunk)}
-.btn.ghost{background:none;border-color:transparent;color:var(--fg2)}
-.btn.primary{background:var(--grad);border-color:transparent;color:var(--accent-ink);box-shadow:0 8px 22px -12px color-mix(in srgb,var(--accent) 80%,transparent)}
-.btn.primary:hover{background:var(--grad);filter:brightness(1.06)}
-.seg button[aria-pressed="true"]{background:var(--surface2);color:var(--fg);box-shadow:inset 0 0 0 1px var(--line-strong)}
+/* ---------- Look: Hallmark Coral ----------
+   A plain warm ground with no glows; cards and controls are stock with one light from the left;
+   the main action is solid coral; the coral-to-amber gradient stays in the countdown hero only. */
+body{background:var(--bg)}
+.card,.list,.tile{background:var(--surface);border-color:var(--line);box-shadow:var(--edge),var(--cast)}
+.btn{background:var(--surface);border-color:var(--line-strong);color:var(--fg);box-shadow:var(--edge),var(--cast);transition:transform .15s var(--ease),background-color .15s var(--ease)}
+.btn:hover{background:var(--surface2)}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:none;border-color:transparent;color:var(--fg2);box-shadow:none}
+.btn.primary{background:var(--accent);border-color:transparent;color:var(--accent-ink);box-shadow:var(--edge),var(--cast)}
+.btn.primary:hover{background:var(--accent);filter:brightness(1.05)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:var(--edge),var(--cast)}
 .chip[aria-pressed="true"]{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 55%,transparent);color:var(--fg)}
-.meter i,.pace i{background:var(--grad)}
+.meter i,.pace i{background:var(--accent)}
 /* the main card: a soft purple glow */
-.card.safe{background:radial-gradient(120% 130% at 0% 0%,color-mix(in srgb,var(--accent) 42%,transparent),transparent 55%),radial-gradient(90% 120% at 100% 110%,color-mix(in srgb,var(--accent-2) 22%,transparent),transparent 60%),var(--surface);border-color:color-mix(in srgb,var(--accent-2) 32%,transparent)}
+.card.safe{background:var(--surface)}
 /* tappable rows and cards: a chevron and a pressed state */
 button.item:has(.chev)::after{display:none}
 button.item::after,.plain-card::after{content:"";width:7px;height:7px;border-right:1.5px solid var(--muted);border-top:1.5px solid var(--muted);transform:rotate(45deg);flex:none;margin:0 2px 0 4px}
@@ -540,7 +547,7 @@ button.item:active,.plain-card:active,.tile:active,.where-row:active{background:
 .cat-ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--c) 20%,transparent);color:var(--c);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 35%,transparent)}
 .cat-ic svg{width:17px;height:17px}
 .top{background:color-mix(in srgb,var(--bg) 72%,transparent)}
-.wbar i{background:var(--grad)}
+.wbar i{background:var(--accent)}
 .daygroup{background:color-mix(in srgb,var(--fg) 2%,transparent);color:var(--fg2)}
 #app [data-sec="expenses"]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .q-again-btn{align-self:flex-start;padding-inline:0;color:var(--accent-hover)}

@@ -255,7 +255,7 @@ components:
     padding: 64px 32px
 ---
 
-> **Current look (Nov 2026):** warm minimal. Coral `#ff6b4a` to amber `#ffb53b` is the one gradient, used on the primary button, the hero and progress bars. The ground is `#0b0a09` in dark mode and `#fbf9f6` in light mode, following the phone. Cards are flat with hairline borders. There's no violet anywhere, and the tokens live in `:root` in `index.html`. The Linear analysis in the front matter is the earlier layout reference; its lavender colours no longer apply.
+> **Current look (Nov 2026):** Hallmark's Coral theme (Nutlope/hallmark), used the way Hallmark uses a theme in an app: its palette, fonts, 8px corners and surfaces. Light mode is warm paper and ink with a lit edge from the left on cards and buttons; dark mode is Coral's ink board. Fonts are General Sans (Fontshare), with Geist Mono for times and money columns. Coral marks the main action, the current selection and focus. The one gradient, coral to amber and borrowed from Hallmark's Dusk theme, is only in the countdown hero. There's no violet anywhere, and the tokens live in `:root` in `index.html`. The Linear analysis in the front matter is the earlier layout reference; its colours no longer apply.
 
 ## Design principles
 
