@@ -1,6 +1,6 @@
 // Offline support: keep a copy of the app so it opens without a connection.
-const CACHE = "mantou-v37";
-const SHELL = ["./", "index.html", "app.js", "config.js", "manifest.webmanifest", "icons/app-icon.svg", "icons/mark-gradient.svg", "icons/icon-192.png", "icons/icon-apple-180.png", "data/world-50m.json", "vendor/topojson-client.min.js"];
+const CACHE = "mantou-v38";
+const SHELL = ["./", "index.html", "lib.js", "app.js", "config.js", "manifest.webmanifest", "icons/app-icon.svg", "icons/mark-gradient.svg", "icons/icon-192.png", "icons/icon-apple-180.png", "data/world-50m.json", "vendor/topojson-client.min.js"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
