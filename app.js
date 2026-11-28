@@ -14,7 +14,7 @@ const DEFAULT_RATES_SGD = {CZK:0.057,HUF:0.0036,PLN:0.33,ISK:0.0095,TRY:0.033,RO
 const CATS = ["Accommodation","Food","Groceries","Transport","Travel","School","Fun","Shopping","Phone & bills","Other"];
 const CAT_COLORS = {"Accommodation":"#6C5BA8","Rent":"#6C5BA8","Food":"#D0743C","Groceries":"#4F9A55","Transport":"#2F7DB8","Travel":"#5E6AD2","School":"#B08A1E","Fun":"#C2508A","Shopping":"#8C6A4E","Phone & bills":"#5E7681","Other":"#8A8F93","Shared trips":"#828FFF"};
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
-const SECTIONS = ["settings","expenses","trips","plans","flights","stays","classes","deadlines","wallet","packing","contacts","places","journal","housing","bucket","stops","recurring","income","owed"];
+const SECTIONS = ["settings","expenses","trips","plans","flights","stays","classes","deadlines","wallet","packing","contacts","places","journal","housing","bucket","stops","recurring","income","owed","modules"];
 // Lists that mirror the WooHoo Google Sheets (see sheets-sync/Code.gs).
 const SHEET_GROUPS = ["Daily","Monthly","Pre-Trip","Travel"];
 const SUB2CAT = {"Accoms":"Travel","Activity":"Fun","Baggage":"Travel","Food":"Food","Gym":"Fun","Haircut":"Other","Housing - Application":"Accommodation","Housing - Rent":"Accommodation","Housing - Security Deposit":"Accommodation","Laundry":"Other","Mobile Data":"Phone & bills","NIL":"Other","Others":"Other","Shopping":"Shopping","Shopping/Health":"Shopping","Transport - Car Hire":"Transport","Transport - Car Rental":"Transport","Transport - Flight":"Travel","Transport - Train/Bus":"Transport","Visa":"School"};
@@ -28,7 +28,7 @@ const DEFAULT_SETTINGS = {homeCity:"", homeCountry:"", city:"Madrid", country:"S
 let S = {};
 function blank(){ const s={settings:JSON.parse(JSON.stringify(DEFAULT_SETTINGS))}; SECTIONS.slice(1).forEach(k=>s[k]=[]); return s; }
 S = blank();
-const ui = {tab:"home", travelSeg:"trips", schoolDay:null, month:null, more:null, openTrip:null, saveMode:"local", toast:null};
+const ui = {tab:"home", travelSeg:"trips", schoolDay:null, schoolSeg:"timetable", mod:null, calMonth:null, calDay:null, month:null, more:null, openTrip:null, saveMode:"local", toast:null};
 try { const t = localStorage.getItem("xc.tab"); if (t) ui.tab = t; } catch(e){}
 
 /* ---------- storage: account (db) with device cache ---------- */
@@ -346,7 +346,10 @@ const SCHEMA = {
     {k:"ref",label:"Booking ref",type:"text"},{k:"paid",label:"Already paid",type:"checkbox"},{k:"price",label:"Total price",type:"number"},{k:"cur",label:"Currency",type:"select",opts:curOpts,def:()=>S.settings.local},{k:"note",label:"Notes",type:"text",full:true}]},
   classes:{title:"Class", fields:[{k:"code",label:"Course code",type:"text",upper:true},{k:"name",label:"Course name",type:"text",req:true},{k:"day",label:"Day",type:"select",opts:()=>DAYS.map((d,i)=>[String(i),d]),def:"0"},{k:"kind",label:"Type",type:"select",opts:()=>["Lecture","Tutorial","Lab","Seminar"].map(x=>[x,x]),def:"Lecture"},
     {k:"start",label:"Starts",type:"time",req:true},{k:"end",label:"Ends",type:"time",req:true},{k:"room",label:"Room",type:"text"},{k:"prof",label:"Lecturer",type:"text"},{k:"ects",label:"Credits (ECTS)",type:"number"}]},
-  deadlines:{title:"Deadline", fields:[{k:"title",label:"What's due",type:"text",req:true,full:true},{k:"kind",label:"Type",type:"select",opts:()=>["Assignment","Exam","Admin","Visa / permit"].map(x=>[x,x]),def:"Assignment"},{k:"course",label:"Course code",type:"text",upper:true},{k:"due",label:"Due date",type:"date",req:true},{k:"done",label:"Done",type:"checkbox"},{k:"note",label:"Notes",type:"text",full:true}]},
+  deadlines:{title:"Deadline", fields:[{k:"title",label:"What's due",type:"text",req:true,full:true},{k:"kind",label:"Type",type:"select",opts:()=>["Assignment","Exam","Admin","Visa / permit"].map(x=>[x,x]),def:"Assignment"},{k:"course",label:"Course code",type:"text",upper:true},{k:"due",label:"Date",type:"date",req:true},
+    {k:"time",label:"Time",type:"time"},{k:"room",label:"Room",type:"text"},{k:"weight",label:"Weight",type:"text",hint:"Share of the grade, like 40%"},{k:"done",label:"Done",type:"checkbox"},{k:"note",label:"Notes",type:"text",full:true}]},
+  modules:{title:"Module", fields:[{k:"code",label:"Course code",type:"text",upper:true},{k:"name",label:"Course name",type:"text",req:true},{k:"prof",label:"Professor",type:"text"},{k:"ects",label:"Credits (ECTS)",type:"number"},
+    {k:"room",label:"Room",type:"text"},{k:"building",label:"Building",type:"text"},{k:"note",label:"Notes",type:"textarea",full:true}]},
   wallet:{title:"Document", fields:[{k:"name",label:"Document",type:"text",req:true,full:true,hint:"Passport, visa, insurance, student ID, residence permit…"},{k:"number",label:"Number / policy no.",type:"text"},{k:"expiry",label:"Expires",type:"date"},{k:"note",label:"Where the original is, hotline, etc.",type:"textarea",full:true}]},
   packing:{title:"Packing item", fields:[{k:"text",label:"Item",type:"text",req:true,full:true},{k:"list",label:"List",type:"select",opts:()=>["Before departure","Weekend trip","Going home"].map(x=>[x,x]),def:"Before departure",full:true},{k:"done",label:"Packed",type:"checkbox"}]},
   contacts:{title:"Emergency contact", fields:[{k:"label",label:"Who",type:"text",req:true,full:true},{k:"value",label:"Phone / email",type:"text",req:true,full:true},{k:"note",label:"Notes",type:"text",full:true}]},
@@ -402,6 +405,7 @@ function renderSheet(){
   if (!sheet){ root.innerHTML = ""; return; }
   if (sheet.sec === "settings") return renderSettingsSheet(root);
   if (sheet.sec === "paste") return renderPasteSheet(root);
+  if (sheet.sec === "outline") return renderOutlineSheet(root);
   if (sheet.sec === "qlog") return renderQuickLog(root);
   if (sheet.sec === "budget") return renderBudgetSheet(root);
   const sc = SCHEMA[sheet.sec]; const shared = sheet.sec.startsWith("shared");
@@ -476,6 +480,8 @@ function renderSheet(){
     if (sheet.sec==='recurring') out.day = Number(String(out.next).slice(8,10));
     const list = S[sheet.sec]; const i = list.findIndex(x=>x.id===out.id);
     if (i>=0) list[i] = out; else list.push(out);
+    if (sheet.sec==="modules"){ const old = rec ? modKey(rec) : null; S.classes.forEach(c=>{ if (old && modKey(c)===old){ c.code = out.code; c.name = out.name; if (out.prof) c.prof = out.prof; if (out.ects!=="" && out.ects!=null) c.ects = out.ects; } }); S.deadlines.forEach(d=>{ if (old && rec.code && d.course===rec.code) d.course = out.code; }); if (ui.mod===old) ui.mod = modKey(out); closeSheet(); save("modules","classes","deadlines"); toast(rec?"Saved":"Added"); return; }
+    if (sheet.sec==="trips" && !sheet.clashOk){ const c = examClash(out.start, out.end); if (c){ sheet.clashOk = true; document.getElementById("formErr").textContent = `${c.title} is on ${fmtDW(c.due)}\nTap Save again to keep these dates`; return; } }
     if (sheet.sec==="trips"){ tripSaved(out, rec); closeSheet(); save("trips","stops"); pulse(out.id); toast(rec?"Saved":"Added"); if (!rec){ ui.tab = "travel"; ui.travelSeg = "trips"; ui.openTrip = out.id; ui.tripSeg = "plan"; render(); } return; }
     const sec = sheet.sec; closeSheet(); if (sec==='recurring' && runRecurring()) save(sec,'expenses'); else save(sec); pulse(out.id); toast(rec?"Saved":"Added");
   });
@@ -579,9 +585,8 @@ function viewHome(){
     hero = `<section class="hero"><h1>Where are you headed?</h1><div>Add your city, school and dates to start the countdown</div><div><button class="btn" data-act="settings">Set exchange details</button></div></section>`;
   }
   // today's classes
-  const dIdx = dowIdx(t);
-  const todays = S.classes.filter(c=>Number(c.day)===dIdx).sort((a,b)=>a.start.localeCompare(b.start));
-  const classesH = todays.length ? `<div class="list">${todays.map(classRow).join("")}</div>` : `<div class="empty">No classes today</div>`;
+  const todays = classesOn(t);
+  const classesH = todays.length ? `<div class="list">${todays.map(c=>classRow(c, t)).join("")}</div>` : `<div class="empty">No classes today</div>`;
   // up next
   const nowStr = t+"T"+pad(new Date().getHours())+":"+pad(new Date().getMinutes());
   const next = [];
@@ -596,7 +601,7 @@ function viewHome(){
   // documents expiring
   const soon = S.wallet.filter(w=>w.expiry && daysBetween(t,w.expiry) <= 60);
   const warnH = soon.length ? `<div class="banner"><span>${soon.map(w=>`<b>${esc(w.name)}</b> ${daysBetween(t,w.expiry)<0?"expired":"expires "+rel(w.expiry)}`).join(" · ")}</span><button class="btn sm" data-act="more" data-k="wallet">Open wallet</button></div>` : "";
-  return topBar("OneExchange") + examplesBanner() + hero + clocksCard() + fxCard() + warnH +
+  return topBar("OneExchange") + examplesBanner() + hero + examCountdown() + clocksCard() + fxCard() + warnH +
     `<section class="stack"><div class="sect-head"><h2>Today, ${fmtDW(t)}</h2><button class="btn ghost sm" data-act="tab" data-k="school">Timetable</button></div>${classesH}</section>` +
     `<section class="stack"><div class="sect-head"><h2>Coming up</h2></div>${nextH}</section>` +
     `<section class="stack"><div class="sect-head"><h2>This month</h2><button class="btn ghost sm" data-act="tab" data-k="money">Money</button></div>${moneyMini()}</section>`;
@@ -1409,7 +1414,7 @@ function tripList(){
   all.sort((a,b)=>a.d.localeCompare(b.d));
   const row = ({tr, g}) => {
     if (g){ const others = (g.members||[]).filter(m=>!sameName(m, myName()));
-      return `<button class="item" data-act="mShared" data-id="${esc(g.id)}"><div class="main"><div class="t">${esc(g.name)}</div><div class="s">${esc([g.dest, g.start?fmtD(g.start)+" – "+fmtD(g.end):"", others.length?"With "+others.join(", "):""].filter(Boolean).join(" · "))}</div></div>${svg("next","sm chev")}</button>`; }
+      return `<button class="item" data-act="mShared" data-id="${esc(g.id)}"><div class="main"><div class="t">${esc(g.name)}</div><div class="s">${esc([g.dest, g.start?fmtD(g.start)+" – "+fmtD(g.end):"", others.length?"With "+others.join(", "):""].filter(Boolean).join(" · "))}</div></div></button>`; }
     const spent = S.expenses.filter(e=>e.tripId===tr.id).reduce((s,e)=>s+myShare(e),0), live = tr.start<=t && tr.end>=t, n = daysBetween(tr.start,tr.end)+1;
     return `<button class="item" data-act="trip" data-id="${esc(tr.id)}"><div class="main"><div class="t">${esc(tr.name)}${live?' <span class="tag good">Now</span>':""}</div><div class="s route-s">${routeHtml(tr)}</div><div class="s">${fmtD(tr.start)} – ${fmtD(tr.end)} · ${n} day${n===1?"":"s"}</div></div><div class="r small muted num">${spent?money(spent,null,0):""}${tr.budget?`<div>of ${money(tr.budget,null,0)}</div>`:""}</div></button>`; };
   const up = all.filter(x=>x.e>=t), past = all.filter(x=>x.e<t).reverse();
@@ -1476,35 +1481,179 @@ function tripDetail(id){
     ${segH}${body}`;
 }
 
-function classRow(c){ return `<button class="class" data-act="edit" data-sec="classes" data-id="${esc(c.id)}"><div class="time">${esc(c.start)}<br><span class="muted">${esc(c.end)}</span></div><div><div class="code">${esc(c.code||"")} · ${esc(c.kind||"")}</div><div style="font-weight:500">${esc(c.name)}</div><div class="small muted">${esc([c.room,c.prof].filter(Boolean).join(" · "))}</div></div></button>`; }
+/* ---------- school: modules, sessions, exams ----------
+   A module is every weekly slot with the same course code. Class dates run from your exchange
+   start to end, skipping school breaks and public holidays where you'll be, and session N of the
+   course outline goes on the Nth class date. */
+const modKey = c => String(c.code||c.name||"").trim().toUpperCase();
+const modRec = k => S.modules.find(m=>modKey(m)===k);
+function modList(){
+  const keys = [...new Set(S.classes.map(modKey).concat(S.modules.map(modKey)).filter(Boolean))];
+  return keys.map(k=>{ const m = modRec(k), slots = S.classes.filter(c=>modKey(c)===k).sort((a,b)=>Number(a.day)-Number(b.day) || a.start.localeCompare(b.start)), f = slots[0]||{};
+    return {k, m, slots, code:(m&&m.code)||f.code||"", name:(m&&m.name)||f.name||k, prof:(m&&m.prof)||f.prof||"", ects:Number((m&&m.ects)||f.ects)||0, room:(m&&m.room)||f.room||"", building:(m&&m.building)||""}; })
+    .sort((a,b)=>a.name.localeCompare(b.name));
+}
+function dayOff(d){
+  if (isIE() && IE_CAL.some(c=>(c.k==="break" && c.d<=d && d<=c.e) || (c.k==="hol" && c.d===d))) return true;
+  const w = whereOn(d); if (!w || !w.cc) return false;
+  const region = CITY_REGION[(w.city||"").toLowerCase()];
+  return holidaysFor(w.cc, d.slice(0,4)).some(h=>h.d===d && (!h.regions || (region && h.regions.includes(region))));
+}
+const CLS = {key:"", dates:{}};
+// Every class date for a module, in order: [{d, c}]
+function classDates(k){
+  const st = S.settings, sig = JSON.stringify([st.start, st.end, S.classes.length, S.classes.map(c=>c.day+c.start+modKey(c)).join(), Object.keys(HOL.mem).length]);
+  if (CLS.key!==sig){ CLS.key = sig; CLS.dates = {}; }
+  if (CLS.dates[k]) return CLS.dates[k];
+  const out = [], slots = S.classes.filter(c=>modKey(c)===k);
+  if (st.start && st.end && slots.length) for (let d = st.start; d <= st.end; d = addDays(d,1)){ const dw = dowIdx(d);
+    slots.filter(c=>Number(c.day)===dw).sort((a,b)=>a.start.localeCompare(b.start)).forEach(c=>{ if (!dayOff(d)) out.push({d, c}); }); }
+  return (CLS.dates[k] = out);
+}
+function sessionOn(c, d){
+  const k = modKey(c), m = modRec(k); if (!m || !m.sessions || !m.sessions.length) return null;
+  const i = classDates(k).findIndex(x=>x.d===d && x.c.id===c.id); return i>=0 ? m.sessions[i] || null : null;
+}
+const inTerm = d => { const st = S.settings; return !st.start || !st.end || (st.start<=d && d<=st.end); };
+const classesOn = d => inTerm(d) && !dayOff(d) ? S.classes.filter(c=>Number(c.day)===dowIdx(d)).sort((a,b)=>a.start.localeCompare(b.start)) : [];
+function classRow(c, d){
+  const ses = d ? sessionOn(c, d) : null;
+  return `<button class="class" data-act="module" data-k="${esc(modKey(c))}"><div class="time">${esc(c.start)}<br><span class="muted">${esc(c.end)}</span></div><div><div class="code">${esc([c.code, c.kind].filter(Boolean).join(" · "))}</div><div style="font-weight:500">${esc(c.name)}</div>${ses?`<div class="small">Session ${esc(ses.n)}: ${esc(ses.t)}</div>`:""}<div class="small muted">${esc([c.room,c.prof].filter(Boolean).join(" · "))}</div></div></button>`;
+}
 function deadlineRow(d){
   const n = daysBetween(today(), d.due); const urgent = !d.done && n<=3;
   const tag = d.kind==="Exam"?"bad":(d.kind==="Admin"||d.kind==="Visa / permit")?"stamp":"accent";
   return `<div class="item${d.done?" done":""}" style="cursor:default"><button class="check${d.done?" on":""}" data-act="toggle" data-sec="deadlines" data-id="${esc(d.id)}" aria-label="Mark ${esc(d.title)} ${d.done?"not done":"done"}">${d.done?"✓":""}</button>
-    <button class="main plain" data-act="edit" data-sec="deadlines" data-id="${esc(d.id)}"><div class="t">${esc(d.title)}</div><div class="s"><span class="tag ${tag}">${esc(d.kind)}</span> ${esc(d.course||"")} · ${fmtDW(d.due)}</div></button>
+    <button class="main plain" data-act="edit" data-sec="deadlines" data-id="${esc(d.id)}"><div class="t">${esc(d.title)}${d.weight?` <span class="muted small">${esc(d.weight)}</span>`:""}</div><div class="s"><span class="tag ${tag}">${esc(d.kind)}</span> ${esc([d.course, fmtDW(d.due)+(d.time?" "+d.time:""), d.room].filter(Boolean).join(" · "))}</div></button>
     <div class="r small" style="color:${urgent?"var(--bad)":"var(--muted)"};font-weight:${urgent?600:400}">${d.done?"done":rel(d.due)}</div></div>`;
 }
+const exams = () => S.deadlines.filter(d=>d.kind==="Exam" && !d.done);
+// An exam during a trip, or the day after it ends
+const examClash = (a, b) => a && b ? exams().filter(x=>x.due>=a && x.due<=addDays(b,1)).sort((x,y)=>x.due.localeCompare(y.due))[0] || null : null;
+function examCountdown(){
+  const t = today(), x = exams().filter(e=>e.due>=t && daysBetween(t, e.due)<=14).sort((a,b)=>a.due.localeCompare(b.due));
+  if (!x.length) return "";
+  const n = daysBetween(t, x[0].due);
+  return `<button class="card exam-count" data-act="edit" data-sec="deadlines" data-id="${esc(x[0].id)}"><div class="row between"><div><div class="big num">${n===0?"Today":n===1?"Tomorrow":n+" days"}</div><div class="small">${esc(x[0].title)}${x[0].course?" · "+esc(x[0].course):""}</div></div><div class="small muted r">${esc([fmtDW(x[0].due), x[0].time, x[0].room].filter(Boolean).join(" · "))}${x.length>1?`<div>${x.length-1} more exam${x.length>2?"s":""} soon</div>`:""}</div></div></button>`;
+}
+function moduleCard(m){
+  const t = today(), next = classDates(m.k).find(x=>x.d>=t), ses = next && sessionOn(next.c, next.d);
+  return `<button class="item" data-act="module" data-k="${esc(m.k)}"><div class="main"><div class="t">${esc(m.name)}${m.code?` <span class="muted small mono">${esc(m.code)}</span>`:""}</div><div class="s">${esc([m.slots.map(c=>DAYS[Number(c.day)]+" "+c.start).join(", "), m.ects?m.ects+" ECTS":""].filter(Boolean).join(" · "))}</div>${next?`<div class="s">Next ${esc(fmtDW(next.d))}${ses?" · Session "+esc(ses.n)+": "+esc(ses.t):""}</div>`:""}</div></button>`;
+}
+function moduleView(k){
+  const m = modList().find(x=>x.k===k); if (!m){ ui.mod = null; return viewSchool(); }
+  const t = today(), rec = m.m, dates = classDates(k), ses = (rec && rec.sessions) || [];
+  const dl = S.deadlines.filter(d=>m.code && d.course===m.code).sort((a,b)=>a.due.localeCompare(b.due));
+  const slotH = m.slots.map(c=>`<button class="item" data-act="edit" data-sec="classes" data-id="${esc(c.id)}"><div class="main"><div class="t">${esc(DAYS[Number(c.day)])} ${esc(c.start)}–${esc(c.end)}</div><div class="s">${esc([c.kind, c.room].filter(Boolean).join(" · "))}</div></div></button>`).join("");
+  const rows = Math.max(dates.length, ses.length), firstUp = dates.findIndex(x=>x.d>=t);
+  const sesH = rows ? Array.from({length:rows}, (_,i)=>{ const x = dates[i], s1 = ses[i], past = x && x.d<t;
+    return `<div class="item static${past?" done":""}${i===firstUp?" next":""}"><span class="time">${x?esc(fmtD(x.d)):"–"}</span><div class="main"><div class="t">${s1?`Session ${esc(s1.n)}: ${esc(s1.t)}`:`Class ${i+1}`}</div>${s1&&s1.r?`<div class="s">${esc(s1.r)}</div>`:""}${!x?`<div class="s">No class date left for this session</div>`:""}</div></div>`; }).join("") : "";
+  return topBar(m.name, `<button class="btn sm back" data-act="module" data-k="">${svg("back","sm")}School</button>`) +
+    `<div class="card stack"><div class="small muted">${esc([m.code, m.ects?m.ects+" ECTS":""].filter(Boolean).join(" · "))}</div><div>${esc([m.prof, [m.room, m.building].filter(Boolean).join(", ")].filter(Boolean).join(" · "))||'<span class="muted">Add the professor and room</span>'}</div>
+      <div class="row" style="gap:8px"><button class="btn sm" data-act="${rec?"edit":"add"}" data-sec="modules"${rec?` data-id="${esc(rec.id)}"`:` data-code="${esc(m.code)}" data-name="${esc(m.name)}"`}>Edit module</button><button class="btn sm" data-act="outline" data-k="${esc(k)}">${ses.length?"Update course outline":"Add course outline"}</button></div></div>
+    <section class="stack"><div class="sect-head"><h2>Weekly classes</h2><button class="btn ghost sm" data-act="add" data-sec="classes" data-code="${esc(m.code)}" data-name="${esc(m.name)}">+ Add</button></div><div class="list">${slotH||`<div class="empty">No weekly classes yet</div>`}</div></section>
+    <section class="stack"><div class="sect-head"><h2>Exams and deadlines</h2><button class="btn ghost sm" data-act="add" data-sec="deadlines" data-kind="Exam" data-code="${esc(m.code)}">+ Exam</button></div>${dl.length?`<div class="list">${dl.map(deadlineRow).join("")}</div>`:`<div class="empty">No exams or deadlines for this module</div>`}</section>
+    <section class="stack"><h2>Sessions</h2>${sesH?`<div class="list ses">${sesH}</div>`:`<div class="empty">Add your exchange dates and weekly classes to see every class date</div>`}</section>`;
+}
 function viewSchool(){
+  if (ui.mod) return moduleView(ui.mod);
+  const seg = ui.schoolSeg==="calendar" ? "calendar" : "timetable";
+  const segH = `<div class="seg" role="group" aria-label="School view">${[["timetable","Timetable"],["calendar","Calendar"]].map(([k,l])=>`<button data-act="sSeg" data-k="${k}" aria-pressed="${esc(seg===k)}">${l}</button>`).join("")}</div>`;
+  if (seg==="calendar") return topBar("School") + examplesBanner() + segH + calendarView();
   if (ui.schoolDay==null){ const d = dowIdx(today()); ui.schoolDay = d; }
   const day = ui.schoolDay;
   const chips = DAYS.map((d,i)=>{ const n = S.classes.filter(c=>Number(c.day)===i).length; return `<button class="chip" data-act="day" data-i="${esc(i)}" aria-pressed="${esc(day===i)}">${d}${n?` <span class="muted">${n}</span>`:""}</button>`; }).join("");
   const cls = S.classes.filter(c=>Number(c.day)===day).sort((a,b)=>a.start.localeCompare(b.start));
-  const week = S.classes.length ? `<div class="card" style="overflow-x:auto"><div class="week">${DAYS.slice(0,5).map((d,i)=>`<div class="col"><div class="dh">${d}</div>${S.classes.filter(c=>Number(c.day)===i).sort((a,b)=>a.start.localeCompare(b.start)).map(c=>`<button class="blk" data-act="edit" data-sec="classes" data-id="${esc(c.id)}"><b>${esc(c.code||c.name.slice(0,6))}</b>${esc(c.start)}${c.room?"<br>"+esc(c.room):""}</button>`).join("")}</div>`).join("")}</div></div>` : "";
-  const t = today();
+  const mods = modList(), totalEcts = mods.reduce((a,m)=>a+m.ects,0);
   const open = S.deadlines.filter(d=>!d.done).sort((a,b)=>a.due.localeCompare(b.due));
   const done = S.deadlines.filter(d=>d.done).sort((a,b)=>b.due.localeCompare(a.due));
-  const ects = S.classes.reduce((m,c)=>{ if (c.code && c.ects) m[c.code]=Number(c.ects); return m; },{}); const totalEcts = Object.values(ects).reduce((a,b)=>a+b,0);
-  const st = S.settings;
-  return topBar("School") + examplesBanner() +
+  const spain = ccFromName(S.settings.country)==="ES";
+  return topBar("School") + examplesBanner() + segH + examCountdown() +
+    `<section class="stack"><div class="sect-head"><h2>Modules</h2><span class="row" style="gap:8px">${totalEcts?`<span class="small muted num">${totalEcts} ECTS</span>`:""}<button class="btn ghost sm" data-act="add" data-sec="classes">+ Add class</button></span></div>${mods.length?`<div class="list">${mods.map(moduleCard).join("")}</div>`:`<div class="empty">Add a class and its module appears here</div>`}</section>` +
     `<div class="chips" role="group" aria-label="Day">${chips}</div>` +
-    `<section class="stack"><div class="sect-head"><h2>${["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][day]}</h2><button class="btn ghost sm" data-act="add" data-sec="classes" data-day="${esc(day)}">+ Add class</button></div>${cls.length?`<div class="list">${cls.map(classRow).join("")}</div>`:`<div class="empty">No classes on this day.</div>`}</section>` +
-    (week?`<section class="stack"><div class="sect-head"><h2>Week at a glance</h2>${totalEcts?`<span class="small muted num">${totalEcts} ECTS</span>`:""}</div>${week}</section>`:"") +
-    `<section class="stack"><div class="sect-head"><h2>IE calendar 2026–27</h2></div>${(()=>{ const up = IE_CAL.filter(c=>(c.e||c.d)>=today()); const past = IE_CAL.filter(c=>(c.e||c.d)<today());
-      return (up.length?`<div class="list">${up.slice(0,5).map(calRow).join("")}</div>`:"") + (up.length>5?`<details><summary class="small muted" style="cursor:pointer">${up.length-5} more dates</summary><div class="list" style="margin-top:8px">${up.slice(5).map(calRow).join("")}</div></details>`:"") + (past.length?`<details><summary class="small muted" style="cursor:pointer">${past.length} past dates</summary><div class="list" style="margin-top:8px">${past.map(calRow).join("")}</div></details>`:""); })()}<div class="hint">IE may still change these dates</div></section>` +
-    `<section class="stack"><div class="sect-head"><h2>Deadlines</h2><button class="btn ghost sm" data-act="add" data-sec="deadlines">+ Add</button></div>
-${S.deadlines.some(x=>x.spain)?"":`<button class="btn sm" data-act="spainAdmin" style="align-self:flex-start">Add Spain arrival checklist</button>`}
-      ${open.length?`<div class="list">${open.map(deadlineRow).join("")}</div>`:`<div class="empty">Nothing due. Nice.</div>`}
+    `<section class="stack"><h2>${["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][day]}</h2>${cls.length?`<div class="list">${cls.map(c=>classRow(c)).join("")}</div>`:`<div class="empty">No classes on this day</div>`}</section>` +
+    `<section class="stack"><div class="sect-head"><h2>Exams and deadlines</h2><button class="btn ghost sm" data-act="add" data-sec="deadlines">+ Add</button></div>
+${spain && !S.deadlines.some(x=>x.spain)?`<button class="btn sm" data-act="spainAdmin" style="align-self:flex-start">Add Spain arrival checklist</button>`:""}
+      ${open.length?`<div class="list">${open.map(deadlineRow).join("")}</div>`:`<div class="empty">Nothing due</div>`}
       ${done.length?`<details><summary class="small muted" style="cursor:pointer">${done.length} done</summary><div class="list" style="margin-top:8px">${done.map(deadlineRow).join("")}</div></details>`:""}</section>`;
+}
+
+/* ---------- calendar ----------
+   Classes, exams, deadlines and trips, plus the holidays for wherever you'll be that day.
+   The IE academic dates only show during your exchange. */
+function dayEvents(d){
+  const ev = [], w = whereOn(d);
+  classesOn(d).forEach(c=>ev.push({k:"class", h:classRow(c, d)}));
+  S.deadlines.filter(x=>x.due===d).forEach(x=>ev.push({k:x.kind==="Exam"?"exam":"due", h:deadlineRow(x)}));
+  S.trips.filter(tr=>tr.start<=d && d<=tr.end).forEach(tr=>ev.push({k:"trip", h:`<button class="item" data-act="trip" data-id="${esc(tr.id)}"><span class="tag">Trip</span><div class="main"><div class="t">${esc(tr.name)}</div><div class="s">${esc(w&&w.kind==="trip"?placeName(w):"")}</div></div></button>`}));
+  if (w && w.cc){ const region = CITY_REGION[(w.city||"").toLowerCase()];
+    holidaysFor(w.cc, d.slice(0,4)).filter(h=>h.d===d && (!h.regions || (region && h.regions.includes(region)))).forEach(h=>ev.push({k:"hol", h:`<div class="item static"><span class="tag bad">Holiday</span><div class="main"><div class="t">${esc(h.t)}</div><div class="s">${esc(ccName(w.cc))}${w.kind==="trip"?" · shops may be shut":""}</div></div></div>`})); }
+  if (isIE() && inTerm(d)) IE_CAL.filter(c=>c.k!=="hol" && (c.d===d || (c.e && c.d<=d && d<=c.e))).forEach(c=>ev.push({k:c.k==="break"?"brk":"term", h:calRow(c)}));
+  return ev;
+}
+function calendarView(){
+  const t = today(); if (!ui.calMonth) ui.calMonth = t.slice(0,7); if (!ui.calDay) ui.calDay = t;
+  const [y, m] = ui.calMonth.split("-").map(Number), first = ui.calMonth+"-01", lead = dowIdx(first), days = new Date(y, m, 0).getDate();
+  const cells = []; for (let i=0;i<lead;i++) cells.push(`<span></span>`);
+  for (let n=1;n<=days;n++){ const d = ui.calMonth+"-"+pad(n), ev = dayEvents(d), kinds = [...new Set(ev.map(e=>e.k))];
+    cells.push(`<button class="scal-d${d===t?" today":""}${d===ui.calDay?" on":""}${dowIdx(d)>=5?" we":""}" data-act="calDay" data-d="${d}" aria-label="${esc(fmtDW(d))}${ev.length?", "+ev.length+" things":""}"><span>${n}</span><span class="sdots">${kinds.slice(0,4).map(k=>`<b class="sd k-${k}"></b>`).join("")}</span></button>`); }
+  const label = new Date(y, m-1, 1).toLocaleDateString("en-GB", {month:"long", year:"numeric"});
+  const sel = ui.calDay, ev = dayEvents(sel), w = whereOn(sel);
+  return `<div class="card stack scal"><div class="row between"><button class="btn ghost sm" data-act="calStep" data-d="-1" aria-label="Previous month">${svg("back","sm")}</button><h3>${esc(label)}</h3><button class="btn ghost sm" data-act="calStep" data-d="1" aria-label="Next month">${svg("next","sm")}</button></div>
+    <div class="scal-grid">${DAYS.map(d=>`<span class="scal-h">${d.slice(0,1)}</span>`).join("")}${cells.join("")}</div>
+    <div class="scal-key small muted"><span><b class="sd k-class"></b>Class</span><span><b class="sd k-exam"></b>Exam</span><span><b class="sd k-due"></b>Due</span><span><b class="sd k-trip"></b>Trip</span><span><b class="sd k-hol"></b>Holiday</span></div></div>
+    <section class="stack"><div class="sect-head"><h2>${esc(fmtDW(sel))}</h2><span class="small muted">${esc(placeName(w))}</span></div>${ev.length?`<div class="list">${ev.map(e=>e.h).join("")}</div>`:`<div class="empty">Nothing on</div>`}</section>`;
+}
+
+/* ---------- course outline ----------
+   The PDF is read on the phone (pdf.js), never uploaded. Lines like "Session 3: Cost of capital"
+   become sessions, which you check and fix before saving. */
+async function pdfText(file){
+  const V = "3.11.174", base = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${V}/`;
+  if (!window.pdfjsLib) await loadScript(base+"pdf.min.js");
+  if (!pdfText.worker){ const src = await (await fetch(base+"pdf.worker.min.js")).text(); pdfText.worker = URL.createObjectURL(new Blob([src], {type:"text/javascript"})); }
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = pdfText.worker;
+  const doc = await window.pdfjsLib.getDocument({data: await file.arrayBuffer()}).promise, lines = [];
+  for (let i=1;i<=doc.numPages;i++){ const tc = await (await doc.getPage(i)).getTextContent(); let row = [], y = null;
+    tc.items.forEach(it=>{ const yy = Math.round(it.transform[5]); if (y!==null && Math.abs(yy-y)>2){ lines.push(row.join(" ")); row = []; } y = yy; if (it.str.trim()) row.push(it.str.trim()); if (it.hasEOL){ lines.push(row.join(" ")); row = []; y = null; } });
+    if (row.length) lines.push(row.join(" ")); }
+  return lines.join("\n");
+}
+function parseSessions(text){
+  const lines = String(text||"").split(/\r?\n/).map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean), out = new Map();
+  lines.forEach((ln,i)=>{ const m = ln.match(/^(?:session|sesión|sesion|class|lecture|week)\s*#?\s*(\d{1,2})\b\s*[:.\-–—)]*\s*(.*)$/i); if (!m) return;
+    const n = Number(m[1]); if (out.has(n) || n<1 || n>60) return;
+    let t = m[2].replace(/^\(?(?:live in-person|live online|asynchronous|in-person|online)\)?\s*[:.\-–—]?\s*/i,"").trim();
+    if (!t && lines[i+1] && !/^(?:session|class|lecture|week)\s*\d/i.test(lines[i+1])) t = lines[i+1];
+    out.set(n, t.slice(0,140)); });
+  return [...out.entries()].sort((a,b)=>a[0]-b[0]).map(([n,t])=>({n, t:t||"Topic to add"}));
+}
+const sessionsText = list => list.map(x=>`${x.n}. ${x.t}`).join("\n");
+function readSessionsText(text){ return String(text||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map((ln,i)=>{ const m = ln.match(/^(\d{1,2})\s*[.):\-–]\s*(.*)$/); return m ? {n:Number(m[1]), t:m[2].trim()||"Topic to add"} : {n:i+1, t:ln}; }); }
+function renderOutlineSheet(root){
+  const k = sheet.preset.k, m = modList().find(x=>x.k===k), rec = modRec(k), cur = sheet.preset.text!=null ? sheet.preset.text : sessionsText((rec && rec.sessions)||[]);
+  const n = classDates(k).length;
+  root.innerHTML = `<div class="scrim" data-act="scrim"><form class="sheet" id="outlineForm" role="dialog" aria-modal="true" aria-label="Course outline">
+    <div class="row between"><h2>Course outline</h2><button type="button" class="btn ghost" data-act="close">Cancel</button></div>
+    <div class="small muted">${esc(m?m.name:"")}${n?` · ${n} class dates this semester`:""}</div>
+    <div class="row" style="gap:8px"><button type="button" class="btn" data-act="outlinePdf" style="flex:1">Read a PDF</button></div>
+    <div id="olMsg" class="small muted"></div>
+    <div class="fields"><div class="field full"><label for="ol_txt">Sessions, one per line</label><textarea id="ol_txt" rows="12" placeholder="1. Introduction&#10;2. Cost of capital&#10;…">${esc(cur)}</textarea><span class="hint">Or paste the outline's text here and tap Find sessions</span></div></div>
+    <div id="formErr" class="small" style="color:var(--bad)"></div>
+    <div class="row between"><button type="button" class="btn" data-act="outlineFind">Find sessions</button><button class="btn primary" type="submit">Save</button></div></form></div>`;
+  root.querySelector("#outlineForm").addEventListener("submit", ev=>{
+    ev.preventDefault(); const list = readSessionsText(document.getElementById("ol_txt").value);
+    let r = modRec(k); if (!r){ r = {id:uidGen(), code:m?m.code:"", name:m?m.name:k}; S.modules.push(r); }
+    r.sessions = list; closeSheet(); CLS.key = ""; save("modules"); toast(list.length ? `${list.length} session${list.length>1?"s":""} saved` : "Sessions cleared");
+  });
+}
+async function onOutlineFile(f){
+  if (!f || !sheet || sheet.sec!=="outline") return; const msg = document.getElementById("olMsg"); if (msg) msg.textContent = "Reading the PDF…";
+  try { const text = await pdfText(f), list = parseSessions(text);
+    if (!sheet || sheet.sec!=="outline") return;
+    sheet.preset.text = list.length ? sessionsText(list) : text.slice(0, 6000); renderSheet();
+    const m2 = document.getElementById("olMsg"); if (m2) m2.textContent = list.length ? `Found ${list.length} sessions\nCheck them before saving` : "No session list found\nThe outline's text is below, so you can tidy it up";
+  } catch(e){ if (msg) msg.textContent = "Couldn't read that PDF\nPaste the outline's text instead"; }
 }
 
 const MORE = [
@@ -2336,6 +2485,7 @@ async function exportData(){
   setTimeout(()=>URL.revokeObjectURL(a.href), 4000); if (msg) msg.textContent = "Backup downloaded";
 }
 document.getElementById("receiptFile").addEventListener("change", ev=>onReceipt(ev.target.files[0]));
+document.getElementById("outlineFile").addEventListener("change", ev=>{ onOutlineFile(ev.target.files[0]); ev.target.value = ""; });
 document.getElementById("importFile").addEventListener("change", ev=>{
   const f = ev.target.files[0]; if (!f) return; const r = new FileReader();
   r.onload = () => { try { const j = JSON.parse(r.result); if (!j || !j.data || !j.data.settings) throw 0; const n = importBackup(j.data); save(...SECTIONS); toast(n ? `Added ${n} item${n>1?"s":""} from the backup` : "Everything in that backup is already here"); } catch(e){ const m = document.getElementById("ioMsg"); if (m) m.textContent = "That file isn't a OneExchange backup"; } ev.target.value = ""; };
@@ -2394,7 +2544,7 @@ function calRow(c){
   return `<div class="item static"><div class="main"><div class="t">${esc(c.t)}</div><div class="s">${fmtDW(c.d)}${c.e?" – "+fmtDW(c.e):""}</div></div><div class="r">${tag}<div class="small muted">${c.d>=today()?rel(c.d):""}</div></div></div>`;
 }
 function freeList(limit){
-  const t = today(), st = S.settings; const bl = freeBlocks().filter(b=>b.b>=t && (!st.start || b.b>=st.start) && (!st.end || b.a<=st.end)).slice(0,limit||99);
+  const t = today(), st = S.settings; const bl = freeBlocks().filter(b=>b.b>=t && (!st.start || b.b>=st.start) && (!st.end || b.a<=st.end) && !examClash(b.a, addDays(b.b,-1))).slice(0,limit||99);
   if (!bl.length) return `<div class="empty">No more holidays or breaks in the IE calendar</div>`;
   return `<div class="list">${bl.map(b=>`<div class="item static"><div class="main"><div class="t">${esc(b.label)} <span class="tag good">${b.n} days off</span></div><div class="s">${fmtDW(b.a)} – ${fmtDW(b.b)}${b.why?" · "+esc(b.why):""}</div></div><button class="btn sm" data-act="add" data-sec="trips" data-date="${esc(b.a)}" data-end="${esc(b.b)}">Plan trip</button></div>`).join("")}</div>`;
 }
@@ -2882,6 +3032,7 @@ function viewKey(){
   if (t==="money") return t+":"+(ui.mScreen||"dash")+(ui.mScreen==="group" ? ":"+ui.mGroup : "");
   if (t==="travel") return t+":"+ui.travelSeg+":"+(ui.openTrip||"")+":"+(SH.open||"");
   if (t==="more") return t+":"+(ui.more||"");
+  if (t==="school") return t+":"+(ui.mod||ui.schoolSeg);
   return t;
 }
 // Opening a screen starts at its top; coming back finds it where you left it
@@ -2954,11 +3105,11 @@ function act(a, ds, el, ev){
     case "mShared": ui.tab = "travel"; ui.travelSeg = "friends"; ui.openTrip = null; SH.open = ds.id || null; SH.seg = "plan"; freshScreen(); render(); break;
     case "tab": { const again = ui.tab===ds.k;
       // tapping the tab you're on goes back to its first screen, or to the top of it
-      if (again && SC().scrollTop>4 && !(ds.k==="money" && ui.mScreen) && !(ds.k==="more" && ui.more)){ SC().scrollTo({top:0, behavior:MOTION()?"smooth":"auto"}); break; }
-      if (ds.k==="money" && again) ui.mScreen = null; ui.more = null; ui.tab = ds.k; try{localStorage.setItem("xc.tab",ds.k);}catch(e){} render(); break; }
+      if (again && SC().scrollTop>4 && !(ds.k==="money" && ui.mScreen) && !(ds.k==="more" && ui.more) && !(ds.k==="school" && ui.mod)){ SC().scrollTo({top:0, behavior:MOTION()?"smooth":"auto"}); break; }
+      if (ds.k==="money" && again) ui.mScreen = null; if (ds.k==="school" && again) ui.mod = null; ui.more = null; ui.tab = ds.k; try{localStorage.setItem("xc.tab",ds.k);}catch(e){} render(); break; }
     case "close": closeSheet(); break;
     case "add": { const preset = {}; if (ds.trip) preset.tripId = ds.trip; if (ds.kind) preset.kind = ds.kind; if (ds.date){ if (ds.sec==="plans"||ds.sec==="sharedPlans") preset.date = ds.date; if (ds.sec==="trips"){ preset.start = ds.date; preset.end = ds.end||ds.date; } if (ds.sec==="flights") preset.dep = ds.date+"T09:00"; if (ds.sec==="stays"){ preset.checkin = ds.date; preset.checkout = ds.end||ds.date; } if (ds.sec==="stops") preset.date = ds.date; }
-      if (ds.day!=null) preset.day = ds.day; openSheet(ds.sec==="expenses" ? "qlog" : ds.sec,null,preset,el); break; }
+      if (ds.day!=null) preset.day = ds.day; if (ds.code){ if (ds.sec==="deadlines") preset.course = ds.code; else preset.code = ds.code; } if (ds.name) preset.name = ds.name; openSheet(ds.sec==="expenses" ? "qlog" : ds.sec,null,preset,el); break; }
     case "edit": { const ex = ds.sec==="expenses" && S.expenses.find(e=>e.id===ds.id); openSheet(ex && !ex.settle ? "qlog" : ds.sec, ds.id, null, el); break; }
     case "del": if (!sheet.confirmDelete){ sheet.confirmDelete = true; renderSheet(); } else if (sheet.sec.startsWith("shared")){ const sec = sheet.sec, id = sheet.id, tid = sec==="sharedTrips" ? id : SH.open;
         closeSheet();
@@ -2983,6 +3134,13 @@ function act(a, ds, el, ev){
     case "shUndo": { if (ui.undoArm!==ds.id){ ui.undoArm = ds.id; render(); break; } ui.undoArm = null; shWrite("sharedExp", SH.open, {id:ds.id}, true).then(ok=>ok&&toast("Payback undone")); break; }
     case "toggle": { const it = S[ds.sec].find(x=>x.id===ds.id); if (it){ it.done = !it.done; save(ds.sec); if (it.done) pulse(it.id); } break; }
     case "unpack": S.packing.forEach(p=>{ if ((p.list||"Before departure")===ds.l) p.done=false; }); save("packing"); break;
+    case "module": ui.tab = "school"; ui.mod = ds.k || null; if (ds.k) freshScreen(); render(); break;
+    case "sSeg": ui.schoolSeg = ds.k; ui.mod = null; render(); break;
+    case "calDay": ui.calDay = ds.d; render(); break;
+    case "calStep": { const [y,m] = ui.calMonth.split("-").map(Number), d = new Date(y, m-1+Number(ds.d), 1); ui.calMonth = d.getFullYear()+"-"+pad(d.getMonth()+1); ui.calDay = ui.calMonth===today().slice(0,7) ? today() : ui.calMonth+"-01"; render(); break; }
+    case "outline": openSheet("outline", null, {k:ds.k}, el); break;
+    case "outlinePdf": document.getElementById("outlineFile").click(); break;
+    case "outlineFind": { const ta = document.getElementById("ol_txt"), list = parseSessions(ta.value), msg = document.getElementById("olMsg"); if (list.length){ ta.value = sessionsText(list); if (msg) msg.textContent = `Found ${list.length} sessions`; } else if (msg) msg.textContent = "No lines starting with Session and a number"; break; }
     case "spainAdmin": SPAIN_ADMIN.forEach(([title,kind,n])=>S.deadlines.push({id:uidGen(),title,kind,course:"",due:addDays(today(),n),done:false,spain:true,note:"Suggested date, adjust it"})); save("deadlines"); toast("Checklist added"); break;
     case "sosStarter": EMERGENCY_STARTER.forEach(([label,value,note])=>S.contacts.push({id:uidGen(),label,value,note})); save("contacts"); break;
     case "packStarter": STARTER.forEach(([text,list])=>S.packing.push({id:uidGen(),text,list,done:false})); save("packing"); break;
