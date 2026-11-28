@@ -370,6 +370,7 @@ const SCHEMA = {
 let sheet = null; // {sec, id, preset, confirmDelete, from}
 // A sheet grows out of whatever was tapped and shrinks back into it, while the page behind steps back.
 function openSheet(sec, id, preset, from){
+  if (ui.toast){ clearTimeout(toast.t); ui.toast = null; ui.toastUndo = null; renderToast(); }
   const fromRect = from && from.getBoundingClientRect && from.closest("#app,.leaflet-popup") ? from.getBoundingClientRect() : null;
   const already = !!sheet;
   sheet = {sec, id:id||null, preset:preset||{}, confirmDelete:false};
@@ -1121,7 +1122,7 @@ function renderQuickLog(root){
   const inner = `
     <div class="row between q-head"><button type="button" class="btn ghost" data-act="close">Cancel</button><h2>${rec?"Edit expense":"New expense"}</h2>
       <label class="sr" for="q_cur">Currency</label><select id="q_cur" class="pill">${CURRENCIES.map(c=>`<option${c===cur?" selected":""}>${c}</option>`).join("")}</select></div>
-    <div class="q-amt">${amtShow}<output id="q_show" class="num">${esc(SYM[cur]||cur+" ")}${esc(amtShow ? String(tot) : (Q.amt || "0"))}</output><span id="q_home" class="muted small num">${cur!==H() && tot ? "≈ "+cash(conv(tot, cur, H()), H()) : ""}</span></div>
+    <div class="q-amt">${amtShow}<output id="q_show" class="num">${esc(SYM[cur]||cur+" ")}${esc(amtShow ? String(tot) : (Q.amt || (tot ? String(tot) : "0")))}</output><span id="q_home" class="muted small num">${cur!==H() && tot ? "≈ "+cash(conv(tot, cur, H()), H()) : ""}</span></div>
     <div class="keypad">${["1","2","3","del","4","5","6","+","7","8","9","C","0",".","="].map(k=>`<button type="button" data-act="qk" data-k="${k}"${k==="del"?' aria-label="Delete"':k==="C"?' aria-label="Clear"':k==="+"?' aria-label="Add another amount"':""}${k==="0"?' class="wide"':""}>${k==="del"?svg("back"):k}</button>`).join("")}</div>
     <div class="q-sec"><div class="q-lab">Category</div><div class="chips q-cats" role="group" aria-label="Category">${catOrder().map(c=>chip("qcat", c, `<span class="dot" style="background:${esc(catColor(c))}"></span>${esc(c)}`, Q.cat===c)).join("")}</div></div>
     <div class="q-sec"><div class="q-lab">Date</div><div class="chips" role="group" aria-label="Date">${chip("qdate", t, "Today", Q.date===t)}${chip("qdate", y, "Yesterday", Q.date===y)}
@@ -1179,7 +1180,10 @@ function qSumLine(){
 function qLive(){
   const s = document.getElementById("q_sum"); if (s) s.innerHTML = qSumLine();
   const parts = qParts(); document.querySelectorAll("[data-qp]").forEach(el=>{ el.innerHTML = cash(parts[el.dataset.qp]||0, Q.cur); });
-  const b = document.querySelector(".q-save"); if (b){ const p = qProblem(); if (p) b.setAttribute("aria-disabled","true"); else b.removeAttribute("aria-disabled"); }
+  const tot = qTotal(), b = document.querySelector(".q-save"); if (b){ const p = qProblem(); if (p) b.setAttribute("aria-disabled","true"); else b.removeAttribute("aria-disabled"); b.textContent = "Save"+(tot ? " "+cash(tot, Q.cur) : ""); }
+  // a receipt with no amount typed shows its running total as the amount
+  if (Q.mode==="receipt" && !String(Q.amt||"").trim()){ const o = document.getElementById("q_show"); if (o) o.textContent = (SYM[Q.cur]||Q.cur+" ")+(tot ? String(tot) : "0");
+    const hm = document.getElementById("q_home"); if (hm) hm.textContent = Q.cur!==H() && tot ? "≈ "+cash(conv(tot, Q.cur, H()), H()) : ""; }
   const m = document.getElementById("q_msg"); if (m && Q.msg){ Q.msg = ""; m.textContent = ""; }
 }
 // Redraw the screen in place, keeping where it was scrolled to
