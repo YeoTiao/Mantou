@@ -483,8 +483,9 @@ function renderSettingsSheet(root){
       <div class="field full"><label for="s_school">Exchange school</label><input id="s_school" value="${esc(st.school)}"></div>
       <div class="field full"><label for="s_name">Your name (for shared trips)</label><input id="s_name" value="${esc(st.myName||"")}"></div>
       <div class="field full"><span class="small" style="font-weight:500;color:var(--muted)">IE 2026–27 semester</span><div class="row">${SEMESTERS.map((x,i)=>`<button type="button" class="chip" data-act="semester" data-i="${esc(i)}">${x[0]} · ${fmtD(x[1])} – ${fmtD(x[2])}</button>`).join("")}</div></div>
-      <div class="field"><label for="s_start">Exchange starts</label><input id="s_start" type="date" value="${esc(st.start)}"></div>
-      <div class="field"><label for="s_end">Exchange ends</label><input id="s_end" type="date" value="${esc(st.end)}"></div>
+      <div class="field"><label for="s_start">You arrive</label><input id="s_start" type="date" value="${esc(st.start)}"></div>
+      <div class="field"><label for="s_end">You leave</label><input id="s_end" type="date" value="${esc(st.end)}"></div>
+      <div class="field full small muted">Your money pot, daily budget and before-you-left spending run between these dates, so use when you land and when you fly home</div>
       <div class="field"><label for="s_home">Home currency</label><select id="s_home">${CURRENCIES.map(c=>`<option${c===st.home?" selected":""}>${c}</option>`).join("")}</select></div>
       <div class="field"><label for="s_local">Local currency</label><select id="s_local">${CURRENCIES.map(c=>`<option${c===st.local?" selected":""}>${c}</option>`).join("")}</select></div>
       <div class="field full"><label for="s_budget">Monthly budget (home currency)</label><input id="s_budget" type="number" step="any" value="${esc(st.budget)}"></div>
@@ -559,7 +560,7 @@ function viewHome(){
   if (st.start && st.end){
     const total = Math.max(1,daysBetween(st.start,st.end)), into = daysBetween(st.start,t);
     let head, sub, pct;
-    if (into < 0){ head = `${-into} day${into===-1?"":"s"} to go`; sub = `Exchange starts ${fmtDW(st.start)}`; pct = 0; }
+    if (into < 0){ head = `${-into} day${into===-1?"":"s"} to go`; sub = `You arrive ${fmtDW(st.start)}`; pct = 0; }
     else if (into > total){ head = "Exchange complete"; sub = `${fmtD(st.start)} to ${fmtD(st.end)}`; pct = 100; }
     else { head = `Day ${into+1} of ${total+1}`; sub = `${daysBetween(t,st.end)} days left, ends ${fmtDW(st.end)}`; pct = Math.round(into/total*100); }
     hero = `<section class="hero"><h1>${head}</h1><div>${esc(sub)}</div>
@@ -768,7 +769,7 @@ function safeCard(){
   if (st.start && t < st.start){
     const pre = S.expenses.filter(e=>kindOf(e)==="pre").reduce((s,e)=>s+myShare(e),0), n = daysBetween(t, st.start);
     return `<div class="card safe"><div class="label">Spent before you leave</div><div class="safe-v num">${cash(pre, H())}</div>
-      <div class="small muted">Exchange starts in ${n} day${n===1?"":"s"}</div>${logRow()}</div>`;
+      <div class="small muted">You arrive in ${n} day${n===1?"":"s"}</div>${logRow()}</div>`;
   }
   const s = safeToday();
   if (!s){ const spent = S.expenses.filter(e=>e.date===t).reduce((a,e)=>a+myShareIn(e, cur),0);
@@ -781,11 +782,11 @@ function safeCard(){
 const logRow = () => `<div class="row log-row"><button class="btn primary lg" data-act="qlog">Log expense</button><button class="btn lg sq" data-act="scan" aria-label="Scan receipt">${I.camera}</button></div>`;
 function potCard(){
   const p = potInfo(); if (!p) return "";
-  if (!p.pot) return `<div class="card stack"><div class="row between"><h3>Semester</h3><button class="btn sm" data-act="mScreen" data-k="budgets">Add your pot</button></div><div class="small muted">Add your savings and allowance to see if you're on pace for the semester</div></div>`;
+  if (!p.pot) return `<div class="card stack"><div class="row between"><h3>Exchange</h3><button class="btn sm" data-act="mScreen" data-k="budgets">Add your pot</button></div><div class="small muted">Add your savings and allowance to see if you're on pace for the semester</div></div>`;
   const h = H(), used = p.avail>0 ? p.used/p.avail : 1, mark = p.into/p.total;
   const pace = !p.started ? `<span class="muted small">Starts ${fmtD(S.settings.start)}</span>` : Math.abs(p.ahead) < p.avail*0.01 ? `<span class="small" style="color:var(--fg2)">On track</span>`
     : p.ahead>0 ? `<span class="small" style="color:var(--good-ink)">${cash(p.ahead, h, 0)} ahead</span>` : `<span class="small" style="color:var(--bad)">${cash(-p.ahead, h, 0)} behind</span>`;
-  return `<button class="card stack plain-card" data-act="mScreen" data-k="budgets"><div class="row between"><h3>Semester</h3>${pace}</div>
+  return `<button class="card stack plain-card" data-act="mScreen" data-k="budgets"><div class="row between"><h3>Exchange</h3>${pace}</div>
     <div class="pace"><i style="width:${(Math.min(1,used)*100).toFixed(1)}%"></i>${p.started?`<b style="left:${(mark*100).toFixed(1)}%"></b>`:""}</div>
     <div class="row between small muted num"><span>${cash(p.used, h, 0)} of ${cash(p.avail, h, 0)} used</span><span>Ends ${fmtD(S.settings.end)}</span></div></button>`;
 }
@@ -812,9 +813,9 @@ function donut(rows, cur, label){
 }
 function whereCard(){
   const cur = L(), p = ui.mCatP || "month", rows = whereItWent(p, cur), tot = rows.reduce((s,[,v])=>s+v,0), mname = new Date().toLocaleDateString("en-GB",{month:"long"});
-  const seg = `<div class="seg mini" role="group" aria-label="Period">${[["month",mname],["sem","Semester"]].map(([k,l])=>`<button data-act="mCatP" data-k="${k}" aria-pressed="${p===k}">${esc(l)}</button>`).join("")}</div>`;
+  const seg = `<div class="seg mini" role="group" aria-label="Period">${[["month",mname],["sem","Exchange"]].map(([k,l])=>`<button data-act="mCatP" data-k="${k}" aria-pressed="${p===k}">${esc(l)}</button>`).join("")}</div>`;
   return `<div class="card stack where-card"><div class="row between"><h3>Where it went</h3>${seg}</div>
-    ${rows.length ? `<div class="where-body">${donut(rows, cur, p==="month" ? mname : "Semester")}
+    ${rows.length ? `<div class="where-body">${donut(rows, cur, p==="month" ? mname : "Exchange")}
     <div class="stack where-list">${rows.slice(0,6).map(([c,v])=>`<button class="where-row" ${catLink(c)}><span class="dot" style="background:${esc(catColor(c))}"></span><span class="n">${esc(c)}</span><span class="muted small num">${Math.round(v/tot*100)}%</span><span class="num">${cash(v, cur, 0)}</span></button>`).join("")}
       ${rows.length>6 ? `<div class="small muted">${rows.length-6} more in Expenses</div>` : ""}</div></div>
     <button class="btn sm insights-link" data-act="mScreen" data-k="expenses" data-view="overall">Month by month</button>` : `<div class="small muted">Nothing logged ${p==="month"?"this month":"yet"}</div>`}</div>`;
@@ -1017,7 +1018,7 @@ function viewMoneyBudgets(){
   const row = (name, val, extra, act) => `<${act?"button":"div"} class="item${act?"":" static"}"${act||""}><div class="main"><div class="t">${name}</div>${extra||""}</div><div class="r num">${val}</div></${act?"button":"div"}>`;
   const add = (sec, label) => `<button class="btn ghost sm" data-act="add" data-sec="${sec}">${label}</button>`;
   const inc = (S.income||[]).map(i=>row(esc(i.note||"Money in"), cash(i.amount, i.cur||h, 0)+(i.monthly?" a month":""), "", ` data-act="edit" data-sec="income" data-id="${esc(i.id)}"`)).join("");
-  const potH = `<section class="stack"><div class="sect-head"><h2>Semester pot</h2>${add("income","Add money in")}</div>
+  const potH = `<section class="stack"><div class="sect-head"><h2>Exchange pot</h2>${add("income","Add money in")}</div>
     ${inc || p && p.pre ? `<div class="list">${inc}
       ${p && p.pre ? row("Before you left", "−"+cash(p.pre, h, 0)) : ""}
       ${p && p.pot ? row("<b>For the semester</b>", `<b>${cash(p.avail, h, 0)}</b>`, `<div style="margin-top:8px">${meter(p.avail>0?p.used/p.avail:1)}</div><div class="s num">${cash(p.used, h, 0)} used so far</div>`) : ""}</div>` : `<div class="empty">Add your savings, allowance or scholarship<br>Monthly money counts once for each month of the exchange</div>`}</section>`;
