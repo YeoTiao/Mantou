@@ -223,7 +223,7 @@ nav.tabs button:focus-visible{outline:2px solid var(--focus)}
 .field input:focus,.field select:focus,.field textarea:focus{outline:0;border-color:var(--line-3);box-shadow:0 0 0 2px var(--focus)}
 .field.cb{flex-direction:row;align-items:center;gap:8px}
 .field.cb input{width:auto;min-height:0}
-.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .fields .full{grid-column:1/-1}
 .hint{font-size:.75rem;color:var(--muted)}
 .more-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
@@ -234,7 +234,7 @@ nav.tabs button:focus-visible{outline:2px solid var(--focus)}
 .toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--sunk);color:var(--fg);border:1px solid var(--line-strong);padding:8px 14px;border-radius:var(--r-ctl);font-size:.875rem;z-index:60;max-width:calc(100% - 32px)}
 .daygroup{font-size:.8125rem;font-weight:500;color:var(--muted);padding:8px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
 .tl{display:flex;flex-direction:column;gap:0}
-@media (max-width:480px){.fields{grid-template-columns:1fr}.cat-row{grid-template-columns:80px 1fr auto}.iata{font-size:1.25rem}}
+@media (max-width:480px){.fields{grid-template-columns:minmax(0,1fr)}.cat-row{grid-template-columns:80px 1fr auto}.iata{font-size:1.25rem}}
 
 
 /* ShaderGradient: a live lavender wave behind the countdown card and the sign-in screen */
@@ -262,6 +262,15 @@ nav.tabs.lg{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:
 .logo-mark.small{width:96px}
 .top h1{display:flex;align-items:center;gap:10px}
 .top-mark{width:22px;height:auto;flex:none}
+/* Nothing moves sideways: forms fit the sheet, and the page and sheets only scroll up and down */
+html,body{overflow-x:clip;max-width:100%}
+.sheet{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+.sheet *{max-width:100%}
+.field{min-width:0}
+/* iPhone draws date and time boxes wider than their column unless their own look is turned off */
+.field input[type=date],.field input[type=time],.field input[type=datetime-local],.field input[type=month]{-webkit-appearance:none;appearance:none;display:block;min-width:0;width:100%;text-align:left}
+.field input::-webkit-date-and-time-value{text-align:left;min-height:1.5em}
+
 /* Copy has no full stops; two sentences sit on two lines */
 .toast,.hint,.msg,#formErr,#ioMsg,#ocrMsg,#mapMsg,#unameMsg{white-space:pre-line}
 
