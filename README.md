@@ -94,4 +94,4 @@ The IE calendar dates come from IE's published 2026–27 academic calendar, whic
 
 ## Credits
 
-The interface was cleaned up with [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)), CC BY 4.0. Icons are from [Lucide](https://lucide.dev) (ISC).
+The interface was cleaned up with [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)), CC BY 4.0. The look follows Linear's design system as written up in `DESIGN.md`, taken from [awesome-design-md](https://github.com/VoltAgent/awesome-design-md) by VoltAgent (MIT). Icons are from [Lucide](https://lucide.dev) (ISC).

@@ -12,7 +12,7 @@ const CURRENCIES = ["SGD","EUR","GBP","USD","CHF","CZK","HUF","PLN","SEK","NOK",
 // Approximate value of 1 unit in SGD. Editable in Settings.
 const DEFAULT_RATES_SGD = {CZK:0.057,HUF:0.0036,PLN:0.33,ISK:0.0095,TRY:0.033,RON:0.29,BGN:0.74,MAD:0.13,SGD:1,EUR:1.50,GBP:1.73,USD:1.30,AUD:0.86,NZD:0.78,CAD:0.95,CHF:1.62,SEK:0.135,NOK:0.125,DKK:0.20,JPY:0.0088,KRW:0.00095,CNY:0.18,HKD:0.167,TWD:0.041,THB:0.039,MYR:0.30,IDR:0.00008,INR:0.0155};
 const CATS = ["Rent","Food","Groceries","Transport","Travel","School","Fun","Shopping","Phone & bills","Other"];
-const CAT_COLORS = {"Rent":"#6C5BA8","Food":"#D0743C","Groceries":"#4F9A55","Transport":"#2F7DB8","Travel":"#FF8A1F","School":"#B08A1E","Fun":"#C2508A","Shopping":"#8C6A4E","Phone & bills":"#5E7681","Other":"#8A8F93","Shared trips":"#FF8A1F"};
+const CAT_COLORS = {"Rent":"#6C5BA8","Food":"#D0743C","Groceries":"#4F9A55","Transport":"#2F7DB8","Travel":"#5E6AD2","School":"#B08A1E","Fun":"#C2508A","Shopping":"#8C6A4E","Phone & bills":"#5E7681","Other":"#8A8F93","Shared trips":"#828FFF"};
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 const SECTIONS = ["settings","expenses","trips","plans","flights","stays","classes","deadlines","wallet","packing","contacts","places","journal","housing","bucket","stops"];
 // Lists that mirror the WooHoo Google Sheets (see sheets-sync/Code.gs).
@@ -982,7 +982,7 @@ setInterval(runChecks, 5*60*1000);
    as its usage policy asks, and cached on the phone (xc.geo) so each address is looked up once. */
 const MAP = {map:null, layer:null, show:{bucket:true, places:true, housing:true, trips:true}, queue:[], timer:null, view:null};
 let GEO = {}; try { GEO = JSON.parse(localStorage.getItem("xc.geo")||"{}"); } catch(e){}
-const MAP_KINDS = {bucket:["Bucket list","#FFC75F"], places:["Saved places","#2F7DB8"], housing:["Flats","#B3392F"], trips:["Trips","#FF8A1F"]};
+const MAP_KINDS = {bucket:["Bucket list","#FFC75F"], places:["Saved places","#2F7DB8"], housing:["Flats","#B3392F"], trips:["Trips","#5E6AD2"]};
 function mapItems(){
   const out = [];
   if (MAP.show.bucket) S.bucket.forEach(b=>out.push({k:"bucket", q:[b.city,b.country].filter(Boolean).join(", "), t:[b.city,b.country].filter(Boolean).join(", "), s:[b.tierG,b.todo].filter(Boolean).join(" · "), sec:"bucket", id:b.id}));
@@ -1108,7 +1108,7 @@ function arc(a, b, n=24){ // gentle curve between two points, bowed sideways
 }
 function drawWorld(){
   if (!WORLD.map || !WORLD.geo) return;
-  const css = getComputedStyle(document.documentElement), acc = css.getPropertyValue("--accent").trim()||"#FF8A1F";
+  const css = getComputedStyle(document.documentElement), acc = css.getPropertyValue("--accent").trim()||"#5E6AD2";
   const s = worldStats();
   WORLD.layer.clearLayers();
   L.geoJSON(WORLD.geo, {style:f=>{ const cc = f.properties.a2, v = s.visited.has(cc), p = s.planned.has(cc);
