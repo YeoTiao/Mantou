@@ -728,8 +728,8 @@ function potInfo(){
 // Where the money went, in cur: by category, for this month or the whole semester (trips included, before-you-left kept out)
 function whereItWent(period, cur){
   const m = today().slice(0,7), st = S.settings, by = {};
-  const inP = d => period==="month" ? (d||"").slice(0,7)===m : (!st.start || d >= st.start);
-  S.expenses.forEach(e=>{ if (e.settle || (period!=="month" && kindOf(e)==="pre") || !inP(e.date)) return; const c = catName(e.cat); by[c] = (by[c]||0) + myShareIn(e, cur); });
+  const inP = d => period==="month" ? (d||"").slice(0,7)===m : true;
+  S.expenses.forEach(e=>{ if (e.settle || !inP(e.date)) return; const c = catName(e.cat); by[c] = (by[c]||0) + myShareIn(e, cur); });
   sharedMine().forEach(x=>{ if (!inP(x.date)) return; const c = catName(x.cat||"Travel"); by[c] = (by[c]||0) + conv(x.share, H(), cur); });
   return Object.entries(by).filter(([,v])=>v>0.005).sort((a,b)=>b[1]-a[1]);
 }
@@ -780,27 +780,6 @@ function safeCard(){
     ${over?`<div class="small num" style="color:var(--bad)">${cash(-s.safe, s.cur, 0)} over today's amount</div>`:""}${logRow()}</div>`;
 }
 const logRow = () => `<div class="row log-row"><button class="btn primary lg" data-act="qlog">Log expense</button><button class="btn lg sq" data-act="scan" aria-label="Scan receipt">${I.camera}</button></div>`;
-function potCard(){
-  const p = potInfo(); if (!p) return "";
-  if (!p.pot) return `<div class="card stack"><div class="row between"><h3>Exchange</h3><button class="btn sm" data-act="mScreen" data-k="budgets">Add your pot</button></div><div class="small muted">Add your savings and allowance to see if you're on pace for the semester</div></div>`;
-  const h = H(), used = p.avail>0 ? p.used/p.avail : 1, mark = p.into/p.total;
-  const pace = !p.started ? `<span class="muted small">Starts ${fmtD(S.settings.start)}</span>` : Math.abs(p.ahead) < p.avail*0.01 ? `<span class="small" style="color:var(--fg2)">On track</span>`
-    : p.ahead>0 ? `<span class="small" style="color:var(--good-ink)">${cash(p.ahead, h, 0)} ahead</span>` : `<span class="small" style="color:var(--bad)">${cash(-p.ahead, h, 0)} behind</span>`;
-  return `<button class="card stack plain-card" data-act="mScreen" data-k="budgets"><div class="row between"><h3>Exchange</h3>${pace}</div>
-    <div class="pace"><i style="width:${(Math.min(1,used)*100).toFixed(1)}%"></i>${p.started?`<b style="left:${(mark*100).toFixed(1)}%"></b>`:""}</div>
-    <div class="row between small muted num"><span>${cash(p.used, h, 0)} of ${cash(p.avail, h, 0)} used</span><span>Ends ${fmtD(S.settings.end)}</span></div></button>`;
-}
-function monthCard(){
-  const t = today(), m = t.slice(0,7), cur = L(), B = monthBudget(cur), sp = livingSpend(m, cur), due = dueThisMonth(cur);
-  if (S.settings.start && t < S.settings.start) return "";
-  const dueSum = due.reduce((s,x)=>s+x.amt,0), name = new Date(m+"-01T00:00").toLocaleDateString("en-GB",{month:"long"});
-  const left = dim(m) - Number(t.slice(8,10));
-  const foot = due.length===1 ? `${esc(due[0].r.note||catName(due[0].r.cat))} ${cash(due[0].amt, cur, 0)} still to come` : due.length ? `${cash(dueSum, cur, 0)} of bills still to come` : "No bills left this month";
-  const over = B && sp.total > B;
-  return `<button class="card stack plain-card" data-act="mScreen" data-k="expenses" data-view="month"><div class="row between"><h3>${esc(name)} living costs</h3><span class="num small">${cash(sp.total, cur, 0)}${B?` <span class="muted">of ${cash(B, cur, 0)}</span>`:""}</span></div>
-    ${B?`<div class="stackbar"><i style="width:${(Math.min(1,sp.total/B)*100).toFixed(1)}%;background:${over?"var(--bad)":"var(--accent)"}"></i><i class="soft" style="width:${(Math.max(0,Math.min(1-sp.total/B, dueSum/B))*100).toFixed(1)}%"></i></div>`:""}
-    <div class="row between small muted"><span>${foot}</span><span>${left} day${left===1?"":"s"} left</span></div></button>`;
-}
 // Tapping a category: this month opens its expenses, the semester opens its trend in Insights
 const catLink = c => (ui.mCatP||"month")==="month" ? `data-act="mScreen" data-k="expenses" data-view="month" data-f="cat:${esc(c)}"` : `data-act="mScreen" data-k="expenses" data-view="overall" data-f="cat:${esc(c)}"`;
 // A ring chart: one arc per category, a small gap between them, the total in the middle
@@ -811,14 +790,29 @@ function donut(rows, cur, label){
   return `<div class="donut"><svg viewBox="0 0 128 128" role="img" aria-label="${esc(label)}"><g transform="rotate(-90 64 64)"><circle cx="64" cy="64" r="${R}" fill="none" stroke="var(--sunk)" stroke-width="16"/>${arcs}</g></svg>
     <div class="donut-c"><span class="num">${cash(tot, cur, 0)}</span><span class="small muted">${esc(label)}</span></div></div>`;
 }
-function whereCard(){
-  const cur = L(), p = ui.mCatP || "month", rows = whereItWent(p, cur), tot = rows.reduce((s,[,v])=>s+v,0), mname = new Date().toLocaleDateString("en-GB",{month:"long"});
+// One card: how much you've spent (this month or the whole exchange), against your budget or pot, and where it went
+function spendCard(){
+  const cur = L(), h = H(), t = today(), p = ui.mCatP || "month", rows = whereItWent(p, cur), tot = rows.reduce((s,[,v])=>s+v,0), mname = new Date().toLocaleDateString("en-GB",{month:"long"});
   const seg = `<div class="seg mini" role="group" aria-label="Period">${[["month",mname],["sem","Exchange"]].map(([k,l])=>`<button data-act="mCatP" data-k="${k}" aria-pressed="${p===k}">${esc(l)}</button>`).join("")}</div>`;
-  return `<div class="card stack where-card"><div class="row between"><h3>Where it went</h3>${seg}</div>
+  let gauge = "";
+  if (p==="month"){
+    const m = t.slice(0,7), B = monthBudget(cur), due = dueThisMonth(cur), dueSum = due.reduce((s,x)=>s+x.amt,0), left = dim(m) - Number(t.slice(8,10));
+    if (B){ const sp = livingSpend(m, cur).total, over = sp > B;
+      gauge = `<div class="stackbar"><i style="width:${(Math.min(1,sp/B)*100).toFixed(1)}%;background:${over?"var(--bad)":"var(--accent)"}"></i><i class="soft" style="width:${(Math.max(0,Math.min(1-sp/B, dueSum/B))*100).toFixed(1)}%"></i></div>
+      <div class="row between small muted num"><span>${cash(sp, cur, 0)} of ${cash(B, cur, 0)} living budget${dueSum ? ` · ${cash(dueSum, cur, 0)} bills to come` : ""}</span><span>${left} day${left===1?"":"s"} left</span></div>`; }
+  } else {
+    const q = potInfo();
+    if (q && q.pot){ const used = q.avail>0 ? q.used/q.avail : 1, mark = q.into/q.total;
+      const pace = !q.started ? `Starts ${fmtD(S.settings.start)}` : Math.abs(q.ahead) < q.avail*0.01 ? "On track" : q.ahead>0 ? `<span style="color:var(--good-ink)">${cash(q.ahead, h, 0)} ahead</span>` : `<span style="color:var(--bad)">${cash(-q.ahead, h, 0)} behind</span>`;
+      gauge = `<div class="pace"><i style="width:${(Math.min(1,used)*100).toFixed(1)}%"></i>${q.started?`<b style="left:${(mark*100).toFixed(1)}%"></b>`:""}</div>
+      <div class="row between small muted num"><span>${cash(q.used, h, 0)} of ${cash(q.avail, h, 0)} pot used</span><span>${pace}</span></div>`; }
+    else if (q) gauge = `<button class="btn sm" data-act="mScreen" data-k="budgets" style="align-self:flex-start">Add your pot to see your pace</button>`;
+  }
+  return `<div class="card stack where-card"><div class="row between"><h3>Spending</h3>${seg}</div>
     ${rows.length ? `<div class="where-body">${donut(rows, cur, p==="month" ? mname : "Exchange")}
     <div class="stack where-list">${rows.slice(0,6).map(([c,v])=>`<button class="where-row" ${catLink(c)}><span class="dot" style="background:${esc(catColor(c))}"></span><span class="n">${esc(c)}</span><span class="muted small num">${Math.round(v/tot*100)}%</span><span class="num">${cash(v, cur, 0)}</span></button>`).join("")}
-      ${rows.length>6 ? `<div class="small muted">${rows.length-6} more in Expenses</div>` : ""}</div></div>
-    <button class="btn sm insights-link" data-act="mScreen" data-k="expenses" data-view="overall">Month by month</button>` : `<div class="small muted">Nothing logged ${p==="month"?"this month":"yet"}</div>`}</div>`;
+      ${rows.length>6 ? `<div class="small muted">${rows.length-6} more in Expenses</div>` : ""}</div></div>${gauge}
+    <button class="btn sm insights-link" data-act="mScreen" data-k="expenses" data-view="${p==="month"?"month":"overall"}">${p==="month" ? "See "+esc(mname) : "Month by month"}</button>` : `<div class="small muted">Nothing logged ${p==="month"?"this month":"yet"}</div>${gauge}`}</div>`;
 }
 function comingUp(){
   const t = today(), lim = addDays(t, 31), out = [];
@@ -833,7 +827,7 @@ function viewMoneyDash(){
   const wk = weekStart(t), weekSpend = S.expenses.filter(e=>e.date>=wk && e.date<=addDays(wk,6) && !e.settle).reduce((s,e)=>s+myShareIn(e,cur),0);
   const near = limitRows(t.slice(0,7), cur).filter(x=>x.p>=0.8).length, ngroups = SH.trips.length;
   const groupsRow = (o.owed||o.owe) ? `<button class="card row between plain-card" data-act="mScreen" data-k="groups"><span>Friends owe you <b class="num" style="color:var(--good-ink)">${cash(o.owed, cur, 0)}</b></span><span>You owe <b class="num" style="color:var(--bad)">${cash(o.owe, cur, 0)}</b></span></button>` : "";
-  return topBar("Money") + examplesBanner() + setupCard() + safeCard() + (setupLeft().length ? "" : potCard()) + monthCard() + whereCard() + comingUp() + groupsRow +
+  return topBar("Money") + examplesBanner() + setupCard() + safeCard() + spendCard() + comingUp() + groupsRow +
     `<div class="doors">
       <button class="tile wide" data-act="mScreen" data-k="expenses"><span>Expenses</span><span class="small muted num">${cash(weekSpend, cur, 0)} this week</span></button>
       <button class="tile" data-act="mScreen" data-k="groups"><span>Groups</span><span class="small muted">${ngroups ? ngroups+" group"+(ngroups===1?"":"s") : "Split bills"}</span></button>
