@@ -27,7 +27,7 @@
    Layout: one-column phone app with a bottom tab bar; on wide screens the bar moves to the top and content caps at 760px. */
 :root{
   /* Linear: canvas, surface ladder, hairlines, ink ramp, one lavender accent */
-  --deep:#010102; --bg:#010102; --surface:#0f1011; --surface2:#141516; --sunk:#18191a; --line:#23252a; --line-strong:#34343a; --line-3:#3e3e44;
+  --deep:#010102; --bg:#010102; --surface:#111218; --surface2:#171821; --sunk:#1c1d27; --line:#252733; --line-strong:#353849; --line-3:#454962;
   --fg:#f7f8f8; --fg2:#d0d6e0; --muted:#8a8f98; --faint:#62666d;
   --accent:#5e6ad2; --accent-hover:#828fff; --accent-ink:#ffffff; --accent-soft:rgba(94,106,210,.16); --focus:rgba(94,106,210,.5);
   --warn:#f2c94c; --warn-soft:rgba(242,201,76,.12); --good:#27a644; --bad:#eb5757;
@@ -463,6 +463,38 @@ html[data-vt=expand]::view-transition-new(root),html[data-vt=collapse]::view-tra
 .toast.undo{display:flex;align-items:center;gap:12px;padding:4px 4px 4px 14px}
 .toast.undo .btn{color:#a5adff}
 @media (max-width:380px){.doors{grid-template-columns:repeat(2,minmax(0,1fr))}.safe-v{font-size:2.5rem}}
+/* ---------- Look: black with purple gradients ----------
+   A purple glow sits behind the black canvas; cards are a step lighter with a faint sheen;
+   anything you can tap has a chevron, a lift or a filled surface, and the primary action glows lavender. */
+body{background:
+  radial-gradient(120% 60% at 85% -10%, rgba(94,106,210,.22), transparent 60%),
+  radial-gradient(90% 50% at -10% 105%, rgba(130,100,230,.14), transparent 60%),
+  var(--bg) fixed}
+.card,.list,.tile{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0) 60%),var(--surface);border-color:var(--line)}
+.btn{background:var(--surface2);border-color:var(--line-strong);color:var(--fg)}
+.btn:hover{background:var(--sunk)}
+.btn.ghost{background:none;border-color:transparent;color:var(--fg2)}
+.btn.primary{background:linear-gradient(180deg,#7c87f2,#5e6ad2);border-color:#6d78e4;box-shadow:0 8px 24px -10px rgba(94,106,210,.9),inset 0 1px 0 rgba(255,255,255,.18)}
+.btn.primary:hover{background:linear-gradient(180deg,#8a94f5,#6873da)}
+.seg button[aria-pressed="true"]{background:rgba(94,106,210,.22);color:var(--fg);box-shadow:inset 0 0 0 1px rgba(130,143,255,.45)}
+.chip[aria-pressed="true"]{background:rgba(94,106,210,.2);border-color:rgba(130,143,255,.6);color:var(--fg)}
+.meter i,.pace i{background:linear-gradient(90deg,#5e6ad2,#9a8cff)}
+/* the main card: a soft purple glow */
+.card.safe{background:radial-gradient(120% 130% at 0% 0%,rgba(94,106,210,.42),transparent 55%),radial-gradient(90% 120% at 100% 110%,rgba(154,140,255,.22),transparent 60%),var(--surface);border-color:rgba(130,143,255,.32)}
+/* tappable rows and cards: a chevron and a pressed state */
+button.item::after,.plain-card::after{content:"";width:7px;height:7px;border-right:1.5px solid var(--muted);border-top:1.5px solid var(--muted);transform:rotate(45deg);flex:none;margin:0 2px 0 4px}
+.plain-card{position:relative;padding-right:36px}
+.plain-card::after{position:absolute;right:16px;top:50%;margin-top:-4px}
+button.item:active,.plain-card:active,.tile:active,.where-row:active{background:var(--surface2);transform:scale(.99)}
+.tile{position:relative}
+.tile::after{content:"";position:absolute;right:14px;top:20px;width:7px;height:7px;border-right:1.5px solid var(--muted);border-top:1.5px solid var(--muted);transform:rotate(45deg)}
+.tile > span:first-child{padding-right:16px}
+/* category icons in coloured circles */
+.cat-ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--c) 20%,transparent);color:var(--c);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 35%,transparent)}
+.cat-ic svg{width:17px;height:17px}
+.top{background:rgba(6,6,14,.55)}
+.wbar i{background:linear-gradient(180deg,#8a94f5,#5e6ad2)}
+.daygroup{background:rgba(255,255,255,.025);color:var(--fg2)}
 </style>
 
 </head>
