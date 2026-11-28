@@ -330,8 +330,8 @@ const SCHEMA = {
     {k:"kind",label:"Counts as",type:"select",opts:()=>[["","Pick for me"],["living","Living costs"],["travel","Travel"],["pre","Before you left"]]},
     {k:"paidWith",label:"Paid with",type:"select",opts:()=>[["","Not saying"]].concat(METHODS().map(m=>[m,m]))},
     {k:"group",label:"Sheet type",type:"select",opts:()=>[["","Auto"]].concat(SHEET_GROUPS.map(x=>[x,x])),hint:"Daily, Monthly, Pre-Trip or Travel in your budget sheet"},{k:"city",label:"City / country",type:"text"}]},
-  trips:{title:"Trip", fields:[{k:"name",label:"Trip name",type:"text",req:true,full:true},{k:"start",label:"Start",type:"date",req:true},{k:"end",label:"End",type:"date",req:true},
-    {k:"dest",label:"First stop",type:"text",full:true,onlyNew:true,hint:"City you're heading to first"},{k:"cc",label:"Country",type:"select",opts:()=>COUNTRY_OPTS(),full:true,onlyNew:true},{k:"transport",label:"Getting there",type:"select",opts:()=>[["","Not sure yet"]].concat(TRANSPORT.map(([k,i,l])=>[k,l])),onlyNew:true},
+  trips:{title:"Trip", fields:[{k:"name",label:"Trip name",type:"text",full:true,hint:"Leave it empty to name the trip after its stops"},{k:"start",label:"Start",type:"date",req:true},{k:"end",label:"End",type:"date",req:true},
+    {k:"route",label:"Stops",type:"route",full:true,onlyNew:true},
     {k:"fromCity",label:"Leaving from",type:"text",onlyEdit:true,hint:"Empty means wherever you are then"},{k:"fromCC",label:"Country",type:"select",opts:()=>[["","Where you'll be then"]].concat(COUNTRY_OPTS().filter(([k])=>k)),onlyEdit:true},
     {k:"toCity",label:"Ending in",type:"text",onlyEdit:true,hint:"Empty means wherever you'll be next"},{k:"toCC",label:"Country",type:"select",opts:()=>[["","Where you'll be then"]].concat(COUNTRY_OPTS().filter(([k])=>k)),onlyEdit:true},
     {k:"transportBack",label:"Last leg by",type:"select",opts:()=>[["","Same as the leg before"]].concat(TRANSPORT.map(([k,i,l])=>[k,l])),onlyEdit:true},
@@ -402,7 +402,27 @@ function closeSheet(){
   root.style.pointerEvents = "none";
   anim.finished.then(()=>{ root.style.pointerEvents = ""; if (!sheet) renderSheet(); });
 }
-function renderSheet(){
+// Every sheet: long lists (countries, currencies) get a search box that narrows the list as you type
+function renderSheet(){ drawSheet(); if (sheet) searchSelects(document.getElementById("sheetRoot")); }
+function searchSelects(root){
+  root.querySelectorAll("select").forEach(sel=>{
+    if (sel.options.length <= 12 || sel.dataset.q) return; sel.dataset.q = "1";
+    const q = document.createElement("input"); q.type = "search"; q.className = "sel-q"; q.placeholder = "Search"; q.autocomplete = "off";
+    q.setAttribute("aria-label", "Search the list"); q.setAttribute("aria-controls", sel.id||"");
+    const wrap = document.createElement("div"); wrap.className = "sel-wrap"; sel.before(wrap); wrap.append(sel, q); q._sel = sel;
+    sel._all = [...sel.options].map(o=>o.cloneNode(true));
+  });
+}
+// iOS ignores hidden options, so the list is rebuilt with only the matches
+document.addEventListener("input", e=>{
+  const q = e.target; if (!q.classList || !q.classList.contains("sel-q")) return;
+  const sel = q._sel, cur = sel.value, t = q.value.trim().toLowerCase();
+  const hits = sel._all.filter(o=>!t || !o.value || o.textContent.toLowerCase().includes(t) || o.value.toLowerCase()===t);
+  sel.replaceChildren(...hits.map(o=>o.cloneNode(true)));
+  const real = hits.filter(o=>o.value); sel.value = real.length===1 && t ? real[0].value : hits.some(o=>o.value===cur) ? cur : (real[0]||{}).value||"";
+  sel.dispatchEvent(new Event("change", {bubbles:true}));
+});
+function drawSheet(){
   const root = document.getElementById("sheetRoot");
   if (!sheet){ root.innerHTML = ""; return; }
   if (sheet.sec === "settings") return renderSettingsSheet(root);
@@ -424,6 +444,7 @@ function renderSheet(){
     else if (f.type==="multi") input = `<div class="row" id="${esc(id)}">${f.opts().map((m,i)=>`<label class="chip" style="display:flex;gap:8px;align-items:center"><input type="checkbox" value="${esc(m)}"${(v||[]).includes(m)?" checked":""}>${esc(m)}</label>`).join("")}</div>`;
     else if (f.type==="weights"){ const w = (v && typeof v==="object") ? v : {}, mode = (rec && rec.splitMode) || "equal";
       return `<div class="${esc(cls)}" id="${esc(id)}" data-weights${mode==="equal"?" hidden":""}><span class="small" style="font-weight:500;color:var(--fg2)">${esc(f.label)}</span><div class="fields">${f.opts().map(m=>`<div class="field"><label for="${esc(id+"_"+m)}">${esc(m)}</label><input id="${esc(id+"_"+m)}" data-n="${esc(m)}" type="number" step="any" inputmode="decimal" placeholder="0" value="${esc(w[m]!=null?w[m]:"")}"></div>`).join("")}</div><span class="hint" id="wHint"></span></div>`; }
+    else if (f.type==="route") return routeField();
     else if (f.type==="checkbox") return `<div class="${esc(cls)}"><input type="checkbox" id="${esc(id)}"${v?" checked":""}><label for="${esc(id)}" style="color:var(--fg)">${esc(f.label)}</label></div>`;
     else input = `<input id="${esc(id)}" type="${esc(f.type)}"${f.type==="number"?' step="any" inputmode="decimal"':""} value="${esc(v)}"${f.req?" required":""}${f.upper?' style="text-transform:uppercase"':""}>`;
     return `<div class="${esc(cls)}"><label for="${esc(id)}">${esc(f.label)}${f.req?"":' <span style="font-weight:400">(optional)</span>'}</label>${input}${f.hint?`<span class="hint">${esc(f.hint)}</span>`:""}</div>`;
@@ -453,6 +474,7 @@ function renderSheet(){
     const out = rec ? Object.assign({},rec) : Object.assign({id:uidGen()}, sheet.preset);
     for (const f of sc.fields.filter(shown)){
       const el = document.getElementById("f_"+f.k);
+      if (f.type==="route"){ out.route = readRoute(); continue; }
       let v = f.type==="checkbox" ? el.checked : f.type==="weights" ? Object.fromEntries([...el.querySelectorAll("input[data-n]")].map(x=>[x.dataset.n, Number(x.value)||0]).filter(([,n])=>n>0)) : f.type==="multi" ? [...el.querySelectorAll("input:checked")].map(x=>x.value) : el.value.trim();
       if (f.upper && typeof v==="string") v = v.toUpperCase();
       if (f.type==="number" && v!=="") v = Number(v);
@@ -494,7 +516,14 @@ function renderSheet(){
     if (i>=0) list[i] = out; else list.push(out);
     if (sheet.sec==="modules"){ const old = rec ? modKey(rec) : null; S.classes.forEach(c=>{ if (old && modKey(c)===old){ c.code = out.code; c.name = out.name; if (out.prof) c.prof = out.prof; if (out.ects!=="" && out.ects!=null) c.ects = out.ects; } }); S.deadlines.forEach(d=>{ if (old && rec.code && d.course===rec.code) d.course = out.code; }); if (ui.mod===old) ui.mod = modKey(out); closeSheet(); save("modules","classes","deadlines"); toast(rec?"Saved":"Added"); return; }
     if (sheet.sec==="trips" && !sheet.clashOk){ const c = examClash(out.start, out.end); if (c){ sheet.clashOk = true; document.getElementById("formErr").textContent = `${c.title} is on ${fmtDW(c.due)}\nTap Save again to keep these dates`; return; } }
-    if (sheet.sec==="trips"){ tripSaved(out, rec); closeSheet(); save("trips","stops"); if (rec && out.sharedId && shTrip(out.sharedId) && ["name","start","end"].some(k=>rec[k]!==out[k])) db.collection("shared").doc(out.sharedId).update({name:out.name, start:out.start, end:out.end}).catch(()=>toast("Saved for you only\nYour friends' copy didn't update")); pulse(out.id); toast(rec?"Saved":"Added"); if (!rec){ ui.tab = "travel"; ui.travelSeg = "trips"; ui.openTrip = out.id; ui.tripSeg = "plan"; render(); } return; }
+    let more = [];
+    if (sheet.sec==="trips" && !rec){ const rows = out.route || []; delete out.route;
+      if (!rows.length){ document.getElementById("formErr").textContent = "Add at least one stop with a city or country"; return; }
+      if (out.end < out.start){ document.getElementById("formErr").textContent = "The trip ends before it starts"; return; }
+      Object.assign(out, {dest: rows[0].city, cc: rows[0].cc, transport: rows[0].by});
+      if (!out.name) out.name = rows.map(r=>r.city||ccName(r.cc)).join(", ");
+      more = rows.slice(1).map(r=>({id:uidGen(), tripId:out.id, city:r.city, cc:r.cc, transport:r.by, date: r.date && r.date>=out.start && r.date<=out.end ? r.date : out.end})); }
+    if (sheet.sec==="trips"){ tripSaved(out, rec); if (more.length) S.stops.push(...more); closeSheet(); save("trips","stops"); if (rec && out.sharedId && shTrip(out.sharedId) && ["name","start","end"].some(k=>rec[k]!==out[k])) db.collection("shared").doc(out.sharedId).update({name:out.name, start:out.start, end:out.end}).catch(()=>toast("Saved for you only\nYour friends' copy didn't update")); pulse(out.id); toast(rec?"Saved":"Added"); if (!rec){ ui.tab = "travel"; ui.travelSeg = "trips"; ui.openTrip = out.id; ui.tripSeg = "plan"; render(); } return; }
     const sec = sheet.sec; closeSheet(); if (sec==='recurring' && runRecurring()) save(sec,'expenses'); else save(sec); pulse(out.id); toast(rec?"Saved":"Added");
   });
 }
@@ -615,7 +644,7 @@ function viewHome(){
   // documents expiring
   const soon = S.wallet.filter(w=>w.expiry && daysBetween(t,w.expiry) <= 60);
   const warnH = soon.length ? `<div class="banner"><span>${soon.map(w=>`<b>${esc(w.name)}</b> ${daysBetween(t,w.expiry)<0?"expired":"expires "+rel(w.expiry)}`).join(" · ")}</span><button class="btn sm" data-act="more" data-k="wallet">Open wallet</button></div>` : "";
-  return topBar("OneExchange") + examplesBanner() + hero + travelDayCard() + recapCard() + examCountdown() + clocksCard() + fxCard() + warnH +
+  return topBar("OneExchange") + examplesBanner() + hero + travelDayCard() + recapCard() + examCountdown() + warnH + glanceCard() +
     `<section class="stack"><div class="sect-head"><h2>Today, ${fmtDW(t)}</h2><button class="btn ghost sm" data-act="tab" data-k="school">Timetable</button></div>${classesH}</section>` +
     `<section class="stack"><div class="sect-head"><h2>Coming up</h2></div>${nextH}</section>` +
     `<section class="stack"><div class="sect-head"><h2>This month</h2><button class="btn ghost sm" data-act="tab" data-k="money">Money</button></div>${moneyMini()}</section>`;
@@ -2118,15 +2147,15 @@ function tzOffset(tz, at){
     return Math.round((asUTC - Math.floor((at||new Date()).getTime()/60000)*60000)/60000); } catch(e){ return null; }
 }
 const clockTime = tz => { try { return new Intl.DateTimeFormat("en-GB",{timeZone:tz, hour:"2-digit", minute:"2-digit"}).format(new Date()); } catch(e){ return ""; } };
-function clocksCard(){
-  const now = whereOn(today()); if (!now) return "";
+// Clocks for where you are, your home base and home: a compact list for the glance card
+function clockList(){
+  const now = whereOn(today()); if (!now) return [];
   const list = [], seen = new Set();
   [[now,"now"],[basePlace(),"base"],[homePlace(),"home"]].forEach(([p,k])=>{ if (!p || !CC_TZ[p.cc]) return; const key = CC_TZ[p.cc]+"|"+placeName(p).toLowerCase(); if (seen.has(key)) return; seen.add(key); list.push({p, k, tz:CC_TZ[p.cc]}); });
-  if (list.length < 2) return "";
+  if (list.length < 2) return [];
   const o0 = tzOffset(list[0].tz);
-  return `<div class="clocks">${list.map((c,i)=>{ const o = tzOffset(c.tz), gap = i && o!=null && o0!=null ? (o-o0)/60 : null;
-    const gapT = gap==null ? "" : gap===0 ? "Same time" : `${gap>0?"+":"−"}${Math.abs(gap)%1 ? Math.abs(gap).toFixed(1) : Math.abs(gap)}h`;
-    return `<div class="clock${i?"":" here"}"><span class="clock-t num" data-tz="${esc(c.tz)}">${clockTime(c.tz)}</span><span class="clock-n">${esc(placeName(c.p))}</span><span class="small muted">${i ? gapT : "You're here"}</span></div>`; }).join("")}</div>`;
+  return list.map((c,i)=>{ const o = tzOffset(c.tz), gap = i && o!=null && o0!=null ? (o-o0)/60 : null;
+    return Object.assign(c, {gap: gap==null ? "" : gap===0 ? "same time" : `${gap>0?"+":"−"}${Math.abs(gap)%1 ? Math.abs(gap).toFixed(1) : Math.abs(gap)}h`}); });
 }
 setInterval(()=>{ document.querySelectorAll("[data-tz]").forEach(el=>{ const v = clockTime(el.dataset.tz); if (el.textContent!==v) el.textContent = v; }); }, 20000);
 
@@ -2138,18 +2167,19 @@ function fxCur(){
   const a = now && curOfCC(now.cc); if (a && a!==h) return a;
   const b = base && curOfCC(base.cc); return b && b!==h ? b : "";
 }
-function fxCard(){
-  const c = fxCur(); if (!c) return "";
-  const st = S.settings, h = H(), r = st.rates||{}, have = r[c]!=null && r[h]!=null;
-  if (!have) return `<div class="card stack fx"><div class="row between"><h3>${esc(c)} to ${esc(h)}</h3></div>
-    <div class="small muted">No live rate for ${esc(c)}, so type today's</div>
-    <div class="row"><label class="sr" for="fx_manual">1 ${esc(c)} in SGD</label><input id="fx_manual" type="text" inputmode="decimal" placeholder="1 ${esc(c)} in SGD"><button class="btn sm" data-act="fxManual" data-c="${esc(c)}">Save</button></div></div>`;
-  const one = rate(c), prev = st.ratesPrev && st.ratesPrev[c]!=null && st.ratesPrev[h]!=null ? st.ratesPrev[c]/st.ratesPrev[h] : null;
+// Home's glance: the time where you and home are, and today's rate, in one quiet card. The converter opens on tap.
+function glanceCard(){
+  const clocks = clockList(), c = fxCur(), st = S.settings, h = H(), r = st.rates||{}, have = c && r[c]!=null && r[h]!=null;
+  if (!clocks.length && !c) return "";
+  const one = have ? rate(c) : 0, prev = have && st.ratesPrev && st.ratesPrev[c]!=null && st.ratesPrev[h]!=null ? st.ratesPrev[c]/st.ratesPrev[h] : null;
   const d = prev ? (one-prev)/prev : null;
   const chg = d==null || Math.abs(d) < 0.0005 ? "" : `<span class="small num" style="color:${d>0?"var(--good-ink)":"var(--bad)"}">${d>0?"+":"−"}${Math.abs(d*100).toFixed(1)}%</span>`;
-  return `<div class="card stack fx"><div class="row between" style="align-items:baseline"><span class="big num">1 ${esc(c)} = ${cash(one, h, one<0.1?4:2)}</span>${chg}</div>
-    <div class="row fx-conv"><label class="sr" for="fx_amt">Amount in ${esc(c)}</label><input id="fx_amt" type="text" inputmode="decimal" placeholder="${esc(c)}" autocomplete="off"><span class="num muted" id="fx_out">${esc(h)}</span></div>
-    ${st.manualRates && st.manualRates[c] ? `<div class="small muted">Rate typed in by you</div>` : ""}</div>`;
+  const clocksH = clocks.map((k,i)=>`<div class="g-clock"><span class="num g-t" data-tz="${esc(k.tz)}">${clockTime(k.tz)}</span><span class="small${i?" muted":""}">${esc(placeName(k.p))}${i&&k.gap?` <span class="muted">${esc(k.gap)}</span>`:""}</span></div>`).join("");
+  const fxH = !c ? "" : `<button class="g-fx" data-act="fxOpen" aria-expanded="${esc(!!ui.fxOpen)}"><span class="small muted">1 ${esc(c)}</span><span class="num g-t">${have?cash(one, h, one<0.1?4:2):"Add rate"}</span>${chg}</button>`;
+  const open = !c || !ui.fxOpen ? "" : have
+    ? `<div class="row fx-conv g-wide"><label class="sr" for="fx_amt">Amount in ${esc(c)}</label><input id="fx_amt" type="text" inputmode="decimal" placeholder="${esc(c)}" autocomplete="off"><span class="num muted" id="fx_out">${esc(h)}</span></div>${st.manualRates && st.manualRates[c] ? `<div class="small muted g-wide">Rate typed in by you</div>` : ""}`
+    : `<div class="row g-wide"><label class="sr" for="fx_manual">1 ${esc(c)} in ${esc(h)}</label><input id="fx_manual" type="text" inputmode="decimal" placeholder="1 ${esc(c)} in ${esc(h)}"><button class="btn sm" data-act="fxManual" data-c="${esc(c)}">Save</button></div>`;
+  return `<div class="card glance"><div class="g-clocks">${clocksH}</div>${fxH}${open}</div>`;
 }
 document.addEventListener("input", e=>{ if (e.target.id!=="fx_amt") return; const c = fxCur(), v = Number(String(e.target.value).replace(",",".")), out = document.getElementById("fx_out"); if (out) out.textContent = v ? cash(conv(v, c, H()), H()) : H(); });
 
@@ -3090,6 +3120,49 @@ function othersRoutes(g, tr){
   return `<section class="stack"><h2>Everyone's route</h2><div class="list">${rs.map(([u,r])=>`<div class="item static"><div class="main"><div class="t">${esc(r.name||"A friend")}</div><div class="s route-s">${line(r)}</div></div>${mineEmpty && (r.stops||[]).some(p=>p.src==="stop")?`<button class="btn sm" data-act="copyRoute" data-id="${esc(tr.id)}" data-u="${esc(u)}">Same as mine</button>`:""}</div>`).join("")}</div></section>`;
 }
 
+/* ---------- the route builder in the new-trip form ----------
+   One row per stop: the city, its country (filled in from the city), the day you arrive and how you get there.
+   The trip leaves from wherever you are on its start date and ends wherever you'll be after it. */
+function routeRow(n){
+  return `<div class="stop-in" data-n="${n}"><div class="row between"><span class="small" style="font-weight:500">Stop ${n}</span>${n>1?`<button type="button" class="btn ghost sm" data-act="routeDel">Remove</button>`:""}</div>
+    <input class="r-city" type="text" placeholder="City" aria-label="Stop ${n} city" autocomplete="off">
+    <select class="r-cc" aria-label="Stop ${n} country">${COUNTRY_OPTS().map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join("")}</select>
+    <div class="r-two"><label class="small muted">Arrive<input class="r-date" type="date" aria-label="Stop ${n} arrival"></label>
+    <label class="small muted">Getting there<select class="r-by" aria-label="Stop ${n} getting there"><option value="">Not sure yet</option>${TRANSPORT.map(([k,i,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join("")}</select></label></div></div>`;
+}
+function routeField(){
+  return `<div class="field full route-f" id="f_route"><span class="small" style="font-weight:500;color:var(--fg2)">Where you're going</span><div class="stops-in">${routeRow(1)}</div>
+    <button type="button" class="btn sm" data-act="routeAdd" style="align-self:flex-start">Add another stop</button>
+    <span class="hint">You leave from wherever you are on the start date, and end up wherever you'll be after the trip</span></div>`;
+}
+function readRoute(){
+  return [...document.querySelectorAll("#f_route .stop-in")].map(r=>{ let city = r.querySelector(".r-city").value.trim(); const parts = city.split(",");
+    if (parts.length>1 && ccFromName(parts[parts.length-1])) city = parts.slice(0,-1).join(",").trim();   // "Amsterdam, Netherlands" keeps the city
+    return {city, cc:r.querySelector(".r-cc").value, date:r.querySelector(".r-date").value, by:r.querySelector(".r-by").value}; }).filter(r=>r.city||r.cc);
+}
+function routeAdd(){
+  const box = document.querySelector("#f_route .stops-in"); if (!box) return;
+  const rows = box.querySelectorAll(".stop-in"), last = rows[rows.length-1], end = (document.getElementById("f_end")||{}).value;
+  box.insertAdjacentHTML("beforeend", routeRow(rows.length+1));
+  const row = box.lastElementChild, prev = last && last.querySelector(".r-date").value;
+  if (prev) row.querySelector(".r-date").value = end && addDays(prev,2) > end ? end : addDays(prev,2);
+  searchSelects(box); row.querySelector(".r-city").focus();
+}
+function routeRenumber(){ document.querySelectorAll("#f_route .stop-in").forEach((r,i)=>{ r.dataset.n = i+1; r.querySelector(".small").textContent = "Stop "+(i+1); }); }
+// the first stop arrives on the start date unless you change it
+document.addEventListener("change", e=>{ if (e.target.id!=="f_start") return; const d = document.querySelector("#f_route .stop-in .r-date"); if (d && !d.dataset.set) d.value = e.target.value; });
+document.addEventListener("input", e=>{ if (e.target.classList && e.target.classList.contains("r-date")) e.target.dataset.set = "1"; });
+// typing a city fills in its country: a known country name, a place looked up before, or OpenStreetMap
+document.addEventListener("change", async e=>{
+  const c = e.target; if (!c.classList || !c.classList.contains("r-city")) return;
+  const row = c.closest(".stop-in"), sel = row.querySelector(".r-cc"), city = c.value.trim(); if (!city || sel.value) return;
+  const set = cc => { if (!cc || sel.value) return; if (sel._all && ![...sel.options].some(o=>o.value===cc)) sel.replaceChildren(...sel._all.map(o=>o.cloneNode(true))); sel.value = cc; const q = row.querySelector(".sel-q"); if (q) q.value = ""; };
+  const known = ccFromName(city.split(",").pop()) || GEO["cc:"+city];
+  if (known) return set(known);
+  try { const j = await (await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&accept-language=en&q="+encodeURIComponent(city))).json();
+    const cc = j && j[0] && j[0].address && (j[0].address.country_code||"").toUpperCase(); if (cc){ GEO["cc:"+city] = cc; try { localStorage.setItem("xc.geo", JSON.stringify(GEO)); } catch(e){} set(cc); } } catch(e){}
+});
+
 /* ---------- travel days, bookings, entry, weather, calendar file, recap ---------- */
 // Home on a day you travel: what leaves today and where you sleep tonight
 function travelDayCard(){
@@ -3510,6 +3583,7 @@ function act(a, ds, el, ev){
     case "notifyOn": enableNotify(); break;
     case "notifyOff": S.settings.notify = false; save("settings"); toast("Notifications off"); break;
     case "ratesNow": refreshRates(true); break;
+    case "fxOpen": ui.fxOpen = !ui.fxOpen; render(); if (ui.fxOpen){ const el = document.getElementById("fx_amt")||document.getElementById("fx_manual"); if (el) el.focus(); } break;
     case "fxManual": { const inp = document.getElementById("fx_manual"), v = Number(String(inp && inp.value || "").replace(",",".")); if (!(v>0)){ toast("Type how many SGD one "+ds.c+" is"); break; } S.settings.rates[ds.c] = v; S.settings.manualRates = Object.assign({}, S.settings.manualRates, {[ds.c]:true}); save("settings"); toast("Rate saved"); break; }
     case "autoRates": S.settings.autoRates = el.checked; save("settings"); if (el.checked) refreshRates(true); break;
     case "wMode": WORLD.off[ds.k] = !WORLD.off[ds.k]; el.setAttribute("aria-pressed", String(!WORLD.off[ds.k])); drawWorld(); break;
@@ -3518,6 +3592,8 @@ function act(a, ds, el, ev){
     case "poster": savePoster(ds.k); break;
     case "paste": ui.paste = !ui.paste; render(); if (ui.paste){ const el = document.getElementById("paste_txt"); if (el) el.focus(); } break;
     case "pasteGo": pasteGo(); break;
+    case "routeAdd": routeAdd(); break;
+    case "routeDel": { const r = el.closest(".stop-in"); if (r) r.remove(); routeRenumber(); break; }
     case "ics": downloadIcs(); break;
     case "recapMap": ui.tab = "travel"; ui.travelSeg = "world"; ui.openTrip = null; render(); break;
     case "mapKind": MAP.show[ds.k] = !MAP.show[ds.k]; render(); break;
