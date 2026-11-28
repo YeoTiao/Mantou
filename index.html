@@ -5,16 +5,16 @@
 <!-- Scripts only from these hosts: if a value ever slipped through unescaped, injected code still wouldn't run. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: data: blob:; frame-src https://mantou-462d6.firebaseapp.com https://accounts.google.com https://apis.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Mantou</title>
+<title>OneExchange</title>
 <meta name="description" content="Budget, trips, flights, stays, timetable and deadlines for an exchange semester.">
 <meta name="theme-color" content="#010102">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Mantou">
+<meta name="apple-mobile-web-app-title" content="OneExchange">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="manifest" href="manifest.webmanifest?v=7">
-<link rel="icon" href="icons/bun-192.png" sizes="192x192">
-<link rel="apple-touch-icon" href="icons/bun-apple-180.png">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/icon-apple-180.png">
 <style>:root{color-scheme:light;padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}</style>
 <script src="config.js"></script>
 
@@ -30,7 +30,7 @@
   --deep:#010102; --bg:#010102; --surface:#0f1011; --surface2:#141516; --sunk:#18191a; --line:#23252a; --line-strong:#34343a; --line-3:#3e3e44;
   --fg:#f7f8f8; --fg2:#d0d6e0; --muted:#8a8f98; --faint:#62666d;
   --accent:#5e6ad2; --accent-hover:#828fff; --accent-ink:#ffffff; --accent-soft:rgba(94,106,210,.16); --focus:rgba(94,106,210,.5);
-  --warn:#e8a54a; --warn-soft:rgba(232,165,74,.12); --good:#27a644; --bad:#eb5757;
+  --warn:#f2c94c; --warn-soft:rgba(242,201,76,.12); --good:#27a644; --bad:#eb5757;
   --body:"Inter", -apple-system, "SF Pro Display", system-ui, "Segoe UI", Roboto, sans-serif;
   --mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --r:12px; --r-xl:16px; --r-ctl:8px; --r-tag:4px;
@@ -179,10 +179,9 @@ nav.tabs button:focus-visible{outline:2px solid var(--focus)}
 
 /* hero: the countdown card, a lifted panel; the accent only on its progress bar */
 .hero{background:linear-gradient(180deg,var(--surface2),var(--surface));color:var(--fg);border:1px solid var(--line);box-shadow:var(--edge);border-radius:var(--r-xl);padding:20px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
-.hero h1{font-size:2rem;font-weight:600;letter-spacing:-1px;padding-right:96px}
+.hero h1{font-size:2rem;font-weight:600;letter-spacing:-1px}
 .hero .bar{height:6px;background:var(--sunk);border-radius:3px;overflow:hidden}
 .hero .bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
-.hero .stampmark{position:absolute;right:-16px;top:-16px;width:112px;height:112px;border:1.5px dashed var(--line-3);color:var(--muted);border-radius:50%;display:grid;place-items:center;transform:rotate(-14deg);font-family:var(--mono);font-size:.6875rem;text-align:center;line-height:1.3}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
 .stat .v{font-size:1.75rem;font-weight:500;letter-spacing:-.6px;font-variant-numeric:tabular-nums;line-height:1.2}
 
@@ -231,7 +230,7 @@ nav.tabs button:focus-visible{outline:2px solid var(--focus)}
 .tile{background:var(--surface);border:1px solid var(--line);box-shadow:var(--edge);border-radius:var(--r);padding:16px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:12px;font-weight:500;transition:border-color .15s var(--ease)}
 .tile:hover{background:var(--surface2);border-color:var(--line-strong)}
 .tile svg{width:18px;height:18px;color:var(--muted)}
-.banner{background:var(--surface);border:1px solid var(--line);box-shadow:inset 2px 0 0 var(--warn);color:var(--fg);border-radius:var(--r);padding:12px 16px;font-size:.875rem;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.banner{background:var(--surface);border:1px solid var(--line);box-shadow:inset 2px 0 0 var(--accent);color:var(--fg);border-radius:var(--r);padding:12px 16px;font-size:.875rem;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
 .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--sunk);color:var(--fg);border:1px solid var(--line-strong);padding:8px 14px;border-radius:var(--r-ctl);font-size:.875rem;z-index:60;max-width:calc(100% - 32px)}
 .daygroup{font-size:.8125rem;font-weight:500;color:var(--muted);padding:8px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
 .tl{display:flex;flex-direction:column;gap:0}

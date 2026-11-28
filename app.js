@@ -1,4 +1,4 @@
-// Mantou app. Loaded by index.html; kept out of the page so the Content-Security-Policy can block inline scripts.
+// OneExchange app. Loaded by index.html; kept out of the page so the Content-Security-Policy can block inline scripts.
 (function(){
 "use strict";
 /* ---------- icons ----------
@@ -226,15 +226,15 @@ function nameForm(first){
     <div class="row" style="justify-content:${first?"center":"flex-end"}">${first?"":`<button type="button" class="btn ghost sm" data-act="unameCancel">Cancel</button>`}<button type="button" class="btn primary${first?"":" sm"}" id="unameSave" data-act="unameSave" disabled>${first?"Continue":"Save"}</button></div></form>`;
 }
 function viewPickName(){
-  return `<div class="gate stack"><div class="cover small"><img src="icons/mantou-photo.jpg" alt="" width="130" height="130"></div><h1 style="font-size:1.6rem">Pick a username</h1>
-    <p class="muted">Your unique name in Mantou. You can change it later in Settings.</p>${nameForm(true)}</div>`;
+  return `<div class="gate stack"><div class="cover small"><img src="icons/icon-512.png" alt="" width="130" height="130"></div><h1 style="font-size:1.6rem">Pick a username</h1>
+    <p class="muted">Your unique name in OneExchange. You can change it later in Settings.</p>${nameForm(true)}</div>`;
 }
 document.addEventListener("input", ev=>{ if (ev.target.id==="uname"){ const n = normName(ev.target.value); if (n!==ev.target.value) ev.target.value = n; checkName(n); } });
 document.addEventListener("keydown", ev=>{ if (ev.target.id==="uname" && ev.key==="Enter"){ ev.preventDefault(); claimName(); } });
 function viewGate(){
   const busy = AUTH.state==="loading";
   const msg = AUTH.state==="noconn" ? "You're offline. Connect to the internet to sign in." : "";
-  return `<div class="gate stack"><div class="cover"><img src="icons/mantou-photo.jpg" alt="Mantou" width="200" height="200"></div><h1>Mantou</h1>
+  return `<div class="gate stack"><div class="cover"><img src="icons/icon-512.png" alt="OneExchange" width="200" height="200"></div><h1>OneExchange</h1>
     <p class="muted">Budget, trips, flights, flats, timetable and bill splitting, all in one place. Sign in to keep everything in your account and use it on any phone.</p>
     ${busy?`<div class="muted small">Loading…</div>`:AUTH.state==="noconn"?`<div class="small">${msg}</div>`:`<button class="btn primary gbtn" data-act="signIn"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9H1.4v3.1C3.4 21.4 7.4 24 12 24z"/><path fill="#FBBC05" d="M5.4 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.6.4-2.4V6.5H1.4C.5 8.2 0 10 0 12s.5 3.8 1.4 5.5z"/><path fill="#EA4335" d="M12 4.8c1.7 0 3.3.6 4.5 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.4 0 3.4 2.6 1.4 6.5l4 3.1C6.3 6.9 8.9 4.8 12 4.8z"/></svg>Continue with Google</button>`}
     ${AUTH.err?`<div class="small" style="color:var(--bad)">${esc(AUTH.err)}</div>`:""}
@@ -492,8 +492,7 @@ function viewHome(){
     if (into < 0){ head = `${-into} day${into===-1?"":"s"} to go`; sub = `Exchange starts ${fmtDW(st.start)}`; pct = 0; }
     else if (into > total){ head = "Exchange complete"; sub = `${fmtD(st.start)} to ${fmtD(st.end)}`; pct = 100; }
     else { head = `Day ${into+1} of ${total+1}`; sub = `${daysBetween(t,st.end)} days left, ends ${fmtDW(st.end)}`; pct = Math.round(into/total*100); }
-    hero = `<section class="hero"><div class="stampmark" aria-hidden="true">${esc((st.city||"EXCHANGE").toUpperCase().slice(0,12))}<br>${esc(st.start.slice(0,4))}</div>
-      <h1>${head}</h1><div>${esc(sub)}</div>
+    hero = `<section class="hero"><h1>${head}</h1><div>${esc(sub)}</div>
       <div class="bar" role="img" aria-label="${pct}% of the exchange done"><i style="width:${pct}%"></i></div></section>`;
   } else {
     hero = `<section class="hero"><h1>Where are you headed?</h1><div>Add your city, school and dates to start the countdown</div><div><button class="btn" data-act="settings">Set exchange details</button></div></section>`;
@@ -515,7 +514,7 @@ function viewHome(){
   // documents expiring
   const soon = S.wallet.filter(w=>w.expiry && daysBetween(t,w.expiry) <= 60);
   const warnH = soon.length ? `<div class="banner"><span>${soon.map(w=>`<b>${esc(w.name)}</b> ${daysBetween(t,w.expiry)<0?"expired":"expires "+rel(w.expiry)}`).join(" · ")}</span><button class="btn sm" data-act="more" data-k="wallet">Open wallet</button></div>` : "";
-  return topBar("Mantou") + examplesBanner() + hero + warnH +
+  return topBar("OneExchange") + examplesBanner() + hero + warnH +
     `<section class="stack"><div class="sect-head"><h2>Today, ${fmtDW(t)}</h2><button class="btn ghost sm" data-act="tab" data-k="school">Timetable</button></div>${classesH}</section>` +
     `<section class="stack"><div class="sect-head"><h2>Coming up</h2></div>${nextH}</section>` +
     `<section class="stack"><div class="sect-head"><h2>This month</h2><button class="btn ghost sm" data-act="tab" data-k="money">Money</button></div>${budgetCard(t.slice(0,7), true)}</section>`;
@@ -966,16 +965,16 @@ function parseReceipt(text){
 const NOTE = {seen:null};
 function notifyOn(){ return S.settings.notify && "Notification" in window && Notification.permission==="granted"; }
 async function enableNotify(){
-  if (!("Notification" in window)){ toast(/iPhone|iPad/.test(navigator.userAgent) ? "On iPhone, add Mantou to your home screen first, then turn this on from there." : "This browser can't show notifications."); return; }
+  if (!("Notification" in window)){ toast(/iPhone|iPad/.test(navigator.userAgent) ? "On iPhone, add OneExchange to your home screen first, then turn this on from there." : "This browser can't show notifications."); return; }
   const p = await Notification.requestPermission();
-  if (p==="granted"){ S.settings.notify = true; save("settings"); toast("Notifications on"); runChecks(); notify("Mantou notifications are on", "You'll hear about budgets, deadlines, trips and shared bills.", "hello"); }
+  if (p==="granted"){ S.settings.notify = true; save("settings"); toast("Notifications on"); runChecks(); notify("OneExchange notifications are on", "You'll hear about budgets, deadlines, trips and shared bills.", "hello"); }
   else { S.settings.notify = false; save("settings"); toast("Notifications are blocked. Allow them in your phone's settings for this site."); }
 }
 function sent(){ try { return JSON.parse(localStorage.getItem("xc.notified")||"{}"); } catch(e){ return {}; } }
 async function notify(title, body, key){
   const s = sent(); if (key && s[key]) return; if (key){ s[key] = Date.now(); try { localStorage.setItem("xc.notified", JSON.stringify(s)); } catch(e){} }
   if (!notifyOn()) return;
-  const opts = {body, icon:"icons/bun-192.png", badge:"icons/bun-192.png", tag:key||undefined};
+  const opts = {body, icon:"icons/icon-192.png", badge:"icons/icon-192.png", tag:key||undefined};
   try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) return reg.showNotification(title, opts); } catch(e){}
   try { new Notification(title, opts); } catch(e){}
 }
@@ -1060,7 +1059,7 @@ function viewMap(){
 }
 
 /* ---------- world travel map ----------
-   Countries light up as you travel: planned = faint orange, visited (date passed) = solid orange.
+   Countries light up as you travel: planned = faint accent, visited (date passed) = solid accent.
    Places come from Travel › World "stops" plus your trips (a trip with no stops of its own
    counts as one stop at its destination). The route joins dated stops in order, returning to
    your exchange city after each trip, with the way you travelled on each leg.
@@ -1236,10 +1235,10 @@ async function exportData(){
   // The Sheets secret opens the linked sheets, so it never goes into a file that might be shared.
   const data = Object.assign({}, S, {settings:Object.assign({}, S.settings)}); delete data.settings.gsync;
   const json = JSON.stringify({app:"exchange-companion",version:1,exportedAt:new Date().toISOString(),data},null,2);
-  const name = "mantou-backup-"+today()+".json", msg = document.getElementById("ioMsg");
+  const name = "oneexchange-backup-"+today()+".json", msg = document.getElementById("ioMsg");
   try {
     const file = new File([json], name, {type:"application/json"});
-    if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:"Mantou backup"}); if (msg) msg.textContent = "Backup shared."; return; }
+    if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:"OneExchange backup"}); if (msg) msg.textContent = "Backup shared."; return; }
   } catch(e){ if (e && e.name==="AbortError") return; }
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([json],{type:"application/json"})); a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href), 4000); if (msg) msg.textContent = "Backup downloaded.";
@@ -1247,7 +1246,7 @@ async function exportData(){
 document.getElementById("receiptFile").addEventListener("change", ev=>onReceipt(ev.target.files[0]));
 document.getElementById("importFile").addEventListener("change", ev=>{
   const f = ev.target.files[0]; if (!f) return; const r = new FileReader();
-  r.onload = () => { try { const j = JSON.parse(r.result); if (!j || !j.data || !j.data.settings) throw 0; const n = importBackup(j.data); save(...SECTIONS); toast(n ? `Added ${n} item${n>1?"s":""} from the backup` : "Everything in that backup is already here"); } catch(e){ const m = document.getElementById("ioMsg"); if (m) m.textContent = "That file isn't a Mantou backup."; } ev.target.value = ""; };
+  r.onload = () => { try { const j = JSON.parse(r.result); if (!j || !j.data || !j.data.settings) throw 0; const n = importBackup(j.data); save(...SECTIONS); toast(n ? `Added ${n} item${n>1?"s":""} from the backup` : "Everything in that backup is already here"); } catch(e){ const m = document.getElementById("ioMsg"); if (m) m.textContent = "That file isn't a OneExchange backup."; } ev.target.value = ""; };
   r.readAsText(f);
 });
 
@@ -1465,7 +1464,7 @@ function tripPlaces(id){
     ${ps.length?kinds.map(k=>`<section class="stack"><h3 class="row" style="gap:8px">${kindIc(k)}${esc(k)}</h3><div class="list">${ps.filter(p=>(p.kind||"Other")===k).sort((a,b)=>(a.visited?1:0)-(b.visited?1:0)).map(row).join("")}</div></section>`).join("")
       :`<div class="empty">Save the sights, restaurants and bars you want to hit in ${esc(tr.dest||"this trip")}, then drop them into a day.</div>`}
     <details class="card"><summary style="cursor:pointer;font-weight:500">Bringing places over from Wanderlog</summary><div class="small stack" style="margin-top:8px">
-      <div>Wanderlog doesn't let other apps read your trips, so Mantou can't pull them in by itself. The quickest way across: open your trip in Wanderlog, copy the place names (or Google Maps links) from your list, and tap <b>Paste a list</b> here. One place per line.</div>
+      <div>Wanderlog doesn't let other apps read your trips, so OneExchange can't pull them in by itself. The quickest way across: open your trip in Wanderlog, copy the place names (or Google Maps links) from your list, and tap <b>Paste a list</b> here. One place per line.</div>
       <div>Hotels go under Stays, so they show on your day plan and in the trip's costs.</div></div></details>`;
 }
 function renderPasteSheet(root){
@@ -1703,7 +1702,7 @@ function act(a, ds, el, ev){
     case "shSeg": SH.seg = ds.k; render(); break;
     case "invite": { const tid = SH.open, tr = shTrip(tid);
       makeInvite(tid).then(url=>{
-        const text = "Join our trip \""+(tr?tr.name:"")+"\" in Mantou. The link works for 14 days: ";
+        const text = "Join our trip \""+(tr?tr.name:"")+"\" in OneExchange. The link works for 14 days: ";
         if (navigator.share) navigator.share({title:tr?tr.name:"Trip", text, url}).catch(()=>{});
         else navigator.clipboard.writeText(url).then(()=>toast("Invite link copied. It works for 14 days"),()=>toast(url));
       }, ()=>toast("Couldn't make an invite link. Check your connection."));
