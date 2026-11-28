@@ -448,7 +448,11 @@ function topBar(title, back){
   // Same header on every page: title on the left, Back on sub-pages
   return `<header class="top${window.scrollY>4?" stuck":""}" id="topbar"><h1>${title==="OneExchange"?'<img class="top-mark" src="icons/mark-gradient.svg" alt="" width="22" height="25">':""}${esc(title)}</h1><div class="top-r">${back||""}</div></header>`;
 }
-function renderTop(){}   // the header no longer shows save state
+function renderTop(){}
+// Belt and braces for iPhone: if anything ever scrolls sideways (page or sheet), put it straight back
+document.addEventListener("scroll", e=>{ const t = e.target;
+  if (t && t.scrollLeft) t.scrollLeft = 0;
+  if (window.scrollX) window.scrollTo(0, window.scrollY); }, {capture:true, passive:true});   // the header no longer shows save state
 addEventListener("scroll", ()=>{ const el = document.getElementById("topbar"); if (el) el.classList.toggle("stuck", window.scrollY>4); }, {passive:true});
 
 /* Liquid glass lens under the current tab. It slides to the new tab, stretching mid-way like a drop of liquid. */
