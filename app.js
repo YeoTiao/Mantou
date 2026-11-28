@@ -509,16 +509,19 @@ function renderTabs(){
   document.getElementById("tabs").innerHTML = TABS.map(([k,l,ic])=>`<button data-act="tab" data-k="${esc(k)}"${ui.tab===k?' aria-current="page"':""}>${ic}<span>${l}</span></button>`).join("");
   requestAnimationFrame(()=>moveGlass(true));
 }
+// The app scrolls inside #app, between a header and tab bar that never move, like a native app.
+// The browser page itself never scrolls, so on iPhone the address bar and tab bar stay put.
+const SC = () => document.getElementById("app");
 function topBar(title, back){
   // Same header on every page: title on the left, Back on sub-pages
-  return `<header class="top${window.scrollY>4?" stuck":""}" id="topbar"><h1>${title==="OneExchange"?'<img class="top-mark" src="icons/mark-gradient.svg" alt="" width="22" height="25">':""}${esc(title)}</h1><div class="top-r">${ui.tab==="money"?syncBadge():""}${back||""}</div></header>`;
+  return `<header class="top${SC().scrollTop>4?" stuck":""}" id="topbar"><h1>${title==="OneExchange"?'<img class="top-mark" src="icons/mark-gradient.svg" alt="" width="22" height="25">':""}${esc(title)}</h1><div class="top-r">${ui.tab==="money"?syncBadge():""}${back||""}</div></header>`;
 }
 function renderTop(){}
 // Belt and braces for iPhone: if anything ever scrolls sideways (page or sheet), put it straight back
 document.addEventListener("scroll", e=>{ const t = e.target;
   if (t && t.scrollLeft) t.scrollLeft = 0;
   if (window.scrollX) window.scrollTo(0, window.scrollY); }, {capture:true, passive:true});   // the header no longer shows save state
-addEventListener("scroll", ()=>{ const el = document.getElementById("topbar"); if (el) el.classList.toggle("stuck", window.scrollY>4); }, {passive:true});
+document.addEventListener("scroll", e=>{ if (e.target.id!=="app") return; const el = document.getElementById("topbar"); if (el) el.classList.toggle("stuck", e.target.scrollTop>4); }, {capture:true, passive:true});
 
 /* Liquid glass lens under the current tab. It slides to the new tab, stretching mid-way like a drop of liquid. */
 function moveGlass(animate){
@@ -2226,7 +2229,7 @@ function growFrom(el, rect){
 // Stage the focus: the page behind a sheet shrinks a little and dims, like a card set down behind it.
 function stage(on){
   const app = document.getElementById("app");
-  if (on) app.style.transformOrigin = `50% ${Math.round(scrollY + innerHeight/2)}px`;
+  if (on) app.style.transformOrigin = "50% 50%";
   document.body.classList.toggle("staged", on);
 }
 // Page changes. "fade" crossfades with a blur (tabs and switches); "expand" grows the tapped
@@ -2242,7 +2245,7 @@ function transition(kind, from, update, findTarget){
   });
   t.finished.finally(()=>{ delete html.dataset.vt; document.querySelectorAll("#app, #app [style*=view-transition-name]").forEach(x=>x.style.viewTransitionName = ""); });
 }
-const FADE_ACTS = new Set(["tab","tseg","tripSeg","shSeg","day","month","mScreen","mView","mStep"]);
+const FADE_ACTS = new Set(["tab","tseg","tripSeg","shSeg","day","month","mView","mStep"]);
 function navigate(a, ds, el, run){
   const app = document.getElementById("app"), q = s => app.querySelector(s);
   if (FADE_ACTS.has(a)) return transition("fade", null, run);
@@ -2268,8 +2271,8 @@ const resist = (d, size) => (1 - 1/(Math.abs(d)*0.55/size + 1)) * size * Math.si
 function rbScroller(t){
   const sh = t.closest(".sheet"); if (sh) return {el:sh, top:sh.scrollTop<=0, bottom:sh.scrollTop+sh.clientHeight>=sh.scrollHeight-1};
   if (t.closest(".scrim,.leaflet-container,nav.tabs")) return null;
-  const app = document.getElementById("app"), se = document.scrollingElement;
-  return {el:app, top:se.scrollTop<=0, bottom:se.scrollTop+innerHeight>=se.scrollHeight-1};
+  const app = SC();
+  return {el:app, top:app.scrollTop<=0, bottom:app.scrollTop+app.clientHeight>=app.scrollHeight-1};
 }
 document.addEventListener("touchstart", e=>{
   RB.on = false; RB.el = null; if (e.touches.length!==1 || !MOTION() || document.body.classList.contains("staged") && !e.target.closest(".sheet")) return;
@@ -2293,6 +2296,29 @@ function rbRelease(){
   if (off) el.animate([{transform:`translateY(${off}px)`}, {transform:"translateY(0)"}], {duration:520, easing:"cubic-bezier(0.25, 1.25, 0.5, 1)"});
 }
 document.addEventListener("touchend", rbRelease); document.addEventListener("touchcancel", rbRelease);
+
+// Swipe back: on a Money sub-screen, drag from the left edge to go back, like iOS
+const SW = {on:false, x0:0, y0:0, dx:0, go:false};
+const swipeBackTo = () => ui.tab==="money" && ui.mScreen ? (ui.mScreen==="group" ? "groups" : "dash") : null;
+document.addEventListener("touchstart", e=>{
+  SW.on = false; if (e.touches.length!==1 || sheet || !swipeBackTo()) return;
+  const t = e.touches[0]; if (t.clientX > 28) return;
+  Object.assign(SW, {on:true, x0:t.clientX, y0:t.clientY, dx:0, go:false});
+}, {passive:true});
+document.addEventListener("touchmove", e=>{
+  if (!SW.on) return; const t = e.touches[0], dx = t.clientX - SW.x0, dy = t.clientY - SW.y0;
+  if (!SW.go){ if (Math.abs(dy) > 12 && Math.abs(dy) > dx){ SW.on = false; return; } if (dx < 10) return; SW.go = true; }
+  if (e.cancelable) e.preventDefault();
+  SW.dx = Math.max(0, dx); SC().style.transform = `translateX(${SW.dx}px)`; SC().style.transition = "none";
+}, {passive:false});
+function swipeEnd(){
+  if (!SW.on) return; SW.on = false; const app = SC(); app.style.transition = "";
+  if (!SW.go){ app.style.transform = ""; return; }
+  const dx = SW.dx; app.style.transform = "";
+  if (dx > Math.min(110, innerWidth*0.28)){ const k = swipeBackTo(); ui.mScreen = k==="dash" ? null : k; render(); if (MOTION()) [...app.children].forEach(el=>el.animate([{transform:"translateX(-28px)", opacity:.4}, {transform:"none", opacity:1}], {duration:280, easing:EASE})); }
+  else if (MOTION()) app.animate([{transform:`translateX(${dx}px)`}, {transform:"none"}], {duration:260, easing:EASE});
+}
+document.addEventListener("touchend", swipeEnd); document.addEventListener("touchcancel", swipeEnd);
 
 // Pulse to confirm: the item that was just saved or ticked glows once.
 function pulse(id){ ui.flash = {id, until:Date.now()+4000}; requestAnimationFrame(applyPulse); }
@@ -2339,6 +2365,8 @@ document.addEventListener("visibilitychange", ()=>placeGradient());
 // The library samples a picture of the page, so the picture is retaken (off the main path, when idle) after the page changes.
 function glassCapture(){
   return html2canvas(document.body, {scale:1, useCORS:true, allowTaint:false, backgroundColor:"#010102", logging:false,
+    // the copy lays the whole page out at full height, so the snapshot covers everything and the glass follows #app's scroll
+    onclone: d => { d.documentElement.classList.add("snap"); const a = d.getElementById("app"); if (a) a.scrollTop = 0; },
     ignoreElements: el => el.matches && el.matches("nav.tabs,.glass-container,.toast,.scrim,.sg-host,.leaflet-container")});
 }
 function setupGlassBar(){
@@ -2380,7 +2408,7 @@ function refreshGlass(){
         gl.bindTexture(gl.TEXTURE_2D, r.texture);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, snap);
         gl.uniform2f(r.textureSizeLoc, snap.width, snap.height);
-        gl.uniform1f(r.pageHeightLoc, Math.max(document.body.scrollHeight, document.documentElement.scrollHeight));
+        gl.uniform1f(r.pageHeightLoc, SC().scrollHeight);
         gl.uniform1f(r.viewportHeightLoc, innerHeight);
         b.render && b.render();
       }).catch(()=>{});
@@ -2393,6 +2421,21 @@ function effects(){
   refreshGlass();
 }
 
+const SCROLL = {key:null, mem:{}};
+function viewKey(){
+  const t = ui.tab;
+  if (t==="money") return t+":"+(ui.mScreen||"dash")+(ui.mScreen==="group" ? ":"+ui.mGroup : "");
+  if (t==="travel") return t+":"+ui.travelSeg+":"+(ui.openTrip||"")+":"+(SH.open||"");
+  if (t==="more") return t+":"+(ui.more||"");
+  return t;
+}
+// Opening a screen starts at its top; coming back finds it where you left it
+const freshScreen = () => { delete SCROLL.mem[viewKey()]; };
+// Money's screens slide in from the right and back out to the left, like a native app
+function slide(back){
+  if (!MOTION()) return; const app = SC();
+  [...app.children].forEach(el=>el.animate([{transform:`translateX(${back?-28:28}px)`, opacity:0}, {transform:"none", opacity:1}], {duration:320, easing:EASE}));
+}
 function render(){
   const gated = !["in","local","offline"].includes(AUTH.state) && !(AUTH.state==="loading" && localOwner());
   document.querySelector("nav.tabs").hidden = gated;
@@ -2400,7 +2443,14 @@ function render(){
   if (AUTH.state==="in" && AUTH.unameLoaded && !AUTH.username){ document.querySelector("nav.tabs").hidden = true; document.getElementById("app").innerHTML = viewPickName(); paintName(); return; }
   renderTabs();
   const v = {home:viewHome, money:viewMoney, travel:viewTravel, school:viewSchool, more:viewMore}[ui.tab] || viewHome;
-  document.getElementById("app").innerHTML = v();
+  const app = SC(), key = viewKey(), was = SCROLL.key;
+  if (was && was!==key) SCROLL.mem[was] = app.scrollTop;
+  // a redraw from new data keeps the box you're typing in, and where the cursor is
+  const fo = document.activeElement, foId = fo && fo.id && app.contains(fo) && /^(INPUT|TEXTAREA)$/.test(fo.tagName) ? fo.id : null, sel = foId ? [fo.selectionStart, fo.selectionEnd] : null;
+  app.innerHTML = v();
+  if (foId && was===key){ const n = document.getElementById(foId); if (n){ n.focus({preventScroll:true}); try { n.setSelectionRange(sel[0], sel[1]); } catch(e){} } }
+  // Each screen keeps where it was scrolled to. New data on the same screen never moves it.
+  if (was!==key){ app.scrollTop = SCROLL.mem[key] || 0; SCROLL.key = key; }
   if (ui.tab==="more" && ui.more==="map") mountMap();
   if (ui.tab==="travel" && ui.travelSeg==="world") mountWorld();
   if (ui.flash) applyPulse();
@@ -2423,7 +2473,8 @@ function act(a, ds, el, ev){
     case "undoAdd": { const id = ds.id;
       if (id.startsWith("del:")){ const r = ui.lastDeleted; ui.toast = null; ui.toastUndo = null; renderToast(); if (r && "del:"+r.id===id && !S.expenses.some(e=>e.id===r.id)){ S.expenses.push(r); ui.lastDeleted = null; save("expenses"); toast("Expense restored"); } break; }
       if (id.startsWith("g:")){ const [, gid, eid] = id.split(":"); ui.toast = null; ui.toastUndo = null; renderToast(); shWrite("sharedExp", gid, {id:eid}, true); break; } gsTomb("expenses", id); S.expenses = S.expenses.filter(e=>e.id!==id); ui.toast = null; ui.toastUndo = null; renderToast(); save("expenses"); break; }
-    case "mScreen": ui.mScreen = ds.k==="dash" ? null : ds.k; if (ds.view) ui.mView = ds.view; if (ds.k==="expenses"){ ui.mf = ds.f || "all"; ui.mDate = today(); ui.mSel = null; } render(); window.scrollTo(0,0); break;
+    case "mScreen": { const back = ds.k==="dash" || ds.k==="groups" && ui.mScreen==="group"; ui.mScreen = ds.k==="dash" ? null : ds.k; if (ds.view) ui.mView = ds.view; if (ds.k==="expenses"){ ui.mf = ds.f || "all"; ui.mDate = today(); ui.mSel = null; }
+      if (!back) freshScreen(); render(); slide(back); break; }
     case "mView": ui.mView = ds.k; render(); break;
     case "mStep": { const d = ui.mDate || today(), n = Number(ds.d), v = ui.mView || "day";
       if (v==="day") ui.mDate = addDays(d, n); else if (v==="week") ui.mDate = addDays(d, 7*n);
@@ -2435,9 +2486,12 @@ function act(a, ds, el, ev){
     case "mCatP": ui.mCatP = ds.k; render(); break;
     case "mExport": exportCsv(); break;
     case "mBudgetSet": openSheet("budget", null, null, el); break;
-    case "mGroup": ui.mScreen = "group"; ui.mGroup = ds.id; SH.open = ds.id; render(); window.scrollTo(0,0); break;
-    case "mShared": ui.tab = "travel"; ui.travelSeg = "friends"; ui.openTrip = null; SH.open = ds.id || null; SH.seg = "plan"; render(); window.scrollTo(0,0); break;
-    case "tab": if (ds.k==="money" && ui.tab==="money") ui.mScreen = null; ui.tab = ds.k; ui.more = null; try{localStorage.setItem("xc.tab",ds.k);}catch(e){} render(); window.scrollTo(0,0); break;
+    case "mGroup": ui.mScreen = "group"; ui.mGroup = ds.id; SH.open = ds.id; freshScreen(); render(); slide(false); break;
+    case "mShared": ui.tab = "travel"; ui.travelSeg = "friends"; ui.openTrip = null; SH.open = ds.id || null; SH.seg = "plan"; freshScreen(); render(); break;
+    case "tab": { const again = ui.tab===ds.k;
+      // tapping the tab you're on goes back to its first screen, or to the top of it
+      if (again && SC().scrollTop>4 && !(ds.k==="money" && ui.mScreen) && !(ds.k==="more" && ui.more)){ SC().scrollTo({top:0, behavior:MOTION()?"smooth":"auto"}); break; }
+      if (ds.k==="money" && again) ui.mScreen = null; ui.more = null; ui.tab = ds.k; try{localStorage.setItem("xc.tab",ds.k);}catch(e){} render(); break; }
     case "close": closeSheet(); break;
     case "add": { const preset = {}; if (ds.trip) preset.tripId = ds.trip; if (ds.kind) preset.kind = ds.kind; if (ds.date){ if (ds.sec==="plans"||ds.sec==="sharedPlans") preset.date = ds.date; if (ds.sec==="trips"){ preset.start = ds.date; preset.end = ds.end||ds.date; } if (ds.sec==="flights") preset.dep = ds.date+"T09:00"; if (ds.sec==="stays"){ preset.checkin = ds.date; preset.checkout = ds.end||ds.date; } }
       if (ds.day!=null) preset.day = ds.day; openSheet(ds.sec==="expenses" ? "qlog" : ds.sec,null,preset,el); break; }
@@ -2454,9 +2508,9 @@ function act(a, ds, el, ev){
     case "settings": openSheet("settings", null, null, el); break;
     case "month": { const [y,m] = ui.month.split("-").map(Number); const d = new Date(y, m-1+Number(ds.d), 1); ui.month = d.getFullYear()+"-"+pad(d.getMonth()+1); render(); break; }
     case "tseg": ui.travelSeg = ds.k; ui.openTrip = null; SH.open = null; render(); break;
-    case "trip": ui.tab = "travel"; ui.travelSeg = "trips"; if (ui.openTrip!==ds.id) ui.tripSeg = "plan"; ui.openTrip = ds.id || null; render(); window.scrollTo(0,0); break;
+    case "trip": ui.tab = "travel"; ui.travelSeg = "trips"; if (ui.openTrip!==ds.id) ui.tripSeg = "plan"; ui.openTrip = ds.id || null; if (ds.id) freshScreen(); render(); break;
     case "day": ui.schoolDay = Number(ds.i); render(); break;
-    case "more": ui.tab = "more"; ui.more = ds.k || null; render(); window.scrollTo(0,0); break;
+    case "more": ui.tab = "more"; ui.more = ds.k || null; if (ds.k) freshScreen(); render(); break;
     case "tripSeg": ui.tripSeg = ds.k; render(); break;
     case "pastePlaces": openSheet("paste", null, {tripId:ds.trip}); break;
     case "schedPlace": { const p = S.places.find(x=>x.id===ds.id), tr = p && S.trips.find(x=>x.id===p.tripId); if (!p) break;
@@ -2472,7 +2526,7 @@ function act(a, ds, el, ev){
       // a settlement is a transfer: it zeroes the balance and doesn't count as spending
       save("expenses"); toast("Settled with "+n); break; }
     case "copy": { const v = ds.v; navigator.clipboard.writeText(v).then(()=>toast("Copied"),()=>toast(v)); break; }
-    case "shOpen": SH.open = ds.id || null; SH.seg = "plan"; render(); window.scrollTo(0,0); break;
+    case "shOpen": SH.open = ds.id || null; SH.seg = "plan"; if (ds.id) freshScreen(); render(); break;
     case "shSeg": SH.seg = ds.k; render(); break;
     case "invite": { const tid = SH.open, tr = shTrip(tid);
       makeInvite(tid).then(url=>{
@@ -2521,7 +2575,9 @@ document.addEventListener("keydown", ev=>{ if (ev.key==="Escape" && sheet) close
     if (/^[0-9.]$/.test(ev.key)){ qKey(ev.key); ev.preventDefault(); } else if (ev.key==="Backspace"){ qKey("del"); ev.preventDefault(); } }
 });
 // Search on the Expenses screen updates the results without redrawing the box you're typing in
-document.addEventListener("input", ev=>{ if (ev.target && ev.target.id==="mq"){ ui.mq = ev.target.value; const r = document.getElementById("mRes"); if (r) r.innerHTML = expBody(); } });
+// Search waits for a pause in typing, and only the results redraw, so the keyboard stays up
+let mqT = null;
+document.addEventListener("input", ev=>{ if (ev.target && ev.target.id==="mq"){ ui.mq = ev.target.value; clearTimeout(mqT); mqT = setTimeout(()=>{ const r = document.getElementById("mRes"); if (r) r.innerHTML = expBody(); }, 180); } });
 
 initStore();
 })();
