@@ -330,11 +330,8 @@ const SCHEMA = {
     {k:"kind",label:"Counts as",type:"select",opts:()=>[["","Pick for me"],["living","Living costs"],["travel","Travel"],["pre","Before you left"]]},
     {k:"paidWith",label:"Paid with",type:"select",opts:()=>[["","Not saying"]].concat(METHODS().map(m=>[m,m]))},
     {k:"group",label:"Sheet type",type:"select",opts:()=>[["","Auto"]].concat(SHEET_GROUPS.map(x=>[x,x])),hint:"Daily, Monthly, Pre-Trip or Travel in your budget sheet"},{k:"city",label:"City / country",type:"text"}]},
-  trips:{title:"Trip", fields:[{k:"name",label:"Trip name",type:"text",full:true,hint:"Leave it empty to name the trip after its stops"},{k:"start",label:"Start",type:"date",req:true},{k:"end",label:"End",type:"date",req:true},
+  trips:{title:"Trip", fields:[{k:"name",label:"Trip name",type:"text",full:true,hint:"Leave it empty to name the trip after its stops"},{k:"start",label:"Start date",type:"range",req:true,full:true},{k:"end",label:"End date",type:"rangeEnd",req:true},
     {k:"route",label:"Stops",type:"route",full:true,onlyNew:true},
-    {k:"fromCity",label:"Leaving from",type:"text",onlyEdit:true,hint:"Empty means wherever you are then"},{k:"fromCC",label:"Country",type:"select",opts:()=>[["","Where you'll be then"]].concat(COUNTRY_OPTS().filter(([k])=>k)),onlyEdit:true},
-    {k:"toCity",label:"Ending in",type:"text",onlyEdit:true,hint:"Empty means wherever you'll be next"},{k:"toCC",label:"Country",type:"select",opts:()=>[["","Where you'll be then"]].concat(COUNTRY_OPTS().filter(([k])=>k)),onlyEdit:true},
-    {k:"transportBack",label:"Last leg by",type:"select",opts:()=>[["","Same as the leg before"]].concat(TRANSPORT.map(([k,i,l])=>[k,l])),onlyEdit:true},
     {k:"budget",label:"Trip budget (home currency)",type:"number"},{k:"wanderlog",label:"Wanderlog trip link",type:"text",full:true,hint:"In Wanderlog, tap Share › Copy link and paste it here"},{k:"note",label:"Notes",type:"textarea",full:true}]},
   plans:{title:"Plan", fields:[{k:"title",label:"What",type:"text",req:true,full:true},{k:"date",label:"Date",type:"date",req:true},{k:"time",label:"Time",type:"time"},{k:"place",label:"Where",type:"text",full:true},{k:"note",label:"Notes",type:"textarea",full:true}]},
   flights:{title:"Flight", fields:[{k:"from",label:"From (airport code)",type:"text",req:true,upper:true},{k:"to",label:"To (airport code)",type:"text",req:true,upper:true},
@@ -445,19 +442,21 @@ function drawSheet(){
     else if (f.type==="weights"){ const w = (v && typeof v==="object") ? v : {}, mode = (rec && rec.splitMode) || "equal";
       return `<div class="${esc(cls)}" id="${esc(id)}" data-weights${mode==="equal"?" hidden":""}><span class="small" style="font-weight:500;color:var(--fg2)">${esc(f.label)}</span><div class="fields">${f.opts().map(m=>`<div class="field"><label for="${esc(id+"_"+m)}">${esc(m)}</label><input id="${esc(id+"_"+m)}" data-n="${esc(m)}" type="number" step="any" inputmode="decimal" placeholder="0" value="${esc(w[m]!=null?w[m]:"")}"></div>`).join("")}</div><span class="hint" id="wHint"></span></div>`; }
     else if (f.type==="route") return routeField();
+    else if (f.type==="range") return rangeField(v, val(sc.fields.find(x=>x.k==="end")));
+    else if (f.type==="rangeEnd") return "";
     else if (f.type==="checkbox") return `<div class="${esc(cls)}"><input type="checkbox" id="${esc(id)}"${v?" checked":""}><label for="${esc(id)}" style="color:var(--fg)">${esc(f.label)}</label></div>`;
     else input = `<input id="${esc(id)}" type="${esc(f.type)}"${f.type==="number"?' step="any" inputmode="decimal"':""} value="${esc(v)}"${f.req?" required":""}${f.upper?' style="text-transform:uppercase"':""}>`;
     return `<div class="${esc(cls)}"><label for="${esc(id)}">${esc(f.label)}${f.req?"":' <span style="font-weight:400">(optional)</span>'}</label>${input}${f.hint?`<span class="hint">${esc(f.hint)}</span>`:""}</div>`;
   }).join("");
   root.innerHTML = `<div class="scrim" data-act="scrim"><form class="sheet" id="sheetForm" role="dialog" aria-modal="true" aria-label="${esc(sc.title)}">
-    <div class="row between"><h2>${rec?"Edit":"Add"} ${esc(sc.title.toLowerCase())}</h2><button type="button" class="btn ghost" data-act="close">Cancel</button></div>
+    <div class="row between sheet-head"><button type="button" class="btn ghost" data-act="close">Cancel</button><h2>${rec?"Edit":"Add"} ${esc(sc.title.toLowerCase())}</h2><button class="btn primary sm" type="submit">Save</button></div>
     <div class="fields">${fh}</div>
     <div id="formErr" class="small" style="color:var(--bad)"></div>
     <div class="row between">${(()=>{ if (!rec) return "<span></span>";
       const tr = shared ? shTrip(sheet.sec==="sharedTrips" ? rec.id : SH.open) : null;
       if (shared && sheet.sec!=="sharedTrips" && !canChange(rec, tr)) return "<span></span>";
       const leave = sheet.sec==="sharedTrips" && !amOwner(tr);
-      return `<button type="button" class="btn danger" data-act="del">${sheet.confirmDelete?(leave?"Tap again to leave":"Tap again to delete"):(leave?"Leave trip":"Delete")}</button>`; })()}<button class="btn primary" type="submit">Save</button></div>
+      return `<button type="button" class="btn danger" data-act="del">${sheet.confirmDelete?(leave?"Tap again to leave":"Tap again to delete"):(leave?"Leave trip":"Delete")}</button>`; })()}</div>
   </form></div>`;
   const first = root.querySelector("input,select,textarea"); if (first && !rec) setTimeout(()=>first.focus(),30);
   const freeG = rec && (sheet.sec==="trips" ? sharedOf(rec) : sheet.sec==="sharedTrips" && groupKind(rec)==="trip" ? rec : null);
@@ -1472,9 +1471,8 @@ function tripList(){
     ${shared.length && !myName()?`<div class="banner"><span>Add the name your friends know you by</span><button class="btn sm" data-act="settings">Set my name</button></div>`:""}
     ${nowCard()}
     <section class="stack"><h2>Upcoming</h2>${up.length?`<div class="list">${up.map(row).join("")}</div>`:`<div class="empty">No trips planned yet</div>`}</section>
-    <section class="stack"><div class="sect-head"><h2>Ideas</h2><button class="btn ghost sm" data-act="add" data-sec="bucket">Add</button></div>${ideas.length?`<div class="list">${ideas.map(b=>`<div class="item static"><button class="main plain" data-act="edit" data-sec="bucket" data-id="${esc(b.id)}"><div class="t">${esc([b.city,b.country].filter(Boolean).join(", "))}</div><div class="s">${esc([b.tierG, b.start&&b.end?fmtD(b.start)+" – "+fmtD(b.end):"", b.todo].filter(Boolean).join(", "))}</div></button><button class="btn sm" data-act="ideaTrip" data-id="${esc(b.id)}">Plan</button></div>`).join("")}</div>`:`<div class="empty">Places you'd like to go</div>`}</section>
     <section class="stack"><div class="sect-head"><h2>Other bookings</h2><span class="row" style="gap:4px"><button class="btn ghost sm" data-act="paste">Paste</button><button class="btn ghost sm" data-act="add" data-sec="flights">Add flight</button><button class="btn ghost sm" data-act="add" data-sec="stays">Add stay</button></span></div>${pasteCard()}${fl.length||stays.length?`<div class="list">${stays.map(stayRow).join("")}${fl.map(flightRow).join("")}</div>`:`<div class="empty">Student housing and flights out go here</div>`}</section>
-    <section class="stack"><div class="sect-head"><h2>Saved places</h2><span class="row" style="gap:4px"><button class="btn ghost sm" data-act="nearMe">Near me</button><button class="btn ghost sm" data-act="add" data-sec="places">Add</button></span></div>${ui.nearMe?suggestBlock(ui.nearMe, {city:"", label:"Near you"}):""}${spots.length?`<div class="list">${spots.slice(0,4).map(placeItem).join("")}</div>${spots.length>4?`<details><summary class="small muted" style="cursor:pointer">${spots.length-4} more</summary><div class="list" style="margin-top:8px">${spots.slice(4).map(placeItem).join("")}</div></details>`:""}`:`<div class="empty">Food, study spots and sights</div>`}</section>
+    <section class="stack"><div class="sect-head"><h2>Saved places</h2><span class="row" style="gap:4px"><button class="btn ghost sm" data-act="add" data-sec="places">Add</button></span></div>${spots.length?`<div class="list">${spots.slice(0,4).map(placeItem).join("")}</div>${spots.length>4?`<details><summary class="small muted" style="cursor:pointer">${spots.length-4} more</summary><div class="list" style="margin-top:8px">${spots.slice(4).map(placeItem).join("")}</div></details>`:""}`:`<div class="empty">Food, study spots and sights</div>`}</section>
     ${past.length?`<section class="stack"><h2>Past trips</h2><div class="list">${past.map(row).join("")}</div></section>`:""}`;
 }
 const placeItem = p => `<div class="item static"><button class="main plain" data-act="edit" data-sec="places" data-id="${esc(p.id)}"><div class="t">${esc(p.name)}${p.visited?' <span class="tag good">Been</span>':""}</div><div class="s">${esc([p.kind,p.city].filter(Boolean).join(", "))}</div></button>${p.address||p.name?`<a class="btn ghost sm" href="${esc(mapsQ({name:p.name,address:p.address,city:p.city}))}" target="_blank" rel="noopener">Map</a>`:""}</div>`;
@@ -1515,8 +1513,8 @@ function tripDetail(id){
     return `<div class="daygroup row between"><span>Day ${i+1}: ${fmtDW(d)}${city?" in "+esc(city):""}${wx?` <span class="muted">${esc(wx)}</span>`:""}</span><button class="btn ghost sm" data-act="add" data-sec="${g?"sharedPlans":"plans"}"${g?"":` data-trip="${esc(id)}"`} data-date="${esc(d)}">Add</button></div>${items.map(x=>x.h).join("")||`<div class="item static small muted">Free day</div>`}${night?`<div class="night">${svg("bed","sm")}Sleeping at ${esc(night.name)}</div>`:d<tr.end?`<div class="night none">${svg("bed","sm")}Nowhere booked for tonight</div>`:""}`;
   }).join("");
   const seg = ui.tripSeg||"plan";
-  const tabs = g ? [["plan","Plan"],["ideas","Ideas"],["places","Places"],["pack","Pack"],["money","Money"]] : [["plan","Plan"],["places","Places"],["pack","Pack"],["money","Money"]];
-  if (!g && ui.tripSeg==="ideas") ui.tripSeg = "plan";
+  const tabs = [["plan","Plan"],["places","Places"],["pack","Pack"],["money","Money"]];
+  if (ui.tripSeg==="ideas") ui.tripSeg = "plan";
   const segH = `<div class="seg" role="group" aria-label="Trip view">${tabs.map(([k,l])=>`<button data-act="tripSeg" data-k="${esc(k)}" aria-pressed="${esc(seg===k)}">${l}</button>`).join("")}</div>`;
   const unsched = S.places.filter(p=>p.tripId===id && !p.visited && !plans.some(x=>x.placeId===p.id)).length;
   const routeS = `<section class="stack"><div class="sect-head"><h2>Route</h2><button class="btn ghost sm" data-act="add" data-sec="stops" data-trip="${esc(id)}" data-date="${esc(lastDate<tr.end?addDays(lastDate,1):tr.end)}">Add stop</button></div><div class="list route">${routeH}</div></section>`;
@@ -1524,8 +1522,7 @@ function tripDetail(id){
   const freeS = g && tr.end>=today() && (g.memberUids||[]).length>1 ? `<section class="stack"><h2>Who's free</h2>${whoFreeHtml(g.id, tr.start, tr.end)}</section>` : "";
   let body;
   if (seg==="money") body = g ? shMoney(g.id) : tripMoney(id);
-  else if (seg==="ideas" && g) body = ideasView(g);
-  else if (seg==="places") body = tripPlaces(id) + tripSuggest(tr);
+  else if (seg==="places") body = tripPlaces(id);
   else if (seg==="pack") body = tripPack(tr);
   else body = routeS + (g ? othersRoutes(g, tr) + freeS : "") + bookS + entryHtml(tr) + (unsched?`<button class="btn sm" data-act="tripSeg" data-k="places" style="align-self:flex-start">${unsched} saved place${unsched>1?"s":""} not in a day yet</button>`:"") +
     `<section class="stack"><h2>Day by day</h2><div class="list tl">${dayH}</div></section>`;
@@ -2549,26 +2546,8 @@ function nearbyBlock(st, ll, city){
   const groups = NEAR_CATS.map(([c,l])=>{ const xs = r.list.filter(x=>x.cat===c && !pinned.has(x.id)).slice(0, c==="food"?4:2); return xs.length ? `<h3>${esc(l)}</h3><div class="list">${xs.map(row).join("")}</div>` : ""; }).join("");
   return (pins.length ? `<h3>Yours</h3><div class="list">${pins.map(row).join("")}</div>` : "") + (groups || `<div class="empty">Nothing found within 900 m</div>`);
 }
-// Sights, food and shops to save to a trip, around a stop or around you
-function suggestBlock(ll, o){
-  const tab = ui.sugTab || "sights", city = o.city||"";
-  const tabs = `<div class="seg" role="group" aria-label="Suggestions">${[["sights","Sights"],["food","Food"],["shops","Everyday"]].map(([k,l])=>`<button data-act="sugTab" data-k="${k}" aria-pressed="${esc(tab===k)}">${l}</button>`).join("")}</div>`;
-  const r = tab==="sights" ? cached("wiki", ll, ()=>wikiSights(ll)) : cached("osm2", ll, ()=>overpass(ll, 1500));
-  let list = r.list;
-  if (list && tab!=="sights") list = list.filter(x=>tab==="food" ? x.cat==="food" : /supermarket|pharmacy|laundry|atm|transit/.test(x.cat)).slice(0, 12);
-  const saved = new Set(S.places.filter(p=>!o.tripId || p.tripId===o.tripId).map(p=>p.name.toLowerCase()));
-  const row = x => `<div class="item static"><div class="main"><div class="t">${esc(x.name)}</div><div class="s">${esc([x.sub, x.m?walk(x.m):""].filter(Boolean).join(", "))}</div></div><span class="row" style="gap:4px;flex-wrap:nowrap"><a class="btn ghost sm" href="${esc(x.link||reviewsUrl(x.name, city))}" target="_blank" rel="noopener">${x.link?"Read":"See reviews"}</a>${saved.has(x.name.toLowerCase())?'<span class="tag good">Saved</span>':`<button class="btn sm" data-act="sugSave" data-n="${esc(x.name)}" data-k="${esc(tab==="sights"?"Sight":tab==="food"?"Food":"Shop")}" data-trip="${esc(o.tripId||"")}" data-city="${esc(city)}" data-link="${esc(x.link||"")}">Save</button>`}</span></div>`;
-  return `<section class="stack"><div class="sect-head"><h2>${esc(o.label||"Suggestions")}</h2></div>${tabs}${list ? (list.length ? `<div class="list">${list.map(row).join("")}</div>` : `<div class="empty">Nothing found nearby</div>`) : nearWait(r)}</section>`;
-}
-// Where a place is, from the coordinates already looked up (asks OpenStreetMap once if not)
 function placeLL(q){ if (!q) return null; if (Array.isArray(GEO[q])) return GEO[q]; if (GEO[q]===undefined && !MAP.queue.includes(q)){ MAP.queue.push(q); geoNext(); } return null; }
 const geoWait = q => `<div class="empty" data-geo="${esc(q)}">${GEO[q]===null ? "Couldn't find this address on the map" : "Finding it on the map…"}</div>`;
-function tripSuggest(tr){
-  const stops = tripStops(tr); if (!stops.length) return "";
-  const cur = stops.find(x=>x.id===ui.sugStop) || stops[0], q = stopQuery(cur), ll = placeLL(q);
-  const pick = stops.length>1 ? `<div class="chips" role="group" aria-label="Stop">${stops.map(x=>`<button class="chip" data-act="sugStop" data-id="${esc(x.id)}" aria-pressed="${esc(x.id===cur.id)}">${esc(placeName(x))}</button>`).join("")}</div>` : "";
-  return pick + (ll ? suggestBlock(ll, {tripId:tr.id, city:placeName(cur), label:"Suggestions in "+placeName(cur)}) : `<section class="stack"><h2>Suggestions in ${esc(placeName(cur))}</h2>${geoWait(q)}</section>`);
-}
 function stayCity(st){ const tr = S.trips.find(t=>st.checkin>=t.start && st.checkin<=t.end); const w = whereOn(st.checkin); return {city: w ? w.city : "", cc: w ? w.cc : "", tr}; }
 function stayView(id){
   const st = S.stays.find(x=>x.id===id); if (!st){ ui.openStay = null; return ui.openTrip ? tripDetail(ui.openTrip) : tripList(); }
@@ -3106,20 +3085,41 @@ function copyRoute(tripId, u){
   save("stops"); toast("Copied "+(r.name||"their")+"'s route\nChange your own legs any time");
 }
 const nVotes = i => Object.keys(i.votes||{}).length;
-function ideasView(g){
-  const list = (SH.ideas[g.id]||[]).slice().sort((a,b)=>nVotes(b)-nVotes(a) || (a.createdAt||0)-(b.createdAt||0)), n = (g.memberUids||[]).length;
-  const row = i => { const on = !!(i.votes||{})[uid], v = nVotes(i), planned = (SH.plans[g.id]||[]).some(p=>sameName(p.title, i.title));
-    return `<div class="item static idea"><button class="vote${on?" on":""}" data-act="vote" data-id="${esc(i.id)}" aria-pressed="${on}" aria-label="${on?"Remove your vote for":"Vote for"} ${esc(i.title)}"><span class="up">▲</span><span class="num">${v}</span></button>
-      <button class="main plain" data-act="shEdit" data-sec="sharedIdeas" data-id="${esc(i.id)}"><div class="t">${esc(i.title)}${n>1&&v>=n?' <span class="tag good">Everyone</span>':""}</div><div class="s">${esc([i.place, i.note, i.by?"from "+i.by:""].filter(Boolean).join(", "))}</div></button>
-      ${planned?'<span class="tag">Planned</span>':`<button class="btn sm" data-act="ideaPlan" data-id="${esc(i.id)}">Plan</button>`}</div>`; };
-  return `<section class="stack"><div class="sect-head"><h2>Ideas</h2><button class="btn ghost sm" data-act="add" data-sec="sharedIdeas">Add</button></div>
-    ${list.length?`<div class="list">${list.map(row).join("")}</div>`:`<div class="empty">Places and things to do<br>Everyone on the trip can add ideas and vote</div>`}</section>`;
-}
 function othersRoutes(g, tr){
   const rs = Object.entries(SH.routes[g.id]||{}).filter(([u,r])=>u!==uid && r && (r.stops||[]).length); if (!rs.length) return "";
   const mineEmpty = !tripStops(tr).length;
   const line = r => (r.stops||[]).map((p,i)=>(i ? `<span class="leg-mode">${tIcon(p.transport)||"→"}</span>` : "") + `<span>${esc(placeName(p))}</span>`).join("");
   return `<section class="stack"><h2>Everyone's route</h2><div class="list">${rs.map(([u,r])=>`<div class="item static"><div class="main"><div class="t">${esc(r.name||"A friend")}</div><div class="s route-s">${line(r)}</div></div>${mineEmpty && (r.stops||[]).some(p=>p.src==="stop")?`<button class="btn sm" data-act="copyRoute" data-id="${esc(tr.id)}" data-u="${esc(u)}">Same as mine</button>`:""}</div>`).join("")}</div></section>`;
+}
+
+/* ---------- dates: one calendar, tap the first day then the last ----------
+   The two hidden inputs keep the form's start and end fields, so saving and everything that listens to them is unchanged. */
+const RC = {m:null, next:"start"};
+function rangeField(a, b){
+  RC.m = (a||today()).slice(0,7); RC.next = "start";
+  return `<div class="field full"><span class="small" style="font-weight:500;color:var(--fg2)">Dates</span>
+    <input type="hidden" id="f_start" value="${esc(a||"")}"><input type="hidden" id="f_end" value="${esc(b||"")}">
+    <div class="rcal" id="rcal">${rangeCal(a||"", b||"")}</div></div>`;
+}
+function rangeCal(a0, b0){
+  const a = a0!=null ? a0 : (document.getElementById("f_start")||{}).value || "", b = b0!=null ? b0 : (document.getElementById("f_end")||{}).value || "";
+  const [y, m] = RC.m.split("-").map(Number), first = RC.m+"-01", lead = dowIdx(first), n = new Date(y, m, 0).getDate(), t = today();
+  const cells = []; for (let i=0;i<lead;i++) cells.push(`<span></span>`);
+  for (let i=1;i<=n;i++){ const d = RC.m+"-"+pad(i), end = d===a || d===b, inR = a && b && d>a && d<b;
+    cells.push(`<button type="button" class="rc-d${end?" on":""}${inR?" in":""}${d===t?" today":""}${a&&b&&d===a&&a!==b?" first":""}${a&&b&&d===b&&a!==b?" last":""}" data-act="rcPick" data-d="${d}" aria-label="${esc(fmtDW(d))}" aria-pressed="${esc(end||!!inR)}">${i}</button>`); }
+  const nDays = a && b ? daysBetween(a, b)+1 : 0;
+  const head = !a ? "Tap the first day" : !b || RC.next==="end" ? `${fmtDW(a)}, now tap the last day` : `${fmtDW(a)} to ${fmtDW(b)}, ${nDays} day${nDays===1?"":"s"}`;
+  const label = new Date(y, m-1, 1).toLocaleDateString("en-GB", {month:"long", year:"numeric"});
+  return `<div class="rc-sum">${esc(head)}</div>
+    <div class="row between"><button type="button" class="btn ghost sm" data-act="rcStep" data-d="-1" aria-label="Previous month">${svg("back","sm")}</button><b>${esc(label)}</b><button type="button" class="btn ghost sm" data-act="rcStep" data-d="1" aria-label="Next month">${svg("next","sm")}</button></div>
+    <div class="rc-grid">${DAYS.map(x=>`<span class="rc-h">${x.slice(0,1)}</span>`).join("")}${cells.join("")}</div>`;
+}
+function rcSet(id, v){ const el = document.getElementById(id); if (!el) return; el.value = v; el.dispatchEvent(new Event("input", {bubbles:true})); el.dispatchEvent(new Event("change", {bubbles:true})); }
+function rcPick(d){
+  const a = document.getElementById("f_start").value;
+  if (RC.next==="start" || !a || d < a){ rcSet("f_start", d); rcSet("f_end", ""); RC.next = "end"; }
+  else { rcSet("f_end", d); RC.next = "start"; }
+  document.getElementById("rcal").innerHTML = rangeCal();
 }
 
 /* ---------- the route builder in the new-trip form ----------
@@ -3492,12 +3492,7 @@ function act(a, ds, el, ev){
     case "pin": { const st = S.stays.find(x=>x.id===ds.id); if (!st) break; st.pins = st.pins||[]; const i = st.pins.findIndex(x=>x.id===ds.p);
       if (i>=0) st.pins.splice(i,1); else { const all = Object.values(NEAR.mem).flatMap(c=>c.list||[]), x = all.find(y=>y.id===ds.p); if (x) st.pins.push({id:x.id, name:x.name, cat:x.cat, sub:x.sub||"", m:x.m, ll:x.ll}); }
       save("stays"); break; }
-    case "sugTab": ui.sugTab = ds.k; render(); break;
-    case "sugStop": ui.sugStop = ds.id; render(); break;
     case "sugSave": S.places.push({id:uidGen(), name:ds.n, kind:ds.k, city:ds.city||"", tripId:ds.trip||"", link:ds.link||"", visited:false}); save("places"); toast("Saved"); break;
-    case "nearMe": if (ui.nearMe){ ui.nearMe = null; render(); break; }
-      if (!navigator.geolocation){ toast("Location isn't available on this phone"); break; }
-      toast("Finding where you are…"); navigator.geolocation.getCurrentPosition(pos=>{ ui.nearMe = [pos.coords.latitude, pos.coords.longitude]; render(); }, ()=>toast("Location is off\nAllow it in your browser settings to see places near you"), {timeout:15000, maximumAge:300000}); break;
     case "packTpl": { const n = addPackItems(PACK_TPL[ds.k]||[], ds.trip, ""); save("packing"); toast(n ? `Added ${n} items` : "Already on the list"); break; }
     case "packCopy": { const n = addPackItems(S.packing.filter(p=>p.tripId===ds.from).map(p=>p.text), ds.trip, ""); save("packing"); toast(n ? `Copied ${n} items` : "Already on the list"); break; }
     case "packPaste": openSheet("packPaste", null, {tripId:ds.trip||"", list:ds.list||""}, el); break;
@@ -3560,6 +3555,8 @@ function act(a, ds, el, ev){
     case "paste": ui.paste = !ui.paste; render(); if (ui.paste){ const el = document.getElementById("paste_txt"); if (el) el.focus(); } break;
     case "pasteGo": pasteGo(); break;
     case "routeAdd": routeAdd(); break;
+    case "rcPick": rcPick(ds.d); break;
+    case "rcStep": { const [y,m] = RC.m.split("-").map(Number), x = new Date(y, m-1+Number(ds.d), 1); RC.m = x.getFullYear()+"-"+pad(x.getMonth()+1); document.getElementById("rcal").innerHTML = rangeCal(); break; }
     case "routeDel": { const r = el.closest(".stop-in"); if (r) r.remove(); routeRenumber(); break; }
     case "ics": downloadIcs(); break;
     case "recapMap": ui.tab = "travel"; ui.travelSeg = "world"; ui.openTrip = null; render(); break;

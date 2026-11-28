@@ -44,6 +44,7 @@
   /* one light from the left: a lit edge top-left, a shade edge and a short cast to the right */
   --edge:inset 0 1px 0 oklch(var(--lit) / 0.9), inset 0 -1px 0 oklch(var(--shade) / 0.07), 0 0 0 0.5px oklch(var(--shade) / 0.18);
   --cast:3px 3px 8px -5px oklch(var(--shade) / 0.3);
+  --accent-soft:oklch(93.5% 0.035 35);
   --accent-strong:oklch(56% 0.175 33); --accent-strong-hi:oklch(51% 0.17 33); --on-accent:#fff;
   --photo-dusk:url("https://upload.wikimedia.org/wikipedia/commons/thumb/4/46/Vallee-brouillard.jpg/1280px-Vallee-brouillard.jpg");
   color-scheme:light;
@@ -248,7 +249,7 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--acce
 .hero{background:linear-gradient(180deg,var(--surface2),var(--surface));color:var(--fg);border:1px solid var(--line);box-shadow:var(--edge);border-radius:var(--r-xl);padding:20px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
 .hero h1{font-size:2rem;font-weight:600;letter-spacing:-1px}
 .hero .bar{height:6px;background:var(--sunk);border-radius:3px;overflow:hidden}
-.hero .bar i{display:block;height:100%;background:var(--grad);border-radius:3px}
+.hero .bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
 .stat .v{font-size:1.75rem;font-weight:500;letter-spacing:-.6px;font-variant-numeric:tabular-nums;line-height:1.2}
 
@@ -554,6 +555,27 @@ button.item:active,.plain-card:active,.tile:active,.where-row:active{background:
 .g-wide{grid-column:1/-1}
 .credit{margin:8px 4px 0}
 .credit a{color:inherit}
+/* sheets: the title row with Cancel and Save stays pinned while the form scrolls */
+.sheet-head{position:sticky;top:-20px;z-index:3;margin:-20px -16px 0;padding:14px 16px 12px;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:nowrap}
+.sheet-head h2{font-size:1rem;text-align:center;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheet-head .btn{flex:none}
+/* tab strips and chip rows only scroll sideways */
+.seg,.chips{overflow-y:hidden;overscroll-behavior-x:contain}
+/* the tap area stays inside the strip, so there is nothing to scroll up or down */
+.seg button{min-height:38px}
+.seg button::before{inset:0}
+.chips{padding-block:7px;margin-block:-7px}
+/* the date range calendar */
+.rcal{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface2)}
+.rc-sum{font-weight:500}
+.rc-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:4px;text-align:center}
+.rc-h{font-size:.75rem;color:var(--muted);padding-bottom:4px}
+.rc-d{height:44px;border:0;background:none;color:var(--fg);font:inherit;font-variant-numeric:tabular-nums;cursor:pointer;border-radius:10px}
+.rc-d.today{font-weight:700;color:var(--accent-hover)}
+.rc-d.in{background:var(--accent-soft);border-radius:0}
+.rc-d.on{background:var(--accent-strong);color:var(--on-accent);font-weight:600}
+.rc-d.first{border-radius:10px 0 0 10px}.rc-d.last{border-radius:0 10px 10px 0}
+.rc-d:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
 .sel-wrap{display:grid;grid-template-columns:minmax(0,1fr) 7.5rem;gap:8px}
 .route-f{display:flex;flex-direction:column;gap:10px}
 .stops-in{display:flex;flex-direction:column;gap:10px;counter-reset:stop}
