@@ -98,3 +98,15 @@ test("personal data stays private", async () => {
   await assertSucceeds(setDoc(doc(as(MEM), `users/${MEM}/wallet/p1`), { name: "Passport" }));
   await assertFails(getDoc(doc(as(OUT), `users/${MEM}/wallet/p1`)));
 });
+
+test("a group can be flatmates or friends, nothing else", async () => {
+  const g = { name: "Flat", members: ["Glenn"], cur: "EUR", memberUids: [OWNER], ownerUid: OWNER, createdAt: 1 };
+  await assertSucceeds(setDoc(doc(as(OWNER), "shared/g1"), Object.assign({ kind: "flat" }, g)));
+  await assertSucceeds(setDoc(doc(as(OWNER), "shared/g2"), Object.assign({ kind: "friends" }, g)));
+  await assertFails(setDoc(doc(as(OWNER), "shared/g3"), Object.assign({ kind: "party" }, g)));
+});
+test("bills can be split unevenly", async () => {
+  await assertSucceeds(setDoc(doc(as(MEM), "shared/t1/expenses/u1"), exp({ split: ["Glenn", "Ana"], shares: { Glenn: 2, Ana: 1 }, splitMode: "shares" })));
+  await assertFails(setDoc(doc(as(MEM), "shared/t1/expenses/u2"), exp({ shares: "Glenn" })));
+  await assertFails(setDoc(doc(as(MEM), "shared/t1/expenses/u3"), exp({ splitMode: "random" })));
+});

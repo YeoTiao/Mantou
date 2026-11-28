@@ -282,6 +282,8 @@ function renderToast(){ let el = document.getElementById("toast"); if (!ui.toast
 /* ---------- form schemas ---------- */
 const curOpts = () => CURRENCIES.map(c=>[c,c]);
 const tripOpts = () => [["","(none)"]].concat(S.trips.map(t=>[t.id,t.name]));
+const GROUP_KINDS = [["trip","Trip"],["flat","Flatmates"],["friends","Friends"]];
+const SPLIT_MODES = [["equal","Equally"],["exact","Exact amounts"],["shares","Shares"],["percent","Percentages"]];
 const SCHEMA = {
   recurring:{title:"Recurring bill", fields:[{k:"note",label:"What is it?",type:"text",req:true,full:true},{k:"amount",label:"Amount",type:"number",req:true},{k:"cur",label:"Currency",type:"select",opts:curOpts,def:()=>S.settings.local},
     {k:"cat",label:"Category",type:"select",opts:()=>CATS.map(c=>[c,c]),def:"Accommodation"},{k:"next",label:"Next payment",type:"date",req:true,def:today,hint:"Then the same day every month"},
@@ -316,12 +318,14 @@ const SCHEMA = {
   packing:{title:"Packing item", fields:[{k:"text",label:"Item",type:"text",req:true,full:true},{k:"list",label:"List",type:"select",opts:()=>["Before departure","Weekend trip","Going home"].map(x=>[x,x]),def:"Before departure",full:true},{k:"done",label:"Packed",type:"checkbox"}]},
   contacts:{title:"Emergency contact", fields:[{k:"label",label:"Who",type:"text",req:true,full:true},{k:"value",label:"Phone / email",type:"text",req:true,full:true},{k:"note",label:"Notes",type:"text",full:true}]},
   places:{title:"Place", fields:[{k:"name",label:"Name",type:"text",req:true,full:true},{k:"kind",label:"Type",type:"select",opts:()=>PLACE_KINDS.map(([k])=>k).map(x=>[x,x]),def:"Food"},{k:"city",label:"City",type:"text"},{k:"tripId",label:"For trip",type:"select",opts:tripOpts,full:true},{k:"address",label:"Address",type:"text",full:true},{k:"link",label:"Link",type:"text",full:true,hint:"Google Maps, Wanderlog or a website"},{k:"visited",label:"Been there",type:"checkbox"},{k:"note",label:"Notes",type:"text",full:true}]},
-  sharedTrips:{title:"Shared trip", fields:[{k:"name",label:"Trip name",type:"text",req:true,full:true},{k:"dest",label:"Destination",type:"text",full:true},{k:"start",label:"Start",type:"date",req:true},{k:"end",label:"End",type:"date",req:true},
-    {k:"members",label:"Who's going",type:"text",req:true,full:true,hint:"Names, comma separated\nInclude yourself",def:()=>myName()},{k:"cur",label:"Split bills in",type:"select",opts:curOpts,def:"EUR"}]},
+  sharedTrips:{title:"Group", fields:[{k:"name",label:"Name",type:"text",req:true,full:true},{k:"kind",label:"Kind",type:"select",opts:()=>GROUP_KINDS,def:"trip",full:true},{k:"dest",label:"Destination (trips)",type:"text",full:true},{k:"start",label:"Start (trips)",type:"date"},{k:"end",label:"End (trips)",type:"date"},
+    {k:"members",label:"Who's in it",type:"text",req:true,full:true,hint:"Names, comma separated\nInclude yourself",def:()=>myName()},{k:"cur",label:"Split bills in",type:"select",opts:curOpts,def:"EUR"}]},
   sharedPlans:{title:"Plan", fields:[{k:"title",label:"What",type:"text",req:true,full:true},{k:"date",label:"Date",type:"date",req:true},{k:"time",label:"Time",type:"time"},{k:"place",label:"Where",type:"text",full:true},{k:"note",label:"Notes",type:"text",full:true}]},
   sharedExp:{title:"Shared expense", fields:[{k:"note",label:"What was it?",type:"text",req:true,full:true},{k:"amount",label:"Amount",type:"number",req:true},{k:"cur",label:"Currency",type:"select",opts:curOpts,def:()=>{ const t = shTrip(SH.open); return t&&t.cur||"EUR"; }},
     {k:"paidBy",label:"Paid by",type:"select",opts:()=>((shTrip(SH.open)||{}).members||[]).map(m=>[m,m]),def:()=>{ const t = shTrip(SH.open)||{}; return (t.members||[]).find(m=>sameName(m,myName()))||(t.members||[])[0]||""; }},{k:"date",label:"Date",type:"date",def:today},
-    {k:"cat",label:"Category",type:"select",opts:()=>CATS.map(c=>[c,c]),def:"Food"},{k:"split",label:"Split between",type:"multi",full:true,opts:()=>((shTrip(SH.open)||{}).members||[]),def:()=>((shTrip(SH.open)||{}).members||[]).slice()}]},
+    {k:"cat",label:"Category",type:"select",opts:()=>CATS.map(c=>[c,c]),def:"Food"},{k:"splitMode",label:"How to split",type:"select",full:true,opts:()=>SPLIT_MODES,def:"equal"},
+    {k:"split",label:"Split between",type:"multi",full:true,opts:()=>((shTrip(SH.open)||{}).members||[]),def:()=>((shTrip(SH.open)||{}).members||[]).slice()},
+    {k:"shares",label:"Each person's part",type:"weights",full:true,opts:()=>((shTrip(SH.open)||{}).members||[])}]},
   housing:{title:"Flat", fields:[{k:"location",label:"Location",type:"text",req:true,full:true},{k:"link",label:"Listing link",type:"text",full:true},
     {k:"decision",label:"Decision",type:"select",opts:()=>[["","Not decided"]].concat(DECISIONS.map(x=>[x,x]))},{k:"eur",label:"Price per month (EUR)",type:"number"},
     {k:"metro",label:"Metro to IE (min)",type:"number"},{k:"size",label:"Size (m²)",type:"number"},{k:"beds",label:"Bedrooms",type:"number"},{k:"baths",label:"Toilets",type:"number"},{k:"floor",label:"Floor (ground = 0)",type:"number"},
@@ -376,6 +380,8 @@ function renderSheet(){
     if (f.type==="select") input = `<select id="${esc(id)}">${f.opts().map(([k,l])=>`<option value="${esc(k)}"${String(v)===String(k)?" selected":""}>${esc(l)}</option>`).join("")}</select>`;
     else if (f.type==="textarea") input = `<textarea id="${esc(id)}">${esc(v)}</textarea>`;
     else if (f.type==="multi") input = `<div class="row" id="${esc(id)}">${f.opts().map((m,i)=>`<label class="chip" style="display:flex;gap:8px;align-items:center"><input type="checkbox" value="${esc(m)}"${(v||[]).includes(m)?" checked":""}>${esc(m)}</label>`).join("")}</div>`;
+    else if (f.type==="weights"){ const w = (v && typeof v==="object") ? v : {}, mode = (rec && rec.splitMode) || "equal";
+      return `<div class="${esc(cls)}" id="${esc(id)}" data-weights${mode==="equal"?" hidden":""}><span class="small" style="font-weight:500;color:var(--fg2)">${esc(f.label)}</span><div class="fields">${f.opts().map(m=>`<div class="field"><label for="${esc(id+"_"+m)}">${esc(m)}</label><input id="${esc(id+"_"+m)}" data-n="${esc(m)}" type="number" step="any" inputmode="decimal" placeholder="0" value="${esc(w[m]!=null?w[m]:"")}"></div>`).join("")}</div><span class="hint" id="wHint"></span></div>`; }
     else if (f.type==="checkbox") return `<div class="${esc(cls)}"><input type="checkbox" id="${esc(id)}"${v?" checked":""}><label for="${esc(id)}" style="color:var(--fg)">${esc(f.label)}</label></div>`;
     else input = `<input id="${esc(id)}" type="${esc(f.type)}"${f.type==="number"?' step="any" inputmode="decimal"':""} value="${esc(v)}"${f.req?" required":""}${f.upper?' style="text-transform:uppercase"':""}>`;
     return `<div class="${esc(cls)}"><label for="${esc(id)}">${esc(f.label)}${f.req?"":' <span style="font-weight:400">(optional)</span>'}</label>${input}${f.hint?`<span class="hint">${esc(f.hint)}</span>`:""}</div>`;
@@ -391,19 +397,35 @@ function renderSheet(){
       return `<button type="button" class="btn danger" data-act="del">${sheet.confirmDelete?(leave?"Tap again to leave":"Tap again to delete"):(leave?"Leave trip":"Delete")}</button>`; })()}<button class="btn primary" type="submit">Save</button></div>
   </form></div>`;
   const first = root.querySelector("input,select,textarea"); if (first && !rec) setTimeout(()=>first.focus(),30);
+  const modeEl = root.querySelector("#f_splitMode");
+  if (modeEl){ const paint = ()=>{ const m = modeEl.value, w = root.querySelector("[data-weights]"), sp = root.querySelector("#f_split");
+      if (w) w.hidden = m==="equal"; if (sp) sp.closest(".field").hidden = m!=="equal";
+      const h = root.querySelector("#wHint"); if (h) h.textContent = m==="exact" ? "The amounts need to add up to the bill" : m==="percent" ? "The percentages need to add up to 100" : m==="shares" ? "2 and 1 means one person pays twice as much" : ""; };
+    modeEl.addEventListener("change", paint); paint(); }
   root.querySelector("#sheetForm").addEventListener("submit", ev=>{
     ev.preventDefault();
     const out = rec ? Object.assign({},rec) : Object.assign({id:uidGen()}, sheet.preset);
     for (const f of sc.fields){
       const el = document.getElementById("f_"+f.k);
-      let v = f.type==="checkbox" ? el.checked : f.type==="multi" ? [...el.querySelectorAll("input:checked")].map(x=>x.value) : el.value.trim();
+      let v = f.type==="checkbox" ? el.checked : f.type==="weights" ? Object.fromEntries([...el.querySelectorAll("input[data-n]")].map(x=>[x.dataset.n, Number(x.value)||0]).filter(([,n])=>n>0)) : f.type==="multi" ? [...el.querySelectorAll("input:checked")].map(x=>x.value) : el.value.trim();
       if (f.upper && typeof v==="string") v = v.toUpperCase();
       if (f.type==="number" && v!=="") v = Number(v);
-      if (f.type==="multi" && !v.length){ document.getElementById("formErr").textContent = "Pick at least one person to split with"; return; }
+      if (f.type==="multi" && !v.length && (document.getElementById("f_splitMode")||{}).value!=="equal" && document.getElementById("f_splitMode")) v = [];
+      else if (f.type==="multi" && !v.length){ document.getElementById("formErr").textContent = "Pick at least one person to split with"; return; }
       if (f.req && (v===""||v==null)){ document.getElementById("formErr").textContent = f.label+" is needed"; el.focus(); return; }
       out[f.k] = v;
     }
-    if ((sheet.sec==="trips"||sheet.sec==="sharedTrips") && out.end < out.start){ document.getElementById("formErr").textContent = "The trip ends before it starts\nCheck the dates"; return; }
+    if (sheet.sec==="sharedTrips" && (out.kind||"trip")==="trip" && (!out.start || !out.end)){ document.getElementById("formErr").textContent = "A trip needs a start and an end date"; return; }
+    if (sheet.sec==="sharedExp"){
+      const m = out.splitMode || "equal", w = out.shares || {}, names = Object.keys(w), sum = names.reduce((a,n)=>a+w[n],0), amt = Number(out.amount)||0;
+      if (m==="equal"){ delete out.shares; out.splitMode = "equal"; }
+      else {
+        const err = !names.length ? "Give at least one person a part" : m==="exact" && Math.abs(sum-amt)>0.011 ? `The amounts add up to ${r2(sum)}, not ${r2(amt)}` : m==="percent" && Math.abs(sum-100)>0.011 ? `The percentages add up to ${r2(sum)}, not 100` : "";
+        if (err){ document.getElementById("formErr").textContent = err; return; }
+        out.split = names;
+      }
+    }
+    if ((sheet.sec==="trips"||sheet.sec==="sharedTrips") && out.end && out.start && out.end < out.start){ document.getElementById("formErr").textContent = "The trip ends before it starts\nCheck the dates"; return; }
     if (sheet.sec==="stays" && out.checkout < out.checkin){ document.getElementById("formErr").textContent = "Check-out is before check-in\nCheck the dates"; return; }
     if (shared){
       const sec = sheet.sec;
@@ -736,12 +758,12 @@ function comingUp(){
 function viewMoneyDash(){
   const cur = L(), t = today(), o = owedSummary(cur);
   const wk = weekStart(t), weekSpend = S.expenses.filter(e=>e.date>=wk && e.date<=addDays(wk,6)).reduce((s,e)=>s+myShareIn(e,cur),0);
-  const near = limitRows(t.slice(0,7), cur).filter(x=>x.p>=0.8).length, ngroups = Object.keys(personalBalances()).length + SH.trips.length;
+  const near = limitRows(t.slice(0,7), cur).filter(x=>x.p>=0.8).length, ngroups = SH.trips.length;
   const groupsRow = (o.owed||o.owe) ? `<button class="card row between plain-card" data-act="mScreen" data-k="groups"><span>Friends owe you <b class="num" style="color:var(--good-ink)">${cash(o.owed, cur, 0)}</b></span><span>You owe <b class="num" style="color:var(--bad)">${cash(o.owe, cur, 0)}</b></span></button>` : "";
   return topBar("Money") + examplesBanner() + safeCard() + potCard() + monthCard() + whereCard() + comingUp() + groupsRow +
     `<div class="doors">
       <button class="tile" data-act="mScreen" data-k="expenses"><span>Expenses</span><span class="small muted num">${cash(weekSpend, cur, 0)} this week</span></button>
-      <button class="tile" data-act="mScreen" data-k="groups"><span>Groups</span><span class="small muted">${ngroups ? ngroups+" with balances" : "Split bills"}</span></button>
+      <button class="tile" data-act="mScreen" data-k="groups"><span>Groups</span><span class="small muted">${ngroups ? ngroups+" group"+(ngroups===1?"":"s") : "Split bills"}</span></button>
       <button class="tile" data-act="mScreen" data-k="budgets"><span>Budgets</span><span class="small" style="color:${near?"var(--warn)":"var(--muted)"}">${near ? near+" near limit" : "Pot, bills, limits"}</span></button>
     </div>`;
 }
@@ -845,18 +867,47 @@ function exportCsv(){
   setTimeout(()=>URL.revokeObjectURL(a.href), 4000); toast(rows.length+" expense"+(rows.length===1?"":"s")+" exported");
 }
 
-/* ---------- Money: groups (who you split with) ---------- */
+/* ---------- Money: groups (who you split with) ----------
+   A group is a shared doc: a trip (with dates and plans), flatmates or friends. Each has one currency,
+   so balances stay in what people actually paid. Splits typed by name before groups existed show under
+   "Split by name" until they're settled. */
+const KIND_NAME = {trip:"Trip", flat:"Flatmates", friends:"Friends"};
+function myBal(tr){ const me = myName(); if (!me) return 0; const v = Object.entries(shBalances(tr.id)).find(([n])=>sameName(n,me)); return v ? v[1] : 0; }
+function groupRow(tr){
+  const v = myBal(tr), k = groupKind(tr), n = (tr.members||[]).length;
+  const sub = [KIND_NAME[k], k==="trip" && tr.start ? fmtD(tr.start)+" – "+fmtD(tr.end) : "", n+" "+(n===1?"person":"people")].filter(Boolean).join(" · ");
+  return `<button class="item" data-act="mGroup" data-id="${esc(tr.id)}"><span class="avatar">${esc((tr.name||"G").slice(0,1).toUpperCase())}</span><div class="main"><div class="t">${esc(tr.name)}</div><div class="s">${esc(sub)}</div></div><div class="r small num">${Math.abs(v)>0.005?`<span style="color:${v>0?"var(--good-ink)":"var(--bad)"}">${v>0?"owed ":"you owe "}${cash(Math.abs(v), tr.cur||"EUR")}</span>`:`<span class="muted">square</span>`}</div></button>`;
+}
 function viewMoneyGroups(){
-  const cur = L(), o = owedSummary(cur), bal = personalBalances(), me = myName();
+  const cur = L(), o = owedSummary(cur), bal = personalBalances();
   const balRows = Object.entries(bal).filter(([,v])=>Math.abs(v)>0.005).sort((a,b)=>b[1]-a[1]);
-  const people = balRows.length ? `<div class="list">${balRows.map(([n,v])=>`<div class="item static"><span class="avatar">${esc(n.slice(0,1).toUpperCase())}</span><div class="main"><div class="t">${esc(n)}</div><div class="s">${v>0?"owes you":"you owe"}</div></div><div class="r num" style="font-weight:500;color:${v>0?"var(--good-ink)":"var(--bad)"}">${cash(Math.abs(conv(v,H(),cur)), cur)}</div><button class="btn sm" data-act="settle" data-n="${esc(n)}" data-v="${esc(v)}">Settle</button></div>`).join("")}</div>`
-    : `<div class="empty">All square<br>Turn on Split when you log an expense and the app works out who owes who</div>`;
-  const trips = SH.trips.map(tr=>{ const b = shBalances(tr.id), mine = me ? Object.entries(b).find(([n])=>sameName(n,me)) : null, v = mine ? mine[1] : 0;
-    return `<button class="item" data-act="mShared" data-id="${esc(tr.id)}"><span class="avatar">${esc((tr.name||"T").slice(0,1).toUpperCase())}</span><div class="main"><div class="t">${esc(tr.name)}</div><div class="s">${fmtD(tr.start)} – ${fmtD(tr.end)} · ${(tr.members||[]).length} people</div></div><div class="r small num">${Math.abs(v)>0.005?`<span style="color:${v>0?"var(--good-ink)":"var(--bad)"}">${v>0?"owed ":"you owe "}${cash(Math.abs(v), tr.cur||"EUR")}</span>`:`<span class="muted">square</span>`}</div></button>`; }).join("");
+  const people = balRows.length ? `<section class="stack"><h2>Split by name</h2><div class="list">${balRows.map(([n,v])=>`<div class="item static"><span class="avatar">${esc(n.slice(0,1).toUpperCase())}</span><div class="main"><div class="t">${esc(n)}</div><div class="s">${v>0?"owes you":"you owe"}</div></div><div class="r num" style="font-weight:500;color:${v>0?"var(--good-ink)":"var(--bad)"}">${cash(Math.abs(conv(v,H(),cur)), cur)}</div><button class="btn sm" data-act="settle" data-n="${esc(n)}" data-v="${esc(v)}">Settle</button></div>`).join("")}</div></section>` : "";
+  let groups;
+  if (SH.status==="unconfigured" || AUTH.state==="local") groups = `<div class="empty">Groups need you to be signed in<br>Sign in from More › Settings and friends can join with a link</div>`;
+  else if (SH.status==="offline") groups = `<div class="empty">You're offline, so groups can't load</div>`;
+  else if (SH.status!=="ready") groups = `<div class="empty">Loading groups…</div>`;
+  else {
+    const t = today(), live = SH.trips.filter(g=>groupKind(g)!=="trip" || (g.end||"9999")>=t || Math.abs(myBal(g))>0.005), past = SH.trips.filter(g=>!live.includes(g));
+    const order = {flat:0, friends:1, trip:2}; live.sort((a,b)=>order[groupKind(a)]-order[groupKind(b)] || (a.start||"").localeCompare(b.start||""));
+    groups = (live.length ? `<div class="list">${live.map(groupRow).join("")}</div>` : `<div class="empty">No groups yet<br>Make one for your flatmates, a trip or a group of friends</div>`) +
+      (past.length ? `<details class="card"><summary style="cursor:pointer;font-weight:500">Past trips, all square</summary><div class="list" style="margin-top:8px">${past.map(groupRow).join("")}</div></details>` : "");
+  }
   return topBar("Groups", backBtn()) +
     `<div class="grid-2"><div class="card"><div class="label">Owed to you</div><div class="big num" style="color:var(--good-ink)">${cash(o.owed, cur)}</div></div><div class="card"><div class="label">You owe</div><div class="big num" style="color:var(--bad)">${cash(o.owe, cur)}</div></div></div>` +
-    `<section class="stack"><h2>Friends</h2>${people}</section>` +
-    `<section class="stack"><div class="sect-head"><h2>Shared trips</h2><button class="btn ghost sm" data-act="mShared">Open Friends</button></div>${trips ? `<div class="list">${trips}</div>` : `<div class="empty">No shared trips yet<br>Start one in Travel › Friends and everyone adds their own bills</div>`}</section>`;
+    (myName() ? "" : `<div class="banner"><span>Add the name your friends know you by, so the app can tell which share is yours</span><button class="btn sm" data-act="settings">Set my name</button></div>`) +
+    `<section class="stack"><div class="sect-head"><h2>Your groups</h2>${SH.status==="ready"?`<button class="btn ghost sm" data-act="add" data-sec="sharedTrips" data-kind="flat">New group</button>`:""}</div>${groups}</section>` + people;
+}
+function viewMoneyGroup(){
+  const id = ui.mGroup, tr = id && shTrip(id);
+  if (!tr){ ui.mScreen = "groups"; return viewMoneyGroups(); }
+  SH.open = id;
+  const me = myName(), members = tr.members||[], k = groupKind(tr);
+  const whoami = me && members.some(m=>sameName(m,me)) ? "" : `<div class="banner"><span>Which one is you?</span><span class="row">${members.map(m=>`<button class="chip" data-act="iam" data-n="${esc(m)}">${esc(m)}</button>`).join("")}<button class="chip" data-act="addMe">I'm not listed</button></span></div>`;
+  const sub = [KIND_NAME[k], k==="trip" && tr.start ? fmtDW(tr.start)+" – "+fmtDW(tr.end) : "", "Bills in "+(tr.cur||"EUR")].filter(Boolean).join(" · ");
+  return topBar(tr.name, backBtn("groups")) +
+    `<div class="card stack" data-vt="detail"><div class="muted small">${esc(sub)}</div><div class="row">${members.map(m=>`<span class="tag${me&&sameName(m,me)?" accent":""}">${esc(m)}</span>`).join("")}</div>
+      <div class="row"><button class="btn sm primary" data-act="invite">Invite friends</button><button class="btn sm" data-act="shEdit" data-sec="sharedTrips" data-id="${esc(id)}">Edit</button>${k==="trip"?`<button class="btn sm" data-act="mShared" data-id="${esc(id)}">Trip plan</button>`:""}</div>
+      ${amOwner(tr)?`<div><button class="btn ghost sm" data-act="stopInvites" style="padding-inline:0">${ui.stopArm===id?"Tap again to turn off invite links":"Turn off invite links"}</button></div>`:""}</div>${whoami}` + shMoney(id);
 }
 
 /* ---------- Money: budgets ---------- */
@@ -924,7 +975,8 @@ function renderQuickLog(root){
         <div class="field"><label for="q_date">Date</label><input id="q_date" type="date" value="${t}"></div>
         <div class="field"><label for="q_pw">Paid with</label><select id="q_pw"><option value="">Not saying</option>${METHODS().map(m=>`<option${m===last?" selected":""}>${esc(m)}</option>`).join("")}</select></div>
         <div class="field full"><label for="q_trip">Trip</label><select id="q_trip"><option value="auto">Pick from the date</option><option value="">None</option>${S.trips.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</select></div>
-        <div class="field full"><label for="q_split">Split with</label><input id="q_split" placeholder="Friends' names, comma separated" autocomplete="off"><span class="hint">Split equally, you paid<br>Open the expense afterwards to change who paid</span></div>
+        ${qGroups().length ? `<div class="field full"><label for="q_group">Split with a group</label><select id="q_group"><option value="">Don't split</option>${qGroups().map(g=>`<option value="${esc(g.id)}"${sheet.preset.group===g.id?" selected":""}>${esc(g.name)}</option>`).join("")}</select><span class="hint">Split equally between everyone, you paid<br>Open it in the group to change that</span></div>` : ""}
+        <div class="field full"><label for="q_split">Split by name</label><input id="q_split" placeholder="Friends' names, comma separated" autocomplete="off"><span class="hint">For friends who aren't in a group</span></div>
       </div></details>
     <div class="keypad">${["1","2","3","4","5","6","7","8","9",".","0","del"].map(k=>`<button type="button" data-act="qk" data-k="${k}"${k==="del"?' aria-label="Delete"':""}>${k==="del"?svg("back"):k}</button>`).join("")}</div>
   </div></div>`;
@@ -944,11 +996,24 @@ function qKey(k){
   else if (!(a.includes(".") && a.split(".")[1].length>=2) && a.replace(".","").length<7) a = (a==="0"?"":a)+k;
   Q.amt = a; const m = document.getElementById("q_msg"); if (m) m.textContent = ""; qPaint();
 }
+// Groups you're in, for splitting from the quick log
+const qGroups = () => { const me = myName(); return SH.status==="ready" && me ? SH.trips.filter(g=>(g.members||[]).some(m=>sameName(m,me))) : []; };
 function qSave(cat){
   const amt = Number(Q.amt);
   if (!(amt>0)){ const m = document.getElementById("q_msg"); if (m) m.textContent = "Type the amount first"; return; }
   const g = id => (document.getElementById(id)||{}).value || "";
   const cur = g("q_cur") || L(), date = g("q_date") || today(), tsel = g("q_trip"), tr = tsel==="auto" ? tripOn(date) : S.trips.find(x=>x.id===tsel);
+  const gid = g("q_group"), grp = gid && shTrip(gid);
+  if (grp){
+    // A group bill lives in the group, so everyone sees it; your share still counts in your own budget.
+    const meN = (grp.members||[]).find(m=>sameName(m,myName())), gcur = grp.cur||"EUR";
+    const out = {id:db.collection("shared").doc().id, note:g("q_note").trim()||cat, amount:amt, cur, paidBy:meN, date, cat, split:(grp.members||[]).slice(), splitMode:"equal",
+      tripAmt:Math.round(amt*rate(cur)/rate(gcur)*100)/100, by:myName(), createdAt:Date.now(), createdBy:uid};
+    if (g("q_pw")) S.settings.lastMethod = g("q_pw");
+    closeSheet();
+    shWrite("sharedExp", gid, out).then(ok=>{ if (ok) toast(cash(amt, cur)+" "+cat+" in "+grp.name, "g:"+gid+":"+out.id); });
+    return;
+  }
   const e = {id:uidGen(), date, cat, note:g("q_note").trim(), amount:amt, cur, paidBy:"me", splitWith:g("q_split").trim(), tripId:tr?tr.id:"", paidWith:g("q_pw"), fx:liveFx(cur), createdAt:Date.now()};
   if (e.paidWith) S.settings.lastMethod = e.paidWith;
   S.expenses.push(e); closeSheet(); save("expenses","settings"); pulse(e.id);
@@ -956,7 +1021,8 @@ function qSave(cat){
 }
 
 function viewMoney(){
-  const v = {expenses:viewMoneyExpenses, groups:viewMoneyGroups, budgets:viewMoneyBudgets}[ui.mScreen];
+  if (ui.mScreen!=="group" && ui.tab==="money" && SH.open && ui.mGroup===SH.open) SH.open = null;
+  const v = {expenses:viewMoneyExpenses, groups:viewMoneyGroups, group:viewMoneyGroup, budgets:viewMoneyBudgets}[ui.mScreen];
   return v ? v() : viewMoneyDash();
 }
 
@@ -1722,13 +1788,21 @@ const myName = () => (S.settings.myName||"").trim();
 const sameName = (a,b) => String(a||"").trim().toLowerCase() === String(b||"").trim().toLowerCase();
 function shTrip(id){ return SH.trips.find(t=>t.id===id); }
 // Net balance per member in the trip's currency: positive = is owed money.
+// Each person's part of a shared bill in the group's currency: equal, or by the weights on the bill
+// (exact amounts, shares and percentages are all stored as weights).
+function shParts(e, members){
+  const a = Number(e.tripAmt)||0, w = e.shares && typeof e.shares==="object" ? Object.entries(e.shares).filter(([,x])=>Number(x)>0) : [];
+  if (w.length){ const tot = w.reduce((s,[,x])=>s+Number(x),0); return Object.fromEntries(w.map(([n,x])=>[n, a*Number(x)/tot])); }
+  const sp = (e.split&&e.split.length) ? e.split : members; return Object.fromEntries(sp.map(n=>[n, sp.length ? a/sp.length : 0]));
+}
+const splitLabel = (e, members) => { const n = Object.keys(shParts(e, members)).length; return e.splitMode==="exact" ? "exact amounts" : e.splitMode==="shares" ? "by shares" : e.splitMode==="percent" ? "by percentage" : `split ${n} way${n===1?"":"s"}`; };
+const groupKind = g => (g && g.kind) || "trip";
 function shBalances(tid){
   const bal = {}; const tr = shTrip(tid); (tr.members||[]).forEach(m=>bal[m]=0);
   (SH.exp[tid]||[]).forEach(e=>{
     const amt = Number(e.tripAmt)||0;
     if (e.transfer){ bal[e.from]=(bal[e.from]||0)+amt; bal[e.to]=(bal[e.to]||0)-amt; return; }
-    const sp = (e.split&&e.split.length)?e.split:(tr.members||[]);
-    bal[e.paidBy]=(bal[e.paidBy]||0)+amt; sp.forEach(m=>bal[m]=(bal[m]||0)-amt/sp.length);
+    bal[e.paidBy]=(bal[e.paidBy]||0)+amt; Object.entries(shParts(e, tr.members||[])).forEach(([m,v])=>bal[m]=(bal[m]||0)-v);
   });
   return bal;
 }
@@ -1744,8 +1818,8 @@ function sharedMine(month){
   const me = myName(); if (!me) return [];
   const out = [];
   SH.trips.forEach(tr=>{ (SH.exp[tr.id]||[]).forEach(e=>{ if (e.transfer || (month && (e.date||"").slice(0,7)!==month)) return;
-    const sp = (e.split&&e.split.length)?e.split:(tr.members||[]); if (!sp.some(m=>sameName(m,me))) return;
-    out.push({date:e.date, cat:e.cat, share:(Number(e.tripAmt)||0)/sp.length*rate(tr.cur||"EUR")}); }); });
+    const parts = shParts(e, tr.members||[]), mine = Object.keys(parts).find(m=>sameName(m,me)); if (!mine) return;
+    out.push({date:e.date, cat:e.cat, share:parts[mine]*rate(tr.cur||"EUR")}); }); });
   return out;
 }
 function friendsView(){
@@ -1755,7 +1829,7 @@ function friendsView(){
   if (SH.open && shTrip(SH.open)) return sharedDetail(SH.open);
   if (SH.open && SH.waitUntil > Date.now()) return `<div class="empty">Creating the trip…</div>`;
   SH.open = null;
-  const t = today(); const trips = SH.trips.slice().sort((a,b)=>(a.start||"").localeCompare(b.start||""));
+  const t = today(); const trips = SH.trips.filter(g=>groupKind(g)==="trip").slice().sort((a,b)=>(a.start||"").localeCompare(b.start||""));
   const row = tr => { const me = myName(); const bal = me ? shBalances(tr.id)[(tr.members||[]).find(m=>sameName(m,me))] : null; const n = (SH.exp[tr.id]||[]).filter(e=>!e.transfer).length;
     return `<button class="item" data-act="shOpen" data-id="${esc(tr.id)}"><div class="main"><div class="t">${esc(tr.name)}</div><div class="s">${esc(tr.dest||"")} · ${fmtD(tr.start)} – ${fmtD(tr.end)} · ${(tr.members||[]).map(esc).join(", ")}</div></div><div class="r small num">${bal!=null&&Math.abs(bal)>0.005?`<span style="color:${bal>0?"var(--good)":"var(--bad)"}">${bal>0?"owed ":"you owe "}${money(Math.abs(bal),tr.cur)}</span>`:`<span class="muted">${n} expense${n===1?"":"s"}</span>`}</div></button>`; };
   const up = trips.filter(x=>(x.end||"")>=t), past = trips.filter(x=>(x.end||"")<t);
@@ -1772,10 +1846,10 @@ function friendsView(){
 const byRecent = (a,b) => (b.date||"").localeCompare(a.date||"") || (b.createdAt||0)-(a.createdAt||0);
 function catBars(by, cur){
   const rows = Object.entries(by).filter(([,v])=>v>0.005).sort((a,b)=>b[1]-a[1]); const max = rows.length ? rows[0][1] : 1;
-  return rows.length ? `<div class="stack" style="gap:8px">${rows.map(([c,v])=>`<div class="cat-row"><span>${esc(c)}</span><div class="meter"><i style="width:${v/max*100}%;background:${CAT_COLORS[c]||"var(--accent)"}"></i></div><span class="num">${money(v,cur,0)}</span></div>`).join("")}</div>` : "";
+  return rows.length ? `<div class="stack" style="gap:8px">${rows.map(([c,v])=>`<div class="cat-row"><span>${esc(c)}</span><div class="meter"><i style="width:${v/max*100}%;background:${CAT_COLORS[c]||"var(--accent)"}"></i></div><span class="num">${cash(v,cur,0)}</span></div>`).join("")}</div>` : "";
 }
 function balHero(v, cur){
-  return `<div class="bal-hero"><div class="label">${Math.abs(v)<0.005?"Your balance":v>0?"You get back":"You owe"}</div><div class="v num">${Math.abs(v)<0.005?"All square":money(Math.abs(v),cur)}</div></div>`;
+  return `<div class="bal-hero"><div class="label">${Math.abs(v)<0.005?"Your balance":v>0?"You get back":"You owe"}</div><div class="v num">${Math.abs(v)<0.005?"All square":cash(Math.abs(v),cur)}</div></div>`;
 }
 // line items, grouped by day, newest day first and newest entry first within a day
 function dayLines(list, line){
@@ -1787,25 +1861,25 @@ function shMoney(id){
   const tr = shTrip(id), cur = tr.cur||"EUR", members = tr.members||[], meN = members.find(m=>sameName(m,myName()));
   const all = SH.exp[id]||[], exp = all.filter(e=>!e.transfer).sort(byRecent), tx = all.filter(e=>e.transfer).sort(byRecent);
   const cats = {}; let total = 0, myShare = 0, myPaid = 0;
-  exp.forEach(e=>{ const a = Number(e.tripAmt)||0, sp = (e.split&&e.split.length)?e.split:members; total += a; cats[e.cat||"Other"] = (cats[e.cat||"Other"]||0)+a;
-    if (meN){ if (sp.includes(meN)) myShare += a/sp.length; if (e.paidBy===meN) myPaid += a; } });
+  exp.forEach(e=>{ const a = Number(e.tripAmt)||0, parts = shParts(e, members); total += a; cats[e.cat||"Other"] = (cats[e.cat||"Other"]||0)+a;
+    if (meN){ myShare += parts[meN]||0; if (e.paidBy===meN) myPaid += a; } });
   const bal = shBalances(id), plan = shSettle(bal);
-  const payRow = p => `<div class="item static"><div class="main"><div class="t">${meN&&p.from===meN?"You pay "+esc(p.to):meN&&p.to===meN?esc(p.from)+" pays you":esc(p.from)+" pays "+esc(p.to)}</div></div><div class="r num" style="font-weight:500">${money(p.amt,cur)}</div><button class="btn sm" data-act="shPaid" data-from="${esc(p.from)}" data-to="${esc(p.to)}" data-amt="${esc(p.amt)}">Mark paid</button></div>`;
+  const payRow = p => `<div class="item static"><div class="main"><div class="t">${meN&&p.from===meN?"You pay "+esc(p.to):meN&&p.to===meN?esc(p.from)+" pays you":esc(p.from)+" pays "+esc(p.to)}</div></div><div class="r num" style="font-weight:500">${cash(p.amt,cur)}</div><button class="btn sm" data-act="shPaid" data-from="${esc(p.from)}" data-to="${esc(p.to)}" data-amt="${esc(p.amt)}">Mark paid</button></div>`;
   const mine = plan.filter(p=>meN && p.from===meN), theirs = plan.filter(p=>meN && p.to===meN), rest = plan.filter(p=>!mine.includes(p) && !theirs.includes(p));
   const summary = `<section class="stack"><h2>Expenses</h2><div class="card stack">
-    <div class="sum-grid"><div><div class="label">Trip total</div><div class="v">${money(total,cur)}</div></div><div><div class="label">Per person</div><div class="v">${money(members.length?total/members.length:0,cur)}</div></div>
-    ${meN?`<div><div class="label">Your share</div><div class="v">${money(myShare,cur)}</div></div><div><div class="label">You paid</div><div class="v">${money(myPaid,cur)}</div></div>`:""}</div>
+    <div class="sum-grid"><div><div class="label">${groupKind(tr)==="trip"?"Trip total":"Total"}</div><div class="v">${cash(total,cur)}</div></div><div><div class="label">Per person</div><div class="v">${cash(members.length?total/members.length:0,cur)}</div></div>
+    ${meN?`<div><div class="label">Your share</div><div class="v">${cash(myShare,cur)}</div></div><div><div class="label">You paid</div><div class="v">${cash(myPaid,cur)}</div></div>`:""}</div>
     ${catBars(cats,cur)}</div></section>`;
   const balances = `<section class="stack"><h2>Balances</h2>${meN?balHero(bal[meN]||0,cur):""}
     ${mine.length?`<div class="subhead">You need to pay</div><div class="list">${mine.map(payRow).join("")}</div>`:""}
     ${theirs.length?`<div class="subhead">Paying you back</div><div class="list">${theirs.map(payRow).join("")}</div>`:""}
     ${rest.length?`<div class="subhead">${meN?"Between the others":"Fewest payments to settle up"}</div><div class="list">${rest.map(payRow).join("")}</div>`:""}
     ${plan.length?"":`<div class="empty">Everyone is square.</div>`}
-    <details class="card"><summary style="cursor:pointer;font-weight:500">Everyone's balance</summary><div class="list" style="margin-top:8px">${Object.entries(bal).map(([n,v])=>`<div class="item static"><div class="main"><div class="t">${esc(n)}${meN===n?' <span class="tag accent">You</span>':""}</div></div><div class="r num" style="font-weight:500;color:${v>0.005?"var(--good)":v<-0.005?"var(--bad)":"var(--muted)"}">${Math.abs(v)<0.005?"square":(v>0?"gets back ":"owes ")+money(Math.abs(v),cur)}</div></div>`).join("")}</div></details></section>`;
-  const settles = `<section class="stack"><h2>Settlements</h2>${tx.length?`<div class="list">${tx.map(e=>`<div class="item static"><span class="tag good">Paid</span><div class="main"><div class="t">${esc(e.from)} paid ${esc(e.to)}</div><div class="s">${fmtDW(e.date)}${e.by?" · marked by "+esc(e.by):""}</div></div><div class="r num">${money(e.tripAmt,cur)}</div><button class="btn ghost sm" data-act="shUndo" data-id="${esc(e.id)}">${ui.undoArm===e.id?"Tap to undo":"Undo"}</button></div>`).join("")}</div>`:`<div class="empty">No paybacks yet. Tap Mark paid above when someone pays.</div>`}</section>`;
+    <details class="card"><summary style="cursor:pointer;font-weight:500">Everyone's balance</summary><div class="list" style="margin-top:8px">${Object.entries(bal).map(([n,v])=>`<div class="item static"><div class="main"><div class="t">${esc(n)}${meN===n?' <span class="tag accent">You</span>':""}</div></div><div class="r num" style="font-weight:500;color:${v>0.005?"var(--good)":v<-0.005?"var(--bad)":"var(--muted)"}">${Math.abs(v)<0.005?"square":(v>0?"gets back ":"owes ")+cash(Math.abs(v),cur)}</div></div>`).join("")}</div></details></section>`;
+  const settles = `<section class="stack"><h2>Settlements</h2>${tx.length?`<div class="list">${tx.map(e=>`<div class="item static"><span class="tag good">Paid</span><div class="main"><div class="t">${esc(e.from)} paid ${esc(e.to)}</div><div class="s">${fmtDW(e.date)}${e.by?" · marked by "+esc(e.by):""}</div></div><div class="r num">${cash(e.tripAmt,cur)}</div><button class="btn ghost sm" data-act="shUndo" data-id="${esc(e.id)}">${ui.undoArm===e.id?"Tap to undo":"Undo"}</button></div>`).join("")}</div>`:`<div class="empty">No paybacks yet. Tap Mark paid above when someone pays.</div>`}</section>`;
   const lines = `<section class="stack"><div class="sect-head"><h2>All expenses</h2><span class="small muted">Newest first</span></div><button class="btn primary" data-act="add" data-sec="sharedExp">Add shared expense</button>
-    ${exp.length?`<div class="list">${dayLines(exp, e=>{ const sp = (e.split&&e.split.length)?e.split:members; const share = meN && sp.includes(meN) ? (Number(e.tripAmt)||0)/sp.length : 0;
-      return `<button class="item" data-act="shEdit" data-sec="sharedExp" data-id="${esc(e.id)}"><span class="dot" style="background:${CAT_COLORS[e.cat]||"var(--muted)"}"></span><div class="main"><div class="t">${esc(e.note||e.cat)}</div><div class="s">${esc(meN===e.paidBy?"You":e.paidBy)} paid · split ${sp.length} way${sp.length===1?"":"s"}${share?" · your share "+money(share,cur):""}</div></div><div class="r num" style="font-weight:500">${money(e.amount,e.cur)}${e.cur!==cur?`<div class="small muted">${money(e.tripAmt,cur)}</div>`:""}</div></button>`; })}</div>`
+    ${exp.length?`<div class="list">${dayLines(exp, e=>{ const share = meN ? (shParts(e, members)[meN]||0) : 0;
+      return `<button class="item" data-act="shEdit" data-sec="sharedExp" data-id="${esc(e.id)}"><span class="dot" style="background:${CAT_COLORS[e.cat]||"var(--muted)"}"></span><div class="main"><div class="t">${esc(e.note||e.cat)}</div><div class="s">${esc(meN===e.paidBy?"You":e.paidBy)} paid · ${esc(splitLabel(e, members))}${share?" · your share "+cash(share,cur):""}</div></div><div class="r num" style="font-weight:500">${cash(e.amount,e.cur)}${e.cur!==cur?`<div class="small muted">${cash(e.tripAmt,cur)}</div>`:""}</div></button>`; })}</div>`
     :`<div class="empty">No shared expenses yet. Whoever pays adds it, and the app splits it.</div>`}</section>`;
   return summary + balances + settles + lines;
 }
@@ -2147,7 +2221,8 @@ function act(a, ds, el, ev){
     case "qlog": openSheet("qlog", null, {}, el); break;
     case "qk": qKey(ds.k); break;
     case "qsave": qSave(ds.cat); break;
-    case "undoAdd": { const id = ds.id; gsTomb("expenses", id); S.expenses = S.expenses.filter(e=>e.id!==id); ui.toast = null; ui.toastUndo = null; renderToast(); save("expenses"); break; }
+    case "undoAdd": { const id = ds.id;
+      if (id.startsWith("g:")){ const [, gid, eid] = id.split(":"); ui.toast = null; ui.toastUndo = null; renderToast(); shWrite("sharedExp", gid, {id:eid}, true); break; } gsTomb("expenses", id); S.expenses = S.expenses.filter(e=>e.id!==id); ui.toast = null; ui.toastUndo = null; renderToast(); save("expenses"); break; }
     case "mScreen": ui.mScreen = ds.k==="dash" ? null : ds.k; if (ds.view) ui.mView = ds.view; if (ds.k==="expenses"){ ui.mf = ds.f || "all"; ui.mDate = today(); ui.mSel = null; } render(); window.scrollTo(0,0); break;
     case "mView": ui.mView = ds.k; render(); break;
     case "mStep": { const d = ui.mDate || today(), n = Number(ds.d), v = ui.mView || "day";
@@ -2160,10 +2235,11 @@ function act(a, ds, el, ev){
     case "mCatP": ui.mCatP = ds.k; render(); break;
     case "mExport": exportCsv(); break;
     case "mBudgetSet": openSheet("budget", null, null, el); break;
+    case "mGroup": ui.mScreen = "group"; ui.mGroup = ds.id; SH.open = ds.id; render(); window.scrollTo(0,0); break;
     case "mShared": ui.tab = "travel"; ui.travelSeg = "friends"; ui.openTrip = null; SH.open = ds.id || null; SH.seg = "plan"; render(); window.scrollTo(0,0); break;
     case "tab": if (ds.k==="money" && ui.tab==="money") ui.mScreen = null; ui.tab = ds.k; ui.more = null; try{localStorage.setItem("xc.tab",ds.k);}catch(e){} render(); window.scrollTo(0,0); break;
     case "close": closeSheet(); break;
-    case "add": { const preset = {}; if (ds.trip) preset.tripId = ds.trip; if (ds.date){ if (ds.sec==="plans"||ds.sec==="sharedPlans") preset.date = ds.date; if (ds.sec==="trips"){ preset.start = ds.date; preset.end = ds.end||ds.date; } if (ds.sec==="flights") preset.dep = ds.date+"T09:00"; if (ds.sec==="stays"){ preset.checkin = ds.date; preset.checkout = ds.end||ds.date; } }
+    case "add": { const preset = {}; if (ds.trip) preset.tripId = ds.trip; if (ds.kind) preset.kind = ds.kind; if (ds.date){ if (ds.sec==="plans"||ds.sec==="sharedPlans") preset.date = ds.date; if (ds.sec==="trips"){ preset.start = ds.date; preset.end = ds.end||ds.date; } if (ds.sec==="flights") preset.dep = ds.date+"T09:00"; if (ds.sec==="stays"){ preset.checkin = ds.date; preset.checkout = ds.end||ds.date; } }
       if (ds.day!=null) preset.day = ds.day; openSheet(ds.sec,null,preset,el); break; }
     case "edit": openSheet(ds.sec, ds.id, null, el); break;
     case "del": if (!sheet.confirmDelete){ sheet.confirmDelete = true; renderSheet(); } else if (sheet.sec.startsWith("shared")){ const sec = sheet.sec, id = sheet.id, tid = sec==="sharedTrips" ? id : SH.open;
