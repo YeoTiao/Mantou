@@ -66,7 +66,7 @@ h3{font-size:1rem;font-weight:500;letter-spacing:-.1px}
 /* Header: identical on every page and pinned while scrolling */
 .top{position:sticky;top:0;z-index:15;display:flex;justify-content:space-between;align-items:center;gap:12px;
   margin-inline:-16px;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;
-  background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);
+  background:rgba(1,1,2,.78);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);
   border-bottom:1px solid transparent;transition:border-color .2s var(--ease)}
 .top.stuck{border-bottom-color:var(--line)}
 .top h1{font-size:1.375rem;line-height:36px;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -170,8 +170,8 @@ nav.tabs button:focus-visible{outline:2px solid var(--focus)}
 .tag{display:inline-block;font-size:.75rem;font-weight:500;padding:2px 8px;border-radius:999px;background:var(--surface2);color:var(--fg2);box-shadow:inset 0 0 0 1px var(--line)}
 .tag.accent{background:var(--accent-soft);color:#aab2ff;box-shadow:none}
 .tag.stamp{background:var(--warn-soft);color:var(--warn);box-shadow:none}
-.tag.bad{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
-.tag.good{background:color-mix(in srgb,var(--good) 14%,transparent);color:var(--good)}
+.tag.bad{background:rgba(235,87,87,.14);color:var(--bad)}
+.tag.good{background:rgba(39,166,68,.14);color:var(--good)}
 .dot{width:8px;height:8px;border-radius:50%;flex:none}
 .check{width:22px;height:22px;border-radius:6px;border:1.5px solid var(--line-3);flex:none;display:grid;place-items:center;background:var(--bg);cursor:pointer;color:var(--accent-ink)}
 .check.on{background:var(--accent);border-color:var(--accent)}
@@ -236,6 +236,23 @@ nav.tabs button:focus-visible{outline:2px solid var(--focus)}
 .tl{display:flex;flex-direction:column;gap:0}
 @media (max-width:480px){.fields{grid-template-columns:1fr}.cat-row{grid-template-columns:80px 1fr auto}.iata{font-size:1.25rem}}
 
+
+/* ShaderGradient: a live lavender wave behind the countdown card and the sign-in screen */
+.sg-host{position:absolute;inset:0;z-index:0;opacity:0;transition:opacity .9s var(--ease);pointer-events:none;overflow:hidden;border-radius:inherit}
+.sg-host.on{opacity:1}
+.sg-host::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,rgba(1,1,2,.72) 0%,rgba(1,1,2,.35) 55%,rgba(1,1,2,.1) 100%);pointer-events:none}
+.hero > :not(.sg-host){position:relative;z-index:1}
+.hero .bar{background:rgba(247,248,248,.14)}
+.hero .bar i{background:var(--fg)}
+.gate-bg{position:fixed;inset:0;z-index:0;pointer-events:none}
+.gate-bg .sg-host::after{background:linear-gradient(180deg,rgba(1,1,2,.15) 0%,rgba(1,1,2,.55) 45%,rgba(1,1,2,.92) 100%)}
+.gate{position:relative;z-index:1}
+/* Liquid Glass JS: the tab bar surface is a WebGL glass that refracts the page under it */
+nav.tabs .lg-bar{position:absolute;inset:0;padding:0;gap:0;z-index:0;pointer-events:none;border-radius:999px;overflow:hidden}
+nav.tabs .lg-bar canvas{z-index:0!important}
+nav.tabs .lg-bar::after{content:"";position:absolute;inset:0;border-radius:inherit;background:rgba(14,15,17,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),inset 0 0 0 1px rgba(255,255,255,.06)}
+nav.tabs .in{z-index:1}
+nav.tabs.lg{background:rgba(22,23,25,.28);-webkit-backdrop-filter:none;backdrop-filter:none}
 
 /* App feel: no zoom, no browser overscroll (the app draws its own rubber band), no tap flash */
 html{touch-action:manipulation;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}

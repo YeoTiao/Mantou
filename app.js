@@ -234,7 +234,7 @@ document.addEventListener("keydown", ev=>{ if (ev.target.id==="uname" && ev.key=
 function viewGate(){
   const busy = AUTH.state==="loading";
   const msg = AUTH.state==="noconn" ? "You're offline. Connect to the internet to sign in." : "";
-  return `<div class="gate stack"><div class="cover"><img src="icons/icon-512.png" alt="OneExchange" width="200" height="200"></div><h1>OneExchange</h1>
+  return `<div class="gate-bg"></div><div class="gate stack"><div class="cover"><img src="icons/icon-512.png" alt="OneExchange" width="200" height="200"></div><h1>OneExchange</h1>
     <p class="muted">Budget, trips, flights, flats, timetable and bill splitting, all in one place. Sign in to keep everything in your account and use it on any phone.</p>
     ${busy?`<div class="muted small">Loading…</div>`:AUTH.state==="noconn"?`<div class="small">${msg}</div>`:`<button class="btn primary gbtn" data-act="signIn"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9H1.4v3.1C3.4 21.4 7.4 24 12 24z"/><path fill="#FBBC05" d="M5.4 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.6.4-2.4V6.5H1.4C.5 8.2 0 10 0 12s.5 3.8 1.4 5.5z"/><path fill="#EA4335" d="M12 4.8c1.7 0 3.3.6 4.5 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.4 0 3.4 2.6 1.4 6.5l4 3.1C6.3 6.9 8.9 4.8 12 4.8z"/></svg>Continue with Google</button>`}
     ${AUTH.err?`<div class="small" style="color:var(--bad)">${esc(AUTH.err)}</div>`:""}
@@ -1641,10 +1641,95 @@ function applyPulse(){
 }
 
 /* ---------- render + events ---------- */
+/* ---------- Effects: ShaderGradient (ruucm/shadergradient) and Liquid Glass JS (dashersw/liquid-glass-js) ----------
+   Both are vendored under vendor/ and load lazily after the page is up, so the app opens just as fast.
+   Without WebGL, or with reduced motion, the plain CSS versions stay. */
+const FX = { scripts:{} };
+FX.webgl = (()=>{ try { return !!document.createElement("canvas").getContext("webgl"); } catch(e){ return false; } })();
+function loadScript(src){
+  return FX.scripts[src] = FX.scripts[src] || new Promise((ok,no)=>{ const el=document.createElement("script"); el.src=src; el.onload=ok; el.onerror=no; document.head.appendChild(el); });
+}
+// A slow lavender wave, tuned from the "Universe" preset
+const GRADIENT = {type:"waterPlane", animate:"on", uTime:0.2, uSpeed:0.12, uStrength:2.4, uDensity:1.1, uFrequency:5.5, uAmplitude:0,
+  color1:"#5e6ad2", color2:"#828fff", color3:"#010102", brightness:0.9, lightType:"3d", grain:"off", reflection:0.1,
+  cAzimuthAngle:180, cPolarAngle:115, cDistance:3.9, cameraZoom:1, positionX:-0.5, positionY:0.1, positionZ:0,
+  rotationX:0, rotationY:0, rotationZ:235, shader:"defaults", wireframe:false};
+function placeGradient(){
+  if (!FX.webgl) return;
+  const slot = document.querySelector(".hero, .gate-bg");
+  if (!FX.sgHost){ FX.sgHost = document.createElement("div"); FX.sgHost.className = "sg-host"; FX.sgHost.setAttribute("aria-hidden","true"); }
+  const host = FX.sgHost, live = !!slot;
+  if (slot && host.parentElement !== slot) slot.prepend(host);   // moving the node keeps the WebGL canvas alive across re-renders
+  if (!slot && host.parentElement) host.remove();
+  const animate = live && MOTION() && !document.hidden ? "on" : "off";
+  if (FX.sg){ if (FX.sgAnim !== animate){ FX.sgAnim = animate; FX.sg.update({animate}); } return; }
+  if (!slot || FX.sgLoading) return;
+  FX.sgLoading = loadScript("vendor/shadergradient/shadergradient.js").then(()=>{
+    FX.sgAnim = animate; FX.sg = window.OXGradient.mount(host, Object.assign({}, GRADIENT, {animate}));
+    setTimeout(()=>host.classList.add("on"), 120);
+  }).catch(()=>{});
+}
+document.addEventListener("visibilitychange", ()=>placeGradient());
+
+// Liquid glass tab bar: a WebGL glass surface that refracts the page under it.
+// The library samples a picture of the page, so the picture is retaken (off the main path, when idle) after the page changes.
+function glassCapture(){
+  return html2canvas(document.body, {scale:1, useCORS:true, allowTaint:false, backgroundColor:"#010102", logging:false,
+    ignoreElements: el => el.matches && el.matches("nav.tabs,.glass-container,.toast,.scrim,.sg-host,.leaflet-container")});
+}
+function setupGlassBar(){
+  if (!FX.webgl || FX.barLoading) return;
+  FX.barLoading = loadScript("vendor/liquid-glass/html2canvas.min.js").then(()=>loadScript("vendor/liquid-glass/container.js")).then(()=>{
+    /* global Container */
+    Container.prototype.capturePageSnapshot = function(){
+      glassCapture().then(snap=>{
+        Container.pageSnapshot = snap; Container.isCapturing = false;
+        const waiting = Container.waitingForSnapshot.splice(0);
+        waiting.forEach(c=>{ if (!c.webglInitialized) c.initWebGL(); });
+      }).catch(()=>{ Container.isCapturing = false; Container.waitingForSnapshot = []; });
+    };
+    window.glassControls = Object.assign({blurRadius:14, rimIntensity:0.06}, window.glassControls);   // frostier than the demo so tab labels stay readable
+    const nav = document.querySelector("nav.tabs");
+    const bar = new Container({type:"pill", tintOpacity:0.35});
+    bar.element.classList.add("lg-bar"); bar.element.setAttribute("aria-hidden","true");
+    bar.canvas.style.boxShadow = "none";
+    nav.prepend(bar.element); nav.classList.add("lg");
+    bar.updateSizeFromDOM();
+    FX.bar = bar;
+    addEventListener("resize", ()=>{ bar.updateSizeFromDOM(); refreshGlass(); });
+  }).catch(()=>{});
+}
+function refreshGlass(){
+  if (!FX.bar) return;
+  clearTimeout(FX.glassT);
+  FX.glassT = setTimeout(()=>{
+    const idle = window.requestIdleCallback || (f=>setTimeout(f,1));
+    idle(()=>{
+      if (document.body.classList.contains("staged") || document.documentElement.dataset.vt) return refreshGlass();
+      glassCapture().then(snap=>{
+        const b = FX.bar, r = b.gl_refs, gl = r.gl;
+        Container.pageSnapshot = snap;
+        if (!gl || !r.texture) return;
+        gl.bindTexture(gl.TEXTURE_2D, r.texture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, snap);
+        gl.uniform2f(r.textureSizeLoc, snap.width, snap.height);
+        gl.uniform1f(r.pageHeightLoc, Math.max(document.body.scrollHeight, document.documentElement.scrollHeight));
+        gl.uniform1f(r.viewportHeightLoc, innerHeight);
+        b.render && b.render();
+      }).catch(()=>{});
+    });
+  }, 450);
+}
+function effects(){
+  placeGradient();
+  if (!FX.bar && !document.querySelector("nav.tabs").hidden) setTimeout(setupGlassBar, 600);
+  refreshGlass();
+}
+
 function render(){
   const gated = !["in","local","offline"].includes(AUTH.state) && !(AUTH.state==="loading" && localOwner());
   document.querySelector("nav.tabs").hidden = gated;
-  if (gated){ document.getElementById("app").innerHTML = viewGate(); return; }
+  if (gated){ document.getElementById("app").innerHTML = viewGate(); placeGradient(); return; }
   if (AUTH.state==="in" && AUTH.unameLoaded && !AUTH.username){ document.querySelector("nav.tabs").hidden = true; document.getElementById("app").innerHTML = viewPickName(); paintName(); return; }
   renderTabs();
   const v = {home:viewHome, money:viewMoney, travel:viewTravel, school:viewSchool, more:viewMore}[ui.tab] || viewHome;
@@ -1652,6 +1737,7 @@ function render(){
   if (ui.tab==="more" && ui.more==="map") mountMap();
   if (ui.tab==="travel" && ui.travelSeg==="world") mountWorld();
   if (ui.flash) applyPulse();
+  effects();
 }
 document.addEventListener("click", ev=>{
   const el = ev.target.closest("[data-act]"); if (!el) return;
