@@ -822,11 +822,10 @@ function whereCard(){
 function comingUp(){
   const t = today(), lim = addDays(t, 31), out = [];
   (S.recurring||[]).forEach(r=>{ if (r.next && r.next<=lim) out.push({d:r.next, name:r.note||catName(r.cat), amt:cash(r.amount, r.cur||L(), 0), col:catColor(catName(r.cat)), cat:catName(r.cat), act:`data-act="edit" data-sec="recurring" data-id="${esc(r.id)}"`}); });
-  S.trips.forEach(tr=>{ if (tr.start>t && tr.start<=lim) out.push({d:tr.start, name:tr.name+(tr.budget?", budget":""), amt:tr.budget?cash(tr.budget, H(), 0):"", col:catColor("Travel"), act:`data-act="trip" data-id="${esc(tr.id)}"`}); });
   (S.owed||[]).forEach(o=>{ if (!o.received && o.due && o.due<=lim) out.push({d:o.due, name:(o.note||"Money owed")+" back", amt:cash(o.amount, o.cur||L(), 0), col:"var(--good)", act:`data-act="edit" data-sec="owed" data-id="${esc(o.id)}"`}); });
   out.sort((a,b)=>a.d.localeCompare(b.d));
   if (!out.length) return "";
-  return `<section class="stack"><h2>Coming up</h2><div class="list">${out.slice(0,3).map(x=>`<button class="item" ${x.act}>${x.cat ? catIc(x.cat) : `<span class="dot" style="background:${esc(x.col)}"></span>`}<div class="main"><div class="t">${esc(x.name)}</div></div><span class="small muted">${fmtD(x.d)}</span><div class="r num">${x.amt}</div></button>`).join("")}</div></section>`;
+  return `<section class="stack"><h2>Due soon</h2><div class="list">${out.slice(0,3).map(x=>`<button class="item" ${x.act}>${x.cat ? catIc(x.cat) : `<span class="dot" style="background:${esc(x.col)}"></span>`}<div class="main"><div class="t">${esc(x.name)}</div></div><span class="small muted">${fmtD(x.d)}</span><div class="r num">${x.amt}</div></button>`).join("")}</div></section>`;
 }
 function viewMoneyDash(){
   const cur = L(), t = today(), o = owedSummary(cur);
