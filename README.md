@@ -4,8 +4,8 @@ An all-in-one app for an exchange semester at IE University in Madrid: budget an
 
 It's a website you add to your home screen. It works the same on iPhone and Android, and it opens offline.
 
-- **Your own data** (budget, timetable, documents, notes) is saved on your phone only. Use **More › Settings › Export backup** now and then, and **Import backup** to move to a new phone.
-- **Shared trips** are stored online so friends can see them. Friends join from an invite link. They don't need an account or an app store.
+- **Your own data** (budget, timetable, documents, notes) is saved to your Google account, with a copy on the phone so it opens offline. Only you can see it. **More › Settings › Export backup** saves a file. **Import backup** adds what's missing from a file and never deletes anything.
+- **Shared trips** are stored online so the friends on them can see them. Friends join from an invite link and sign in with Google.
 
 ## Put it online with GitHub Pages
 
@@ -50,9 +50,9 @@ The free Spark plan covers a few thousand active users.
 
 ## How sharing works
 
-- Starting a shared trip makes you its first member. **Invite friends** sends a link. Opening it, and signing in, adds that person to the trip.
-- Members can add plans and expenses, see who owes who, and mark payments as settled.
-- Anyone holding a trip's invite link can join it, so send the link only to the people going.
+- Starting a shared trip makes you its owner. **Invite friends** makes a link that works for 14 days. Opening it and signing in adds that person to the trip. The owner can **Turn off invite links** at any time, which stops every link sent so far.
+- Members can edit the trip details, add plans and expenses, see who owes who, mark payments as settled, and leave the trip. A bill or plan can be changed or removed by whoever added it, or by the owner. Only the owner can remove people or delete the trip.
+- Invite links from before this change no longer work. Send a new one.
 - Because trips are tied to the Google account, they follow you to a new phone.
 
 ## Link your Google Sheets (two-way sync)
@@ -81,11 +81,17 @@ How it behaves:
 
 | File | What it is |
 | --- | --- |
-| `index.html` | The whole app |
+| `index.html` | The page and its styles |
+| `app.js` | The app itself |
 | `config.js` | Your Firebase settings (empty by default) |
-| `firestore.rules` | Database security rules for shared trips |
+| `firestore.rules` | Database security rules |
+| `tests/rules.test.mjs` | Tests for the rules. Run `npm install` then `npm test` (needs Java for the Firestore emulator) |
 | `manifest.webmanifest`, `icons/` | Home-screen name and icon |
 | `sw.js` | Offline support |
 | `sheets-sync/Code.gs` | Google Apps Script that links the app to the Google Sheets |
 
 The IE calendar dates come from IE's published 2026–27 academic calendar, which notes that dates may change. Segovia-only holidays are left out.
+
+## Credits
+
+The interface was cleaned up with [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)), CC BY 4.0. Icons are from [Lucide](https://lucide.dev) (ISC).
