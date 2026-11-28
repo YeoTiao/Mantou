@@ -1,3 +1,5 @@
+> **Current look (Nov 2026):** warm minimal. Coral `#ff6b4a` to amber `#ffb53b` is the one gradient, used on the primary button, the hero and progress bars. The ground is `#0b0a09` in dark mode and `#fbf9f6` in light mode, following the phone. Cards are flat with hairline borders. There's no violet anywhere, and the tokens live in `:root` in `index.html`. The Linear analysis below is the earlier layout reference; its lavender colours no longer apply.
+
 ---
 version: alpha
 name: Linear-design-analysis

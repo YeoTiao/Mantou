@@ -12,7 +12,7 @@ const CURRENCIES = ["SGD","EUR","GBP","USD","CHF","CZK","HUF","PLN","SEK","NOK",
 // Approximate value of 1 unit in SGD. Editable in Settings.
 const DEFAULT_RATES_SGD = {CZK:0.057,HUF:0.0036,PLN:0.33,ISK:0.0095,TRY:0.033,RON:0.29,BGN:0.74,MAD:0.13,SGD:1,EUR:1.50,GBP:1.73,USD:1.30,AUD:0.86,NZD:0.78,CAD:0.95,CHF:1.62,SEK:0.135,NOK:0.125,DKK:0.20,JPY:0.0088,KRW:0.00095,CNY:0.18,HKD:0.167,TWD:0.041,THB:0.039,MYR:0.30,IDR:0.00008,INR:0.0155};
 const CATS = ["Accommodation","Food","Groceries","Transport","Travel","School","Fun","Shopping","Phone & bills","Other"];
-const CAT_COLORS = {"Accommodation":"#6C5BA8","Rent":"#6C5BA8","Food":"#D0743C","Groceries":"#4F9A55","Transport":"#2F7DB8","Travel":"#5E6AD2","School":"#B08A1E","Fun":"#C2508A","Shopping":"#8C6A4E","Phone & bills":"#5E7681","Other":"#8A8F93","Shared trips":"#828FFF"};
+const CAT_COLORS = {"Accommodation":"#4F6FA8","Rent":"#4F6FA8","Food":"#D0743C","Groceries":"#4F9A55","Transport":"#2F7DB8","Travel":"#2FA39A","School":"#B08A1E","Fun":"#D95F7A","Shopping":"#8C6A4E","Phone & bills":"#5E7681","Other":"#8A8F93","Shared trips":"#FFB53B"};
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 const SECTIONS = ["settings","expenses","trips","plans","flights","stays","classes","deadlines","wallet","packing","contacts","places","journal","housing","bucket","stops","recurring","income","owed","modules"];
 // Lists that mirror the WooHoo Google Sheets (see sheets-sync/Code.gs).
@@ -950,10 +950,10 @@ function expBody(){
   const sel = ui.mSel && ui.mSel.slice(0,7)===m ? ui.mSel : (t.slice(0,7)===m ? t : m+"-01");
   let cells = ""; for (let i=0;i<first;i++) cells += `<span></span>`;
   for (let i=1;i<=n;i++){ const ds = m+"-"+pad(i), a = per[ds]||0, l = lvl(a), trip = tripOn(ds);
-    cells += `<button class="cday${trip?" trip":""}${ds===sel?" sel":""}${ds>t?" future":""}" data-act="mSel" data-d="${ds}" style="background:${l?`rgba(94,106,210,${l})`:"var(--surface2)"}" aria-label="${fmtD(ds)}${a?", "+cash(a,cur,0):""}${trip?", "+esc(trip.name):""}"><b>${i}</b><span class="num">${a?cash(a,cur,0):""}</span></button>`; }
+    cells += `<button class="cday${trip?" trip":""}${ds===sel?" sel":""}${ds>t?" future":""}" data-act="mSel" data-d="${ds}" style="background:${l?`color-mix(in srgb,var(--accent) ${Math.round(l*100)}%,transparent)`:"var(--surface2)"}" aria-label="${fmtD(ds)}${a?", "+cash(a,cur,0):""}${trip?", "+esc(trip.name):""}"><b>${i}</b><span class="num">${a?cash(a,cur,0):""}</span></button>`; }
   const dayEx = mex.filter(e=>e.date===sel);
   return stepper(label, "month") + `<div class="card stack" style="gap:6px"><div class="cal">${DAYS.map(x=>`<span class="dh">${x.slice(0,1)}</span>`).join("")}${cells}</div>
-    <div class="row small muted cal-key"><span class="row" style="gap:4px">Less <i style="background:rgba(94,106,210,.18)"></i><i style="background:rgba(94,106,210,.42)"></i><i style="background:rgba(94,106,210,.7)"></i><i style="background:var(--accent)"></i> More</span><span class="row" style="gap:4px"><i class="tripkey"></i> Trip</span></div></div>` +
+    <div class="row small muted cal-key"><span class="row" style="gap:4px">Less <i style="background:color-mix(in srgb,var(--accent) 18%,transparent)"></i><i style="background:color-mix(in srgb,var(--accent) 42%,transparent)"></i><i style="background:color-mix(in srgb,var(--accent) 70%,transparent)"></i><i style="background:var(--accent)"></i> More</span><span class="row" style="gap:4px"><i class="tripkey"></i> Trip</span></div></div>` +
     `<section class="stack"><div class="sect-head"><h2>${fmtDW(sel)}</h2><span class="num">${cash(sum(dayEx), cur)}</span></div>${dayEx.length ? `<div class="list">${dayEx.map(expRow).join("")}</div>` : `<div class="empty">Nothing logged on this day</div>`}${sel<=t ? `<button class="btn" data-act="qlog" data-d="${sel}">Log for ${esc(fmtDW(sel))}</button>` : ""}</section>`;
 }
 function viewMoneyExpenses(){
@@ -2003,7 +2003,7 @@ setInterval(runChecks, 5*60*1000);
    as its usage policy asks, and cached on the phone (xc.geo) so each address is looked up once. */
 const MAP = {map:null, layer:null, show:{bucket:true, places:true, housing:false, trips:true}, queue:[], timer:null, view:null};
 let GEO = {}; try { GEO = JSON.parse(localStorage.getItem("xc.geo")||"{}"); } catch(e){}
-const MAP_KINDS = {bucket:["Bucket list","#FFC75F"], places:["Saved places","#2F7DB8"], housing:["Flats","#B3392F"], trips:["Trips","#5E6AD2"]};
+const MAP_KINDS = {bucket:["Bucket list","#FFC75F"], places:["Saved places","#2F7DB8"], housing:["Flats","#B3392F"], trips:["Trips","#FF6B4A"]};
 function mapItems(){
   const out = [];
   if (MAP.show.bucket) S.bucket.forEach(b=>out.push({k:"bucket", q:[b.city,b.country].filter(Boolean).join(", "), t:[b.city,b.country].filter(Boolean).join(", "), s:[b.tierG,b.todo].filter(Boolean).join(" · "), sec:"bucket", id:b.id}));
@@ -2320,11 +2320,11 @@ function arc(a, b, n=24){ // gentle curve between two points, bowed sideways
 const LINE = {flight:{weight:2}, train:{weight:2.5}, bus:{weight:2.5, dashArray:"1 6", lineCap:"round"}, ferry:{weight:2, dashArray:"8 6"}, car:{weight:1.2}, other:{weight:1.5, dashArray:"2 4"}};
 function drawWorld(){
   if (!WORLD.map || !WORLD.geo) return;
-  const css = getComputedStyle(document.documentElement), acc = css.getPropertyValue("--accent").trim()||"#5E6AD2";
+  const css = getComputedStyle(document.documentElement), acc = css.getPropertyValue("--accent").trim()||"#FF6B4A", line3 = css.getPropertyValue("--line-strong").trim()||"#3a342e", sunk = css.getPropertyValue("--surface2").trim()||"#1b1815";
   const s = worldStats(), sEl = document.getElementById("wstats"); if (sEl) sEl.innerHTML = worldStatsHtml();
   WORLD.layer.clearLayers();
   window.L.geoJSON(WORLD.geo, {style:f=>{ const cc = f.properties.a2, v = s.visited.has(cc), p = s.planned.has(cc);
-    return {color: v||p ? acc : "#3a3a3a", weight: v?1:p?1:.5, dashArray: p?"3 3":null, fillColor: v||p ? acc : "#1e1e1e", fillOpacity: v?.85:p?.28:1}; },
+    return {color: v||p ? acc : line3, weight: v?1:p?1:.5, dashArray: p?"3 3":null, fillColor: v||p ? acc : sunk, fillOpacity: v?.85:p?.28:1}; },
     onEachFeature:(f,l)=>{ const cc = f.properties.a2; l.bindTooltip(flag(cc)+" "+(ccName(cc)||f.properties.name)+(s.visited.has(cc)?" · visited":s.planned.has(cc)?" · planned":""), {sticky:true}); }
   }).addTo(WORLD.layer);
   const r = mapRoute(); const pts = [];
@@ -2406,8 +2406,8 @@ function drawCountries(ctx, P, s, acc){
     ctx.beginPath();
     polys.forEach(poly=>poly.forEach(ring=>{ let last = null; ring.forEach(([lon,lat],i)=>{ const [px,py] = P([lat,lon]);
       if (i===0 || (last && Math.abs(lon-last)>180)) ctx.moveTo(px,py); else ctx.lineTo(px,py); last = lon; }); ctx.closePath(); }));
-    ctx.fillStyle = v ? acc : pl ? "rgba(139,124,246,.22)" : "#17171f"; ctx.fill();
-    ctx.setLineDash(pl && !v ? [5,4] : []); ctx.lineWidth = v||pl ? 1.4 : .8; ctx.strokeStyle = v||pl ? "#b9b0ff" : "#2a2a36"; ctx.stroke(); ctx.setLineDash([]); });
+    ctx.fillStyle = v ? acc : pl ? "rgba(255,107,74,.22)" : "#1a1613"; ctx.fill();
+    ctx.setLineDash(pl && !v ? [5,4] : []); ctx.lineWidth = v||pl ? 1.4 : .8; ctx.strokeStyle = v||pl ? "#ffb27a" : "#2e2824"; ctx.stroke(); ctx.setLineDash([]); });
 }
 function drawLeg(ctx, a, b, m, planned, acc){
   ctx.save(); ctx.strokeStyle = acc; ctx.globalAlpha = planned ? .5 : 1; ctx.lineCap = "round";
@@ -2419,11 +2419,11 @@ function drawLeg(ctx, a, b, m, planned, acc){
 function posterCanvas(kind){
   const [W,H] = POSTER[kind], c = document.createElement("canvas"); c.width = W; c.height = H; const ctx = c.getContext("2d");
   const acc = "#8b7cf6", font = getComputedStyle(document.body).fontFamily || "system-ui, sans-serif";
-  const g = ctx.createLinearGradient(0,0,W,H); g.addColorStop(0,"#0b0820"); g.addColorStop(.55,"#050509"); g.addColorStop(1,"#120b2a"); ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  const g = ctx.createLinearGradient(0,0,W,H); g.addColorStop(0,"#1f0f08"); g.addColorStop(.55,"#0b0a09"); g.addColorStop(1,"#24160a"); ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
   const s = worldStats(), r = mapRoute(), M = 60, mapH = kind==="story" ? 1240 : 900, mapY = kind==="story" ? 260 : 80;
   const lls = r.map(stopLL).filter(Boolean), f = posterFrame(lls, WORLD.frame);
   const inF = ll => ll && ll[0]>=f.lat0 && ll[0]<=f.lat1 && ll[1]>=f.lon0 && ll[1]<=f.lon1;
-  ctx.save(); ctx.beginPath(); ctx.roundRect(M, mapY, W-2*M, mapH, 36); ctx.clip(); ctx.fillStyle = "#07070c"; ctx.fillRect(M, mapY, W-2*M, mapH);
+  ctx.save(); ctx.beginPath(); ctx.roundRect(M, mapY, W-2*M, mapH, 36); ctx.clip(); ctx.fillStyle = "#0d0b09"; ctx.fillRect(M, mapY, W-2*M, mapH);
   const P = fitProj(f, M, mapY, W-2*M, mapH); drawCountries(ctx, P, s, acc);
   // inset for home when it's off the map (Europe framing)
   const out = WORLD.frame==="europe" ? r.find(p=>p.home && !inF(stopLL(p))) : null; let insetPt = null;
@@ -2432,24 +2432,24 @@ function posterCanvas(kind){
     const corners = [[W-M-iw-24, mapY+24],[M+24, mapY+24],[W-M-iw-24, mapY+mapH-ih-24],[M+24, mapY+mapH-ih-24]];
     const hits = ([cx,cy]) => inner.filter(([px,py])=>px>cx-30 && px<cx+iw+30 && py>cy-30 && py<cy+ih+30).length;
     const [ix, iy] = corners.slice().sort((a,b)=>hits(a)-hits(b))[0];
-    ctx.save(); ctx.beginPath(); ctx.roundRect(ix, iy, iw, ih, 20); ctx.fillStyle = "#07070c"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#3a3550"; ctx.stroke(); ctx.clip();
+    ctx.save(); ctx.beginPath(); ctx.roundRect(ix, iy, iw, ih, 20); ctx.fillStyle = "#0d0b09"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#4a3a30"; ctx.stroke(); ctx.clip();
     const IP = fitProj({lat0:ll[0]-7, lat1:ll[0]+7, lon0:ll[1]-10, lon1:ll[1]+10}, ix, iy, iw, ih); drawCountries(ctx, IP, s, acc); insetPt = IP(ll); ctx.restore();
-    ctx.fillStyle = "#e9e6ff"; ctx.font = `500 22px ${font}`; ctx.fillText(placeName(out), ix+16, iy+34); }
+    ctx.fillStyle = "#fff1e8"; ctx.font = `500 22px ${font}`; ctx.fillText(placeName(out), ix+16, iy+34); }
   const pos = p => { const ll = stopLL(p); if (!ll) return null; if (out && samePlace(p, out) && !inF(ll)) return insetPt; return P(ll); };
   for (let i=1;i<r.length;i++){ if (!legOn(r[i])) continue; const a = pos(r[i-1]), b = pos(r[i]); if (a && b && (a[0]!==b[0] || a[1]!==b[1])) drawLeg(ctx, a, b, modeOf(r[i].transport), r[i].status!=="visited", acc); }
   const nights = cityNights(), done = new Set();
   r.forEach(p=>{ const q = pos(p); if (!q) return; const k = q.join(","); if (done.has(k)) return; done.add(k);
     const n = (nights[(p.city||ccName(p.cc)).toLowerCase()+"|"+p.cc]||{}).n||0, rad = p.home ? 11 : Math.min(16, 6 + Math.sqrt(n)*2.2);
-    ctx.beginPath(); ctx.arc(q[0], q[1], rad, 0, Math.PI*2); ctx.fillStyle = p.home ? "#ffffff" : p.status==="visited" ? "#d9d3ff" : "#07070c"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = p.home ? acc : "#b9b0ff"; ctx.stroke(); });
+    ctx.beginPath(); ctx.arc(q[0], q[1], rad, 0, Math.PI*2); ctx.fillStyle = p.home ? "#ffffff" : p.status==="visited" ? "#ffd6bd" : "#0d0b09"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = p.home ? acc : "#ffb27a"; ctx.stroke(); });
   ctx.restore();
   // stats and legend
   let y = mapY + mapH + (kind==="story" ? 110 : 90);
-  ctx.fillStyle = "#f4f2ff"; ctx.font = `600 56px ${font}`;
+  ctx.fillStyle = "#fff6ef"; ctx.font = `600 56px ${font}`;
   ctx.fillText(`${s.visited.size} countr${s.visited.size===1?"y":"ies"} · ${s.cities.size} cit${s.cities.size===1?"y":"ies"} · ${Math.round(s.km).toLocaleString()} km`, M, y);
-  y += 64; ctx.font = `400 30px ${font}`; ctx.fillStyle = "#a9a4c9";
+  y += 64; ctx.font = `400 30px ${font}`; ctx.fillStyle = "#c9b4a5";
   const tr = WORLD.trip && S.trips.find(t=>t.id===WORLD.trip); ctx.fillText([tr ? tr.name : "", s.nights ? s.nights+" nights away" : "", s.top ? "Most nights in "+s.top.name : ""].filter(Boolean).join(" · "), M, y);
   y += 62; let x = M; const used = MODES.filter(([k])=>!WORLD.off[k] && r.some((p,i)=>i && !p.brk && modeOf(p.transport)===k));
-  used.forEach(([k,l])=>{ drawLeg(ctx, [x, y-10], [x+54, y-10], k==="flight" ? "train" : k, false, acc); ctx.fillStyle = "#d6d2f0"; ctx.font = `400 28px ${font}`; ctx.fillText(l, x+68, y); x += 68 + ctx.measureText(l).width + 40; });
+  used.forEach(([k,l])=>{ drawLeg(ctx, [x, y-10], [x+54, y-10], k==="flight" ? "train" : k, false, acc); ctx.fillStyle = "#f0d9c9"; ctx.font = `400 28px ${font}`; ctx.fillText(l, x+68, y); x += 68 + ctx.measureText(l).width + 40; });
   ctx.fillStyle = "#6f6a8f"; ctx.font = `500 26px ${font}`; ctx.fillText("OneExchange", M, H-50);
   return c;
 }
@@ -3306,7 +3306,7 @@ function applyPulse(){
 }
 
 /* ---------- render + events ---------- */
-/* ---------- Effects: ShaderGradient (ruucm/shadergradient) and Liquid Glass JS (dashersw/liquid-glass-js) ----------
+/* ---------- Effects: ShaderGradient (ruucm/shadergradient), the app's one effect ----------
    Both are vendored under vendor/ and load lazily after the page is up, so the app opens just as fast.
    Without WebGL, or with reduced motion, the plain CSS versions stay. */
 const FX = { scripts:{} };
@@ -3314,9 +3314,9 @@ FX.webgl = (()=>{ try { return !!document.createElement("canvas").getContext("we
 function loadScript(src){
   return FX.scripts[src] = FX.scripts[src] || new Promise((ok,no)=>{ const el=document.createElement("script"); el.src=src; el.onload=ok; el.onerror=no; document.head.appendChild(el); });
 }
-// A slow lavender wave, tuned from the "Universe" preset
+// A slow coral-to-amber wave, tuned from the "Universe" preset
 const GRADIENT = {type:"waterPlane", animate:"on", uTime:0.2, uSpeed:0.12, uStrength:2.4, uDensity:1.1, uFrequency:5.5, uAmplitude:0,
-  color1:"#5e6ad2", color2:"#828fff", color3:"#010102", brightness:0.9, lightType:"3d", grain:"off", reflection:0.1,
+  color1:"#ff6b4a", color2:"#ffb53b", color3:"#0b0a09", brightness:0.9, lightType:"3d", grain:"off", reflection:0.1,
   cAzimuthAngle:180, cPolarAngle:115, cDistance:3.9, cameraZoom:1, positionX:-0.5, positionY:0.1, positionZ:0,
   rotationX:0, rotationY:0, rotationZ:235, shader:"defaults", wireframe:false};
 function placeGradient(){
@@ -3336,64 +3336,8 @@ function placeGradient(){
 }
 document.addEventListener("visibilitychange", ()=>placeGradient());
 
-// Liquid glass tab bar: a WebGL glass surface that refracts the page under it.
-// The library samples a picture of the page, so the picture is retaken (off the main path, when idle) after the page changes.
-function glassCapture(){
-  return html2canvas(document.body, {scale:1, useCORS:true, allowTaint:false, backgroundColor:"#010102", logging:false,
-    // the copy lays the whole page out at full height, so the snapshot covers everything and the glass follows #app's scroll
-    onclone: d => { d.documentElement.classList.add("snap"); const a = d.getElementById("app"); if (a) a.scrollTop = 0; },
-    ignoreElements: el => el.matches && el.matches("nav.tabs,.glass-container,.toast,.scrim,.sg-host,.leaflet-container")});
-}
-function setupGlassBar(){
-  if (!FX.webgl || FX.barLoading) return;
-  FX.barLoading = loadScript("vendor/liquid-glass/html2canvas.min.js").then(()=>loadScript("vendor/liquid-glass/container.js")).then(()=>{
-    /* global Container */
-    Container.prototype.capturePageSnapshot = function(){
-      glassCapture().then(snap=>{
-        Container.pageSnapshot = snap; Container.isCapturing = false;
-        const waiting = Container.waitingForSnapshot.splice(0);
-        waiting.forEach(c=>{ if (!c.webglInitialized) c.initWebGL(); });
-      }).catch(()=>{ Container.isCapturing = false; Container.waitingForSnapshot = []; });
-    };
-    window.glassControls = Object.assign({blurRadius:14, rimIntensity:0.06}, window.glassControls);   // frostier than the demo so tab labels stay readable
-    const nav = document.querySelector("nav.tabs");
-    const bar = new Container({type:"rounded", borderRadius:0.01, tintOpacity:0.35});
-    bar.element.classList.add("lg-bar"); bar.element.setAttribute("aria-hidden","true");
-    bar.canvas.style.boxShadow = "none";
-    nav.prepend(bar.element); nav.classList.add("lg");
-    bar.updateSizeFromDOM();
-    FX.bar = bar;
-    addEventListener("resize", ()=>{ bar.updateSizeFromDOM(); refreshGlass(); });
-  }).catch(()=>{});
-}
-FX.lastInput = 0;
-["pointerdown","touchstart","scroll","keydown"].forEach(t=>addEventListener(t, ()=>{ FX.lastInput = performance.now(); }, {passive:true}));
-function refreshGlass(){
-  if (!FX.bar) return;
-  clearTimeout(FX.glassT);
-  FX.glassT = setTimeout(()=>{
-    const idle = window.requestIdleCallback || (f=>setTimeout(f,1));
-    idle(()=>{
-      // retaking the picture takes a few hundred ms, so wait until the person has stopped touching and scrolling
-      if (document.body.classList.contains("staged") || document.documentElement.dataset.vt || performance.now()-FX.lastInput < 1200) return refreshGlass();
-      glassCapture().then(snap=>{
-        const b = FX.bar, r = b.gl_refs, gl = r.gl;
-        Container.pageSnapshot = snap;
-        if (!gl || !r.texture) return;
-        gl.bindTexture(gl.TEXTURE_2D, r.texture);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, snap);
-        gl.uniform2f(r.textureSizeLoc, snap.width, snap.height);
-        gl.uniform1f(r.pageHeightLoc, SC().scrollHeight);
-        gl.uniform1f(r.viewportHeightLoc, innerHeight);
-        b.render && b.render();
-      }).catch(()=>{});
-    });
-  }, 900);
-}
 function effects(){
   placeGradient();
-  if (!FX.bar && !document.querySelector("nav.tabs").hidden) setTimeout(setupGlassBar, 600);
-  refreshGlass();
 }
 
 const SCROLL = {key:null, mem:{}};
