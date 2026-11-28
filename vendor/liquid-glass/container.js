@@ -622,7 +622,9 @@ class Container {
     const position = this.getPosition()
     gl.uniform2f(containerPositionLoc, position.x, position.y)
 
-    const pageHeight = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight)
+    // OneExchange: the app scrolls inside #app, not the page
+    const scroller = document.getElementById('app')
+    const pageHeight = scroller ? scroller.scrollHeight : Math.max(document.body.scrollHeight, document.documentElement.scrollHeight)
     const viewportHeight = window.innerHeight
     gl.uniform1f(pageHeightLoc, pageHeight)
     gl.uniform1f(viewportHeightLoc, viewportHeight)
@@ -643,7 +645,8 @@ class Container {
       gl.clear(gl.COLOR_BUFFER_BIT)
 
       // Update scroll position
-      const scrollY = window.pageYOffset || document.documentElement.scrollTop
+      const sc = document.getElementById('app')
+      const scrollY = sc ? sc.scrollTop : (window.pageYOffset || document.documentElement.scrollTop)
       gl.uniform1f(this.gl_refs.scrollYLoc, scrollY)
 
       // Update container position (in case it moved)
@@ -656,7 +659,7 @@ class Container {
     render()
 
     const handleScroll = () => render()
-    window.addEventListener('scroll', handleScroll, { passive: true })
+    window.addEventListener('scroll', handleScroll, { passive: true, capture: true })
 
     // Store render function for external calls
     this.render = render
