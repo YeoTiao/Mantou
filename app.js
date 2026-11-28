@@ -814,23 +814,14 @@ function spendCard(){
       ${rows.length>6 ? `<div class="small muted">${rows.length-6} more in Expenses</div>` : ""}</div></div>${gauge}
     <button class="btn sm insights-link" data-act="mScreen" data-k="expenses" data-view="${p==="month"?"month":"overall"}">${p==="month" ? "See "+esc(mname) : "Month by month"}</button>` : `<div class="small muted">Nothing logged ${p==="month"?"this month":"yet"}</div>${gauge}`}</div>`;
 }
-function comingUp(){
-  const t = today(), lim = addDays(t, 31), out = [];
-  (S.recurring||[]).forEach(r=>{ if (r.next && r.next<=lim) out.push({d:r.next, name:r.note||catName(r.cat), amt:cash(r.amount, r.cur||L(), 0), col:catColor(catName(r.cat)), cat:catName(r.cat), act:`data-act="edit" data-sec="recurring" data-id="${esc(r.id)}"`}); });
-  (S.owed||[]).forEach(o=>{ if (!o.received && o.due && o.due<=lim) out.push({d:o.due, name:(o.note||"Money owed")+" back", amt:cash(o.amount, o.cur||L(), 0), col:"var(--good)", act:`data-act="edit" data-sec="owed" data-id="${esc(o.id)}"`}); });
-  out.sort((a,b)=>a.d.localeCompare(b.d));
-  if (!out.length) return "";
-  return `<section class="stack"><h2>Due soon</h2><div class="list">${out.slice(0,3).map(x=>`<button class="item" ${x.act}>${x.cat ? catIc(x.cat) : `<span class="dot" style="background:${esc(x.col)}"></span>`}<div class="main"><div class="t">${esc(x.name)}</div></div><span class="small muted">${fmtD(x.d)}</span><div class="r num">${x.amt}</div></button>`).join("")}</div></section>`;
-}
 function viewMoneyDash(){
   const cur = L(), t = today(), o = owedSummary(cur);
   const wk = weekStart(t), weekSpend = S.expenses.filter(e=>e.date>=wk && e.date<=addDays(wk,6) && !e.settle).reduce((s,e)=>s+myShareIn(e,cur),0);
   const near = limitRows(t.slice(0,7), cur).filter(x=>x.p>=0.8).length, ngroups = SH.trips.length;
-  const groupsRow = (o.owed||o.owe) ? `<button class="card row between plain-card" data-act="mScreen" data-k="groups"><span>Friends owe you <b class="num" style="color:var(--good-ink)">${cash(o.owed, cur, 0)}</b></span><span>You owe <b class="num" style="color:var(--bad)">${cash(o.owe, cur, 0)}</b></span></button>` : "";
-  return topBar("Money") + examplesBanner() + setupCard() + safeCard() + spendCard() + comingUp() + groupsRow +
+  return topBar("Money") + examplesBanner() + setupCard() + safeCard() + spendCard() +
     `<div class="doors">
       <button class="tile wide" data-act="mScreen" data-k="expenses"><span>Expenses</span><span class="small muted num">${cash(weekSpend, cur, 0)} this week</span></button>
-      <button class="tile" data-act="mScreen" data-k="groups"><span>Groups</span><span class="small muted">${ngroups ? ngroups+" group"+(ngroups===1?"":"s") : "Split bills"}</span></button>
+      <button class="tile" data-act="mScreen" data-k="groups"><span>Groups</span>${o.owed>0.005 || o.owe>0.005 ? `<span class="small num">${o.owed>0.005 ? `<span style="color:var(--good-ink)">${cash(o.owed, cur, 0)} owed to you</span>` : ""}${o.owed>0.005 && o.owe>0.005 ? "<br>" : ""}${o.owe>0.005 ? `<span style="color:var(--bad)">You owe ${cash(o.owe, cur, 0)}</span>` : ""}</span>` : `<span class="small muted">${ngroups ? ngroups+" group"+(ngroups===1?"":"s") : "Split bills"}</span>`}</button>
       <button class="tile" data-act="mScreen" data-k="budgets"><span>Budgets</span><span class="small" style="color:${near?"var(--warn)":"var(--muted)"}">${near ? near+" near limit" : "Pot, bills, limits"}</span></button>
     </div>`;
 }
@@ -917,14 +908,10 @@ function expBody(){
   const mex = S.expenses.filter(e=>(e.date||"").slice(0,7)===m && ok(e));
   if (v==="month"){
     const tot = sum(mex), living = sum(mex.filter(e=>kindOf(e)==="living")), trav = sum(mex.filter(e=>kindOf(e)==="travel"));
-    const lims = (ui.mf||"all")==="all" ? limitRows(m, cur) : [];
-    const all = S.expenses.filter(e=>kindOf(e)!=="pre").reduce((s,e)=>s+myShare(e),0), st = S.settings;
-    let avg = ""; if (st.start && t>=st.start){ const n = Math.max(1, daysBetween(st.start, t<(st.end||t)?t:st.end)+1); avg = ` · ${cash(all/n, H(), 0)} a day`; }
     return stepper(label, "month") + `<div class="card stack"><div class="row between" style="align-items:baseline"><span class="big num">${cash(tot, cur, 0)}</span><span class="small muted num">${cash(living,cur,0)} living${trav?` · ${cash(trav,cur,0)} travel`:""}</span></div>
       ${B&&(ui.mf||"all")==="all"?meter(living/B, living>B?"var(--bad)":null):""}
-      ${lims.map(x=>`<div class="stack" style="gap:6px"><div class="row between small num"><span>${esc(x.c)}</span><span class="muted">${cash(x.sp,cur,0)} of ${cash(x.cap,cur,0)}</span></div>${meter(x.p, x.p>=1?"var(--bad)":x.p>=0.8?"var(--warn)":catColor(x.c))}</div>`).join("")}</div>` +
-      monthBreakdown(m, cur) + (mex.length ? `<h2>Every expense</h2>` + listByDay(mex) : `<div class="empty">Nothing logged in ${esc(label)}</div>`) +
-      `<div class="small muted num">Whole exchange so far ${cash(all, H(), 0)}${avg}</div>`;
+      </div>` +
+      monthBreakdown(m, cur) + (mex.length ? `<h2>Every expense</h2>` + listByDay(mex) : `<div class="empty">Nothing logged in ${esc(label)}</div>`);
   }
   // calendar
   const n = dim(m), first = dowIdx(m+"-01"), per = {}; mex.forEach(e=>{ per[e.date] = (per[e.date]||0)+myShareIn(e,cur); });
@@ -1023,12 +1010,9 @@ function viewMoneyBudgets(){
     ${row("Budget", B ? `${cash(monthBudget(cur), cur, 0)}${cur!==h?` <span class="muted small">${cash(B, h, 0)}</span>`:""}` : `<span class="muted">Not set</span>`)}
     ${lims.map(x=>row(esc(x.c), `${cash(x.sp,cur,0)} <span class="muted">of ${cash(x.cap,cur,0)}</span>`, `<div style="margin-top:8px">${meter(x.p, x.p>=1?"var(--bad)":x.p>=0.8?"var(--warn)":catColor(x.c))}</div>`)).join("")}
     ${!lims.length ? row(`<span class="muted">No category limits</span>`, "") : ""}</div></section>`;
-  const trips = S.trips.slice().sort((a,b)=>b.start.localeCompare(a.start));
-  const tripH = trips.length ? `<section class="stack"><h2>Trips</h2><div class="list">${trips.map(tr=>{ const sp = S.expenses.filter(e=>e.tripId===tr.id).reduce((s,e)=>s+myShare(e),0), b = Number(tr.budget)||0;
-    return row(esc(tr.name), b ? `${cash(sp,h,0)} <span class="muted">of ${cash(b,h,0)}</span>` : cash(sp,h,0), `<div class="s">${fmtD(tr.start)} – ${fmtD(tr.end)}</div>${b?`<div style="margin-top:8px">${meter(sp/b, sp>b?"var(--bad)":catColor("Travel"))}</div>`:""}`, ` data-act="trip" data-id="${esc(tr.id)}"`); }).join("")}</div></section>` : "";
   const ow = (S.owed||[]).slice().sort((a,b)=>(a.received?1:0)-(b.received?1:0) || (a.due||"").localeCompare(b.due||""));
-  const owedH = `<section class="stack"><div class="sect-head"><h2>Owed back to you</h2>${add("owed","Add")}</div>${ow.length ? `<div class="list">${ow.map(o=>row(esc(o.note||"Money owed"), cash(o.amount, o.cur||cur, 0), `<div class="s">${o.received?"Received, counts towards your pot":o.due?"Expected by "+fmtD(o.due):"Not received yet"}</div>`, ` data-act="edit" data-sec="owed" data-id="${esc(o.id)}"`)).join("")}</div>` : `<div class="empty">Flat deposit, refunds, reimbursements<br>Tick them off when the money arrives</div>`}</section>`;
-  return topBar("Budgets", backBtn()) + potH + monthH + recH + tripH + owedH;
+  const owedH = !ow.length ? "" : `<section class="stack"><div class="sect-head"><h2>Owed back to you</h2></div>${ow.length ? `<div class="list">${ow.map(o=>row(esc(o.note||"Money owed"), cash(o.amount, o.cur||cur, 0), `<div class="s">${o.received?"Received, counts towards your pot":o.due?"Expected by "+fmtD(o.due):"Not received yet"}</div>`, ` data-act="edit" data-sec="owed" data-id="${esc(o.id)}"`)).join("")}</div>` : `<div class="empty">Flat deposit, refunds, reimbursements<br>Tick them off when the money arrives</div>`}</section>`;
+  return topBar("Budgets", backBtn()) + potH + monthH + recH + owedH;
 }
 function renderBudgetSheet(root){
   const st = S.settings, cur = L(), lim = CAT_LIMITS();
