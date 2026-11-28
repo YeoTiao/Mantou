@@ -110,6 +110,15 @@ html.snap #app.wrap{position:static;overflow:visible;height:auto}
 .subhead{font-size:.8125rem;font-weight:500;color:var(--muted);margin-top:4px}
 .night{font-size:.8125rem;color:var(--muted);padding:4px 16px 8px;background:var(--bg);display:flex;gap:8px;align-items:center}
 .night.none{color:var(--muted)}
+.route-s{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;color:var(--fg2);font-size:.875rem}
+.route-s .leg-mode{display:inline-flex;color:var(--accent);opacity:.9}
+.route-s .leg-mode svg{width:14px;height:14px}
+.list.route .item.leg{min-height:0;padding-top:6px;padding-bottom:6px;background:transparent}
+.list.route .item.leg .kind-ic{color:var(--accent)}
+.list.route .item.stop.end .t{color:var(--fg2)}
+.leg-day{display:flex;gap:8px;align-items:center}
+.leg-day svg{width:14px;height:14px;color:var(--accent)}
+.now-card{text-align:left;cursor:pointer;border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
 .kind-ic{width:28px;display:grid;place-items:center;color:var(--fg2)}
 .flag{font-size:1.25rem;width:28px;text-align:center}
 .leaflet-tooltip{background:#141516;color:#f7f8f8;border-color:#34343a}
