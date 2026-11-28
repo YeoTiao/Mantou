@@ -370,10 +370,51 @@ html[data-vt=expand]::view-transition-new(root),html[data-vt=collapse]::view-tra
 .q-cats .chip{min-height:40px;padding:0 14px;font-size:.875rem;color:var(--fg)}
 .q-more summary{cursor:pointer;list-style:none;min-height:36px;color:var(--fg2);font-size:.875rem}
 .q-more summary::-webkit-details-marker{display:none}
-.keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.keypad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.keypad .wide{grid-column:span 2}
 .keypad button{min-height:50px;border:0;border-radius:10px;background:var(--surface2);font-size:1.375rem;cursor:pointer;display:grid;place-items:center;font-variant-numeric:tabular-nums}
 .keypad button:active{background:var(--sunk)}
 .keypad svg{width:22px;height:22px}
+.keypad button[data-k="+"],.keypad button[data-k="C"],.keypad button[data-k="="],.keypad button[data-k="del"]{background:var(--sunk);color:var(--fg2);font-size:1.125rem}
+/* log screen: sections, date picker chip, split box, pinned Save */
+.q-head h2{font-size:1rem;margin:0}
+.q-expr{font-size:.875rem;color:var(--muted)}
+.q-sec{display:flex;flex-direction:column;gap:8px}
+.q-lab{font-size:.8125rem;font-weight:500;color:var(--fg2)}
+.qlog .chips{flex-wrap:wrap;overflow:visible;margin:0;padding:0}
+.qlog .chips .chip{min-height:36px;padding:0 14px;font-size:.875rem}
+.qlog .chips .chip.sm{min-height:30px;padding:0 10px;font-size:.8125rem}
+.qlog .chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--fg)}
+.q-pick{position:relative;overflow:hidden}
+.q-pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:16px}
+.q-people{flex-wrap:wrap;overflow:visible}
+.q-add{display:inline-flex;gap:6px;align-items:center}
+.q-add input{width:140px;min-height:36px;padding:0 10px}
+.q-split{gap:14px;background:var(--surface2)}
+.q-split .seg{align-self:stretch}
+.q-split .seg button{flex:1}
+.q-parts,.q-items{display:flex;flex-direction:column;gap:10px}
+.q-part{display:grid;grid-template-columns:1fr 110px auto;gap:10px;align-items:center;font-size:.875rem}
+.q-part input,.q-item input{min-height:40px;font-size:16px;background:var(--bg)}
+.q-item{display:flex;flex-direction:column;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.q-item input[data-f="n"]{flex:1;min-width:0}
+.q-price{width:96px;flex:none}
+.q-sum{display:flex;justify-content:space-between;gap:12px;font-size:.875rem;color:var(--fg2);border-top:1px solid var(--line);padding-top:10px}
+.q-foot{box-sizing:border-box;width:calc(100% + 32px);max-width:none;flex:none;position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom,0px));margin:0 -16px calc(-20px - env(safe-area-inset-bottom,0px));padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;z-index:2}
+.q-msg{color:var(--bad);min-height:0}
+.q-msg:empty{display:none}
+.q-actions{flex-wrap:nowrap;gap:12px;align-items:center}
+.q-save{flex:1}
+.q-save[aria-disabled="true"]{opacity:.45}
+.q-again{display:flex;align-items:center;gap:8px;font-size:.875rem;color:var(--fg2);white-space:nowrap}
+.q-again input{width:18px;height:18px;accent-color:var(--accent)}
+/* save status in the Money header */
+.sync{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--fg2);border-radius:99px;padding:4px 10px;font-size:.75rem;min-height:28px;cursor:pointer}
+.sync i{width:6px;height:6px;border-radius:50%;background:var(--muted)}
+.sync.error{border-color:rgba(235,87,87,.5);color:var(--fg)}.sync.error i{background:var(--bad)}
+.sync.offline i{background:var(--warn)}
+.sync.saving i{background:var(--accent);animation:syncp 1s ease-in-out infinite alternate}
+@keyframes syncp{from{opacity:.3}to{opacity:1}}
 .toast.undo{display:flex;align-items:center;gap:12px;padding:4px 4px 4px 14px}
 .toast.undo .btn{color:#a5adff}
 @media (max-width:380px){.doors{grid-template-columns:repeat(2,minmax(0,1fr))}.safe-v{font-size:2.5rem}}
