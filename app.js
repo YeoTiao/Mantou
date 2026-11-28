@@ -22,7 +22,7 @@ const CAT2SUB = {"Accommodation":"Housing - Rent","Rent":"Housing - Rent","Food"
 const DECISIONS = ["hell yeah","uh think harder first","noh"];
 const TIERS = ["Must go","Not must but like to go","Okay if convenient","If got time","Meh"];
 
-const DEFAULT_SETTINGS = {city:"Madrid", country:"Spain", school:"IE University", start:"2027-01-11", end:"2027-05-28", home:"SGD", local:"EUR", myName:"", budget:1500, rates:Object.assign({},DEFAULT_RATES_SGD), hasExamples:false};
+const DEFAULT_SETTINGS = {homeCity:"", homeCountry:"", city:"Madrid", country:"Spain", school:"IE University", start:"2027-01-11", end:"2027-05-28", home:"SGD", local:"EUR", myName:"", budget:1500, rates:Object.assign({},DEFAULT_RATES_SGD), hasExamples:false};
 
 /* ---------- state ---------- */
 let S = {};
@@ -479,8 +479,10 @@ function renderSettingsSheet(root){
   root.innerHTML = `<div class="scrim" data-act="scrim"><form class="sheet" id="setForm" role="dialog" aria-modal="true" aria-label="Exchange details">
     <div class="row between"><h2>Exchange details</h2><button type="button" class="btn ghost" data-act="close">Cancel</button></div>
     <div class="fields">
-      <div class="field"><label for="s_city">City</label><input id="s_city" value="${esc(st.city)}"></div>
-      <div class="field"><label for="s_country">Country</label><input id="s_country" value="${esc(st.country)}"></div>
+      <div class="field"><label for="s_hcity">Home city</label><input id="s_hcity" value="${esc(st.homeCity||"")}" placeholder="${esc(placeName(homePlace())||"")}"></div>
+      <div class="field"><label for="s_hcountry">Home country</label><select id="s_hcountry">${COUNTRY_OPTS().map(([c,n])=>`<option value="${c}"${c===(ccFromName(st.homeCountry)||(homePlace()||{}).cc||"")?" selected":""}>${esc(n)}</option>`).join("")}</select></div>
+      <div class="field"><label for="s_city">Exchange city</label><input id="s_city" value="${esc(st.city)}"></div>
+      <div class="field"><label for="s_country">Exchange country</label><select id="s_country">${COUNTRY_OPTS().map(([c,n])=>`<option value="${c}"${c===ccFromName(st.country)?" selected":""}>${esc(n)}</option>`).join("")}</select></div>
       <div class="field full"><label for="s_school">Exchange school</label><input id="s_school" value="${esc(st.school)}"></div>
       <div class="field full"><label for="s_name">Your name (for shared trips)</label><input id="s_name" value="${esc(st.myName||"")}"></div>
       <div class="field full"><span class="small" style="font-weight:500;color:var(--muted)">IE 2026–27 semester</span><div class="row">${SEMESTERS.map((x,i)=>`<button type="button" class="chip" data-act="semester" data-i="${esc(i)}">${x[0]} · ${fmtD(x[1])} – ${fmtD(x[2])}</button>`).join("")}</div></div>
@@ -498,7 +500,7 @@ function renderSettingsSheet(root){
   root.querySelector("#setForm").addEventListener("submit", ev=>{
     ev.preventDefault();
     const g = id => document.getElementById(id).value.trim();
-    Object.assign(st,{myName:g("s_name"),city:g("s_city"),country:g("s_country"),school:g("s_school"),start:g("s_start"),end:g("s_end"),home:g("s_home"),local:g("s_local"),budget:Number(g("s_budget"))||0});
+    Object.assign(st,{myName:g("s_name"),homeCity:g("s_hcity"),homeCountry:ccName(g("s_hcountry")),city:g("s_city"),country:ccName(g("s_country")),school:g("s_school"),start:g("s_start"),end:g("s_end"),home:g("s_home"),local:g("s_local"),budget:Number(g("s_budget"))||0});
     CURRENCIES.filter(c=>c!=="SGD").forEach(c=>{ const v = Number(g("r_"+c)); if (v>0) st.rates[c]=v; });
     st.rates.SGD = 1;
     closeSheet(); save("settings"); toast("Saved");
@@ -580,13 +582,14 @@ function viewHome(){
   S.stays.filter(s=>s.checkin>=t).sort((a,b)=>a.checkin.localeCompare(b.checkin)).slice(0,1).forEach(s=>next.push({d:s.checkin,h:`<button class="item" data-act="edit" data-sec="stays" data-id="${esc(s.id)}"><span class="tag stamp">Stay</span><div class="main"><div class="t">${esc(s.name)}</div><div class="s">Check in ${fmtDW(s.checkin)}</div></div><div class="r small muted">${rel(s.checkin)}</div></button>`}));
   S.deadlines.filter(d=>!d.done && d.due>=t).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,3).forEach(d=>next.push({d:d.due,h:deadlineRow(d)}));
   S.trips.filter(tr=>tr.start>=t).sort((a,b)=>a.start.localeCompare(b.start)).slice(0,1).forEach(tr=>next.push({d:tr.start,h:`<button class="item" data-act="trip" data-id="${esc(tr.id)}"><span class="tag">Trip</span><div class="main"><div class="t">${esc(tr.name)}</div><div class="s">${fmtD(tr.start)} – ${fmtD(tr.end)}</div></div><div class="r small muted">${rel(tr.start)}</div></button>`}));
-  IE_CAL.filter(c=>c.d>=t && c.k!=="term").slice(0,1).forEach(c=>next.push({d:c.d,h:`<button class="item" data-act="tab" data-k="school"><span class="tag ${c.k==="hol"?"bad":"accent"}">${c.k==="hol"?"Holiday":"Break"}</span><div class="main"><div class="t">${esc(c.t)}</div><div class="s">${fmtDW(c.d)}${c.e?" – "+fmtDW(c.e):""}</div></div><div class="r small muted">${rel(c.d)}</div></button>`}));
+  // holidays where you'll be that day, and school breaks during your exchange
+  holidaysAhead(60).slice(0,2).forEach(c=>next.push({d:c.d,h:`<div class="item static"><span class="tag ${c.brk?"accent":"bad"}">${c.brk?"Break":"Holiday"}</span><div class="main"><div class="t">${esc(c.t)}</div><div class="s">${fmtDW(c.d)}${c.e?" – "+fmtDW(c.e):""}${c.where && c.where.kind==="trip" ? " · "+esc(placeName(c.where)) : ""}</div></div><div class="r small muted">${rel(c.d)}</div></div>`}));
   next.sort((a,b)=>a.d.localeCompare(b.d));
   const nextH = next.length ? `<div class="list">${next.map(n=>n.h).join("")}</div>` : `<div class="empty">Nothing coming up<br>Add a flight, trip or deadline and it shows here</div>`;
   // documents expiring
   const soon = S.wallet.filter(w=>w.expiry && daysBetween(t,w.expiry) <= 60);
   const warnH = soon.length ? `<div class="banner"><span>${soon.map(w=>`<b>${esc(w.name)}</b> ${daysBetween(t,w.expiry)<0?"expired":"expires "+rel(w.expiry)}`).join(" · ")}</span><button class="btn sm" data-act="more" data-k="wallet">Open wallet</button></div>` : "";
-  return topBar("OneExchange") + examplesBanner() + hero + warnH +
+  return topBar("OneExchange") + examplesBanner() + hero + clocksCard() + fxCard() + warnH +
     `<section class="stack"><div class="sect-head"><h2>Today, ${fmtDW(t)}</h2><button class="btn ghost sm" data-act="tab" data-k="school">Timetable</button></div>${classesH}</section>` +
     `<section class="stack"><div class="sect-head"><h2>Coming up</h2></div>${nextH}</section>` +
     `<section class="stack"><div class="sect-head"><h2>This month</h2><button class="btn ghost sm" data-act="tab" data-k="money">Money</button></div>${moneyMini()}</section>`;
@@ -1471,9 +1474,7 @@ const MORE = [
   ["wallet","Document wallet",I.wallet,"Passport, visa, insurance, IDs"],
   ["packing","Packing lists",I.pack,"Departure, weekend trips, going home"],
   ["contacts","Emergency info",I.sos,"Embassy, insurance, local numbers"],
-  ["map","Map",I.map,"Bucket list, places, flats and trips"],
   ["bucket","Bucket list",I.star,"Places to visit, synced with your sheet"],
-  ["housing","Flat hunt",I.house,"Madrid flats, synced with your sheet"],
   ["places","Saved places",I.pin,"Food, study spots, sights"],
   ["journal","Journal",I.book,"Notes on what you got up to"],
   ["settings","Settings & backup",I.gear,"Dates, currencies, rates, export"]
@@ -1482,6 +1483,7 @@ function viewMore(){
   if (!ui.more) return topBar("More") + examplesBanner() + `<div class="list more-list">${MORE.map(([k,l,ic])=>`<button class="item" data-act="more" data-k="${esc(k)}"><span class="kind-ic">${ic}</span><span class="main t">${l}</span>${svg("next","sm chev")}</button>`).join("")}</div>`;
   const back = `<button class="btn sm back" data-act="more" data-k="">${svg("back","sm")}More</button>`;
   const k = ui.more, meta = MORE.find(x=>x[0]===k);
+  if (!meta){ ui.more = null; return viewMore(); }
   if (k==="settings") return topBar("Settings", back) + settingsView();
   let body = "";
   if (k==="wallet"){
@@ -1509,17 +1511,9 @@ function viewMore(){
     const who = b => [["You",b.tierG],["C",b.tierC],["Yawhong",b.yawhong],["Xinhui",b.xinhui]].filter(x=>x[1]).map(x=>`<span class="tag${x[1]==="Must go"?" stamp":""}">${esc(x[0])}: ${esc(x[1])}</span>`).join(" ");
     body = gsHint() + (rows.length?`<div class="list">${rows.map(b=>`<div class="item static"><button class="main plain" data-act="edit" data-sec="bucket" data-id="${esc(b.id)}"><div class="t">${esc([b.city,b.country].filter(Boolean).join(", "))}</div><div class="s">${esc([b.start&&b.end?fmtD(b.start)+" – "+fmtD(b.end):b.start?fmtD(b.start):"",b.todo].filter(Boolean).join(" · "))}</div>${who(b)?`<div class="row" style="gap:4px;margin-top:4px">${who(b)}</div>`:""}</button><a class="btn sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([b.city,b.country].filter(Boolean).join(" "))}" target="_blank" rel="noopener">Map</a></div>`).join("")}</div>`:`<div class="empty">Countries and cities you want to see<br>Link your Places to Visit sheet in Settings to pull them in</div>`);
   }
-  if (k==="housing"){
-    const rank = d => d==="hell yeah"?0:d==="uh think harder first"?1:d==="noh"?3:2;
-    const has = x => x!==""&&x!=null;
-    const rows = S.housing.slice().sort((a,b)=>rank(a.decision)-rank(b.decision) || (Number(a.eur)||1e9)-(Number(b.eur)||1e9));
-    const tag = d => !d?"":`<span class="tag${d==="hell yeah"?" good":d==="noh"?" bad":" stamp"}">${esc(d)}</span>`;
-    body = gsHint() + (rows.length?`<div class="list">${rows.map(h=>`<div class="item static"><button class="main plain" data-act="edit" data-sec="housing" data-id="${esc(h.id)}"><div class="t">${esc(h.location||"Flat")} ${tag(h.decision)}</div><div class="s num">${esc([has(h.eur)?"€"+h.eur+"/mo":"",h.sgdPP?"S$"+Math.round(h.sgdPP)+" pp":"",has(h.metro)?h.metro+" min to IE":"",h.size?h.size+" m²":"",h.beds?h.beds+" bed":"",h.baths?h.baths+" toilet":""].filter(Boolean).join(" · "))}</div>${h.notes?`<div class="s" style="white-space:pre-wrap">${esc(String(h.notes).slice(0,140))}${String(h.notes).length>140?"…":""}</div>`:""}</button>${/^https?:/.test(h.link||"")?`<a class="btn sm" href="${esc(h.link)}" target="_blank" rel="noopener">Open</a>`:""}</div>`).join("")}</div>`:`<div class="empty">Flats you're considering<br>Link your Madrid Exchange Planning sheet in Settings to pull them in</div>`);
-  }
   if (k==="journal"){
     body = S.journal.length?`<div class="stack">${S.journal.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(j=>`<button class="card" data-act="edit" data-sec="journal" data-id="${esc(j.id)}" style="text-align:left;cursor:pointer"><h3>${esc(j.title)}</h3><div class="label">${fmtDW(j.date)}</div><div class="small" style="white-space:pre-wrap;margin-top:8px">${esc(j.text||"")}</div></button>`).join("")}</div>`:`<div class="empty">A few lines a week is enough<br>You'll be glad you did</div>`;
   }
-  if (k==="map") return topBar("Map", back) + viewMap();
   return topBar(meta[1], back) + `<button class="btn primary" data-act="add" data-sec="${esc(k)}">Add</button>` + body;
 }
 function settingsView(){
@@ -1544,7 +1538,8 @@ function settingsView(){
    sends back only what changed in the app. If both sides changed the same row, the sheet wins.
    Rows are only deleted from a sheet when they were deleted in the app (tombstones), so
    erasing the app or importing a backup never empties a sheet. */
-const GS_SECS = ["expenses","housing","bucket"];
+// Flat hunt is no longer in the app: its rows stay in the sheet and in backups, they just stop syncing
+const GS_SECS = ["expenses","bucket"];
 const GS_FIELDS = {
   expenses:{date:"date",group:"text",sub:"text",city:"text",item:"text",eur:"num",sgd:"num",remarks:"text"},
   housing:{decision:"text",link:"text",eur:"num",location:"text",metro:"num",size:"num",beds:"num",baths:"num",floor:"num",notes:"text",nearby:"text"},
@@ -1659,7 +1654,7 @@ function relTime(iso){ const m = Math.round((Date.now()-new Date(iso))/60000); r
 function gsCard(){
   const c = S.settings.gsync; const names = {expenses:"Budget",housing:"Flat hunt",bucket:"Bucket list"};
   const issues = Object.entries(GS.st.issues||{}).map(([k,v])=>`<div class="small" style="color:var(--warn)">${esc(names[k])}: ${esc(v)}</div>`).join("");
-  if (!c) return `<div class="card stack"><h3>Google Sheets</h3><div class="small muted">Keeps expenses, flats and the bucket list in step with your sheets<br>Set up the sheet script from the README first</div>
+  if (!c) return `<div class="card stack"><h3>Google Sheets</h3><div class="small muted">Keeps expenses and the bucket list in step with your sheets<br>Set up the sheet script from the README first</div>
     <div class="fields"><div class="field full"><label for="gs_url">Web app link</label><input id="gs_url" type="url" placeholder="https://script.google.com/macros/s/…/exec"></div><div class="field full"><label for="gs_tok">Secret</label><input id="gs_tok" type="text" autocomplete="off"></div></div>
     ${GS.err?`<div class="small msg" style="color:var(--bad)">${esc(GS.err)}</div>`:""}<div><button class="btn sm primary" data-act="gsSave">Link and sync</button></div></div>`;
   return `<div class="card stack"><div class="row between"><h3>Google Sheets</h3><span class="save-pill"><i></i>Linked</span></div>
@@ -1682,7 +1677,8 @@ async function refreshRates(force){
     let r = await fetch("https://api.frankfurter.dev/v1/latest?base=SGD").catch(()=>null);
     if (!r || !r.ok) r = await fetch("https://api.frankfurter.app/latest?from=SGD"); if (!r.ok) throw 0;
     const j = await r.json(); if (!j || !j.rates) throw 0;
-    Object.entries(j.rates).forEach(([c,v])=>{ if (v>0 && CURRENCIES.includes(c)) st.rates[c] = Math.round(1/v*1e6)/1e6; });
+    if (st.ratesDate && st.ratesDate!==j.date) st.ratesPrev = Object.assign({}, st.rates);
+    Object.entries(j.rates).forEach(([c,v])=>{ if (v>0){ st.rates[c] = Math.round(1/v*1e6)/1e6; if (st.manualRates) delete st.manualRates[c]; } });
     st.rates.SGD = 1; st.ratesAt = new Date().toISOString(); st.ratesDate = j.date;
     save("settings"); if (force) toast("Rates updated ("+j.date+")");
   } catch(e){ if (force) toast("Couldn't fetch rates\nAre you online?"); }
@@ -1782,7 +1778,7 @@ setInterval(runChecks, 5*60*1000);
 /* ---------- map ----------
    Leaflet + OpenStreetMap. Places are looked up with OpenStreetMap's Nominatim, one per second
    as its usage policy asks, and cached on the phone (xc.geo) so each address is looked up once. */
-const MAP = {map:null, layer:null, show:{bucket:true, places:true, housing:true, trips:true}, queue:[], timer:null, view:null};
+const MAP = {map:null, layer:null, show:{bucket:true, places:true, housing:false, trips:true}, queue:[], timer:null, view:null};
 let GEO = {}; try { GEO = JSON.parse(localStorage.getItem("xc.geo")||"{}"); } catch(e){}
 const MAP_KINDS = {bucket:["Bucket list","#FFC75F"], places:["Saved places","#2F7DB8"], housing:["Flats","#B3392F"], trips:["Trips","#5E6AD2"]};
 function mapItems(){
@@ -1853,6 +1849,109 @@ const COUNTRY_OPTS = () => [["","Choose a country"]].concat(WORLD_A2.map(c=>[c, 
 const flag = cc => cc && cc.length===2 ? String.fromCodePoint(...[...cc.toUpperCase()].map(c=>127397+c.charCodeAt(0))) : "";
 function ccFromName(name){ const n = String(name||"").trim().toLowerCase(); if (!n) return ""; return WORLD_A2.find(c=>ccName(c).toLowerCase()===n) || ({"uk":"GB","england":"GB","scotland":"GB","usa":"US","czechia":"CZ","czech republic":"CZ","holland":"NL","korea":"KR"})[n] || ""; }
 function homeStop(){ const st = S.settings; return {home:true, cc:ccFromName(st.country)||"ES", city:st.city||"Madrid"}; }
+
+/* ---------- where you are ----------
+   One answer used everywhere: on a trip that day, the trip's latest stop by then; during your
+   exchange dates, your home base (Settings city and country); otherwise your home. All from each
+   person's own Settings, so it works the same for everyone. */
+const EURO_CC = "AT BE HR CY EE FI FR DE GR IE IT LV LT LU MT NL PT SK SI ES AD MC SM VA ME XK".split(" ");
+const CC_CURRENCY = Object.assign({SG:"SGD",GB:"GBP",CH:"CHF",LI:"CHF",CZ:"CZK",HU:"HUF",PL:"PLN",SE:"SEK",NO:"NOK",DK:"DKK",IS:"ISK",TR:"TRY",RO:"RON",BG:"BGN",MA:"MAD",US:"USD",AU:"AUD",NZ:"NZD",CA:"CAD",JP:"JPY",KR:"KRW",CN:"CNY",HK:"HKD",TW:"TWD",TH:"THB",MY:"MYR",ID:"IDR",IN:"INR",PH:"PHP",VN:"VND",MX:"MXN",BR:"BRL",ZA:"ZAR",IL:"ILS",AE:"AED",RS:"RSD",BA:"BAM",AL:"ALL",MK:"MKD",GE:"GEL",AM:"AMD",UA:"UAH",EG:"EGP",JO:"JOD",MO:"MOP",BN:"BND",KH:"KHR",LK:"LKR",NP:"NPR"}, Object.fromEntries(EURO_CC.map(c=>[c,"EUR"])));
+// One time zone per country (the capital's), so clocks work offline
+const CC_TZ = {SG:"Asia/Singapore",ES:"Europe/Madrid",PT:"Europe/Lisbon",FR:"Europe/Paris",DE:"Europe/Berlin",IT:"Europe/Rome",NL:"Europe/Amsterdam",BE:"Europe/Brussels",LU:"Europe/Luxembourg",AT:"Europe/Vienna",CH:"Europe/Zurich",LI:"Europe/Vaduz",GB:"Europe/London",IE:"Europe/Dublin",IS:"Atlantic/Reykjavik",DK:"Europe/Copenhagen",NO:"Europe/Oslo",SE:"Europe/Stockholm",FI:"Europe/Helsinki",EE:"Europe/Tallinn",LV:"Europe/Riga",LT:"Europe/Vilnius",PL:"Europe/Warsaw",CZ:"Europe/Prague",SK:"Europe/Bratislava",HU:"Europe/Budapest",SI:"Europe/Ljubljana",HR:"Europe/Zagreb",BA:"Europe/Sarajevo",RS:"Europe/Belgrade",ME:"Europe/Podgorica",XK:"Europe/Belgrade",AL:"Europe/Tirane",MK:"Europe/Skopje",GR:"Europe/Athens",BG:"Europe/Sofia",RO:"Europe/Bucharest",MD:"Europe/Chisinau",UA:"Europe/Kyiv",TR:"Europe/Istanbul",CY:"Asia/Nicosia",MT:"Europe/Malta",MC:"Europe/Monaco",AD:"Europe/Andorra",SM:"Europe/San_Marino",VA:"Europe/Vatican",GE:"Asia/Tbilisi",AM:"Asia/Yerevan",MA:"Africa/Casablanca",EG:"Africa/Cairo",TN:"Africa/Tunis",IL:"Asia/Jerusalem",JO:"Asia/Amman",AE:"Asia/Dubai",QA:"Asia/Qatar",US:"America/New_York",CA:"America/Toronto",MX:"America/Mexico_City",BR:"America/Sao_Paulo",AU:"Australia/Sydney",NZ:"Pacific/Auckland",JP:"Asia/Tokyo",KR:"Asia/Seoul",CN:"Asia/Shanghai",HK:"Asia/Hong_Kong",MO:"Asia/Macau",TW:"Asia/Taipei",TH:"Asia/Bangkok",MY:"Asia/Kuala_Lumpur",ID:"Asia/Jakarta",PH:"Asia/Manila",VN:"Asia/Ho_Chi_Minh",KH:"Asia/Phnom_Penh",BN:"Asia/Brunei",IN:"Asia/Kolkata",LK:"Asia/Colombo",NP:"Asia/Kathmandu",ZA:"Africa/Johannesburg"};
+const placeOf = (city, cc) => cc || city ? {city:String(city||"").trim(), cc:cc||""} : null;
+const placeName = p => p ? (p.city || ccName(p.cc)) : "";
+const basePlace = () => placeOf(S.settings.city, ccFromName(S.settings.country));
+// Home, from Settings; if it isn't set, the one country that uses your home currency (SGD → Singapore)
+function homePlace(){
+  const st = S.settings, cc = ccFromName(st.homeCountry);
+  if (cc || st.homeCity) return placeOf(st.homeCity, cc);
+  const only = Object.keys(CC_CURRENCY).filter(c=>CC_CURRENCY[c]===st.home);
+  return only.length===1 ? placeOf(ccName(only[0]), only[0]) : null;
+}
+function whereOn(d){
+  const trip = S.trips.filter(t=>t.start && t.end && t.start<=d && d<=t.end).sort((a,b)=>b.start.localeCompare(a.start))[0];
+  if (trip){
+    const s = S.stops.filter(x=>x.tripId===trip.id && x.date && x.date<=d && (x.cc||x.city)).sort((a,b)=>b.date.localeCompare(a.date))[0];
+    if (s) return {city:s.city||"", cc:s.cc||tripCC(trip), kind:"trip", trip};
+    const cc = tripCC(trip); if (cc || trip.dest) return {city:String(trip.dest||"").split(",")[0].trim(), cc, kind:"trip", trip};
+  }
+  const g = (SH.trips||[]).find(t=>groupKind(t)==="trip" && t.start && t.end && t.start<=d && d<=t.end && t.dest);
+  if (g){ const parts = String(g.dest).split(",").map(x=>x.trim()); const cc = parts.map(ccFromName).filter(Boolean).pop() || ""; return {city:parts[0], cc, kind:"trip", trip:g}; }
+  const st = S.settings, base = basePlace(), home = homePlace();
+  if (base && st.start && st.end && st.start<=d && d<=st.end) return Object.assign(base, {kind:"base"});
+  if (home) return Object.assign(home, {kind:"home"});
+  return base ? Object.assign(base, {kind:"base"}) : null;
+}
+const curOfCC = cc => CC_CURRENCY[cc] || "";
+
+/* ---------- clocks ---------- */
+function tzOffset(tz, at){
+  try { const p = new Intl.DateTimeFormat("en-US",{timeZone:tz, hourCycle:"h23", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit"}).formatToParts(at||new Date());
+    const g = k => Number(p.find(x=>x.type===k).value); const asUTC = Date.UTC(g("year"), g("month")-1, g("day"), g("hour")%24, g("minute"));
+    return Math.round((asUTC - Math.floor((at||new Date()).getTime()/60000)*60000)/60000); } catch(e){ return null; }
+}
+const clockTime = tz => { try { return new Intl.DateTimeFormat("en-GB",{timeZone:tz, hour:"2-digit", minute:"2-digit"}).format(new Date()); } catch(e){ return ""; } };
+function clocksCard(){
+  const now = whereOn(today()); if (!now) return "";
+  const list = [], seen = new Set();
+  [[now,"now"],[basePlace(),"base"],[homePlace(),"home"]].forEach(([p,k])=>{ if (!p || !CC_TZ[p.cc]) return; const key = CC_TZ[p.cc]+"|"+placeName(p).toLowerCase(); if (seen.has(key)) return; seen.add(key); list.push({p, k, tz:CC_TZ[p.cc]}); });
+  if (list.length < 2) return "";
+  const o0 = tzOffset(list[0].tz);
+  return `<div class="clocks">${list.map((c,i)=>{ const o = tzOffset(c.tz), gap = i && o!=null && o0!=null ? (o-o0)/60 : null;
+    const gapT = gap==null ? "" : gap===0 ? "Same time" : `${gap>0?"+":"−"}${Math.abs(gap)%1 ? Math.abs(gap).toFixed(1) : Math.abs(gap)}h`;
+    return `<div class="clock${i?"":" here"}"><span class="clock-t num" data-tz="${esc(c.tz)}">${clockTime(c.tz)}</span><span class="clock-n">${esc(placeName(c.p))}</span><span class="small muted">${i ? gapT : "You're here"}</span></div>`; }).join("")}</div>`;
+}
+setInterval(()=>{ document.querySelectorAll("[data-tz]").forEach(el=>{ const v = clockTime(el.dataset.tz); if (el.textContent!==v) el.textContent = v; }); }, 20000);
+
+/* ---------- exchange rate card ----------
+   Today's rate for where you are, against your home currency. In your home country it shows your
+   home base's currency instead, so it's useful before you leave. */
+function fxCur(){
+  const h = H(), now = whereOn(today()), base = basePlace();
+  const a = now && curOfCC(now.cc); if (a && a!==h) return a;
+  const b = base && curOfCC(base.cc); return b && b!==h ? b : "";
+}
+function fxCard(){
+  const c = fxCur(); if (!c) return "";
+  const st = S.settings, h = H(), r = st.rates||{}, have = r[c]!=null && r[h]!=null;
+  if (!have) return `<div class="card stack fx"><div class="row between"><h3>${esc(c)} to ${esc(h)}</h3></div>
+    <div class="small muted">No live rate for ${esc(c)}, so type today's</div>
+    <div class="row"><label class="sr" for="fx_manual">1 ${esc(c)} in SGD</label><input id="fx_manual" type="text" inputmode="decimal" placeholder="1 ${esc(c)} in SGD"><button class="btn sm" data-act="fxManual" data-c="${esc(c)}">Save</button></div></div>`;
+  const one = rate(c), prev = st.ratesPrev && st.ratesPrev[c]!=null && st.ratesPrev[h]!=null ? st.ratesPrev[c]/st.ratesPrev[h] : null;
+  const d = prev ? (one-prev)/prev : null;
+  const chg = d==null || Math.abs(d) < 0.0005 ? "" : `<span class="small num" style="color:${d>0?"var(--good-ink)":"var(--bad)"}">${d>0?"+":"−"}${Math.abs(d*100).toFixed(1)}%</span>`;
+  return `<div class="card stack fx"><div class="row between" style="align-items:baseline"><span class="big num">1 ${esc(c)} = ${cash(one, h, one<0.1?4:2)}</span>${chg}</div>
+    <div class="row fx-conv"><label class="sr" for="fx_amt">Amount in ${esc(c)}</label><input id="fx_amt" type="text" inputmode="decimal" placeholder="${esc(c)}" autocomplete="off"><span class="num muted" id="fx_out">${esc(h)}</span></div>
+    ${st.manualRates && st.manualRates[c] ? `<div class="small muted">Rate typed in by you</div>` : ""}</div>`;
+}
+document.addEventListener("input", e=>{ if (e.target.id!=="fx_amt") return; const c = fxCur(), v = Number(String(e.target.value).replace(",",".")), out = document.getElementById("fx_out"); if (out) out.textContent = v ? cash(conv(v, c, H()), H()) : H(); });
+
+/* ---------- public holidays ----------
+   From Nager.Date (free, no key), cached on the phone per country and year for a month. */
+const HOL = {mem:{}, busy:{}};
+// Regions inside a country whose own holidays apply, for common exchange cities
+const CITY_REGION = {madrid:"ES-MD", barcelona:"ES-CT", valencia:"ES-VC", seville:"ES-AN", sevilla:"ES-AN", granada:"ES-AN", malaga:"ES-AN", bilbao:"ES-PV", "san sebastian":"ES-PV", salamanca:"ES-CL", munich:"DE-BY", "münchen":"DE-BY", berlin:"DE-BE", hamburg:"DE-HH", cologne:"DE-NW", frankfurt:"DE-HE", vienna:"AT-9", zurich:"CH-ZH", geneva:"CH-GE", milan:"IT-25"};
+function holidaysFor(cc, year){
+  const k = cc+"."+year; if (HOL.mem[k]) return HOL.mem[k].list;
+  try { const c = JSON.parse(localStorage.getItem("xc.hol."+k)||"null"); if (c){ HOL.mem[k] = c; if (Date.now()-c.at < 30*864e5) return c.list; } } catch(e){}
+  if (!HOL.busy[k] && navigator.onLine!==false){ HOL.busy[k] = true;
+    fetch(`https://date.nager.at/api/v3/PublicHolidays/${year}/${cc}`).then(r=>r.ok ? r.json() : []).then(j=>{
+      const list = (Array.isArray(j)?j:[]).map(h=>({d:h.date, t:h.name, local:h.localName, regions:h.counties||null}));
+      HOL.mem[k] = {at:Date.now(), list}; try { localStorage.setItem("xc.hol."+k, JSON.stringify(HOL.mem[k])); } catch(e){}
+      if (ui.tab==="home") render();
+    }).catch(()=>{}).finally(()=>{ HOL.busy[k] = false; }); }
+  return HOL.mem[k] ? HOL.mem[k].list : [];
+}
+const isIE = () => /\bIE\b|IE University/i.test(S.settings.school||"");
+// Holidays and school breaks over the next n days, for wherever you'll be on each day
+function holidaysAhead(n){
+  const t = today(), out = [], seen = new Set(), st = S.settings;
+  for (let i=0;i<n;i++){ const d = addDays(t, i), w = whereOn(d); if (!w || !w.cc) continue;
+    const region = CITY_REGION[(w.city||"").toLowerCase()];
+    holidaysFor(w.cc, d.slice(0,4)).filter(h=>h.d===d && (!h.regions || (region && h.regions.includes(region)))).forEach(h=>{ const key = d+w.cc; if (seen.has(key)) return; seen.add(key); out.push({d, t:h.t, cc:w.cc, where:w}); }); }
+  if (isIE() && st.start && st.end) IE_CAL.filter(c=>c.k==="break" && c.d>=t && c.d<=addDays(t, n) && c.d<=st.end && (c.e||c.d)>=st.start).forEach(c=>out.push({d:c.d, e:c.e, t:c.t, brk:true}));
+  return out.sort((a,b)=>a.d.localeCompare(b.d));
+}
 // Trip countries: the trip's own Country field, else its stops, else a guess from the destination text.
 function tripCC(t){ if (t.cc) return t.cc; const parts = String(t.dest||"").split(",").map(x=>x.trim()); for (let i=parts.length-1;i>=0;i--){ const c = ccFromName(parts[i]); if (c) return c; } return GEO["cc:"+t.dest]||""; }
 function allStops(){
@@ -2715,6 +2814,7 @@ function act(a, ds, el, ev){
     case "notifyOn": enableNotify(); break;
     case "notifyOff": S.settings.notify = false; save("settings"); toast("Notifications off"); break;
     case "ratesNow": refreshRates(true); break;
+    case "fxManual": { const inp = document.getElementById("fx_manual"), v = Number(String(inp && inp.value || "").replace(",",".")); if (!(v>0)){ toast("Type how many SGD one "+ds.c+" is"); break; } S.settings.rates[ds.c] = v; S.settings.manualRates = Object.assign({}, S.settings.manualRates, {[ds.c]:true}); save("settings"); toast("Rate saved"); break; }
     case "autoRates": S.settings.autoRates = el.checked; save("settings"); if (el.checked) refreshRates(true); break;
     case "worldRoute": WORLD.route = el.checked; drawWorld(); break;
     case "mapKind": MAP.show[ds.k] = !MAP.show[ds.k]; render(); break;
