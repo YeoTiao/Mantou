@@ -405,7 +405,7 @@ function closeSheet(){
 // Every sheet: long lists (countries, currencies) get a search box that narrows the list as you type
 function renderSheet(){ drawSheet(); if (sheet) searchSelects(document.getElementById("sheetRoot")); }
 function searchSelects(root){
-  root.querySelectorAll("select").forEach(sel=>{
+  root.querySelectorAll(".field select, .stop-in select").forEach(sel=>{
     if (sel.options.length <= 12 || sel.dataset.q) return; sel.dataset.q = "1";
     const q = document.createElement("input"); q.type = "search"; q.className = "sel-q"; q.placeholder = "Search"; q.autocomplete = "off";
     q.setAttribute("aria-label", "Search the list"); q.setAttribute("aria-controls", sel.id||"");
@@ -539,7 +539,7 @@ function renderSettingsSheet(root){
       <div class="field"><label for="s_country">Exchange country</label><select id="s_country">${COUNTRY_OPTS().map(([c,n])=>`<option value="${c}"${c===ccFromName(st.country)?" selected":""}>${esc(n)}</option>`).join("")}</select></div>
       <div class="field full"><label for="s_school">Exchange school</label><input id="s_school" value="${esc(st.school)}"></div>
       <div class="field full"><label for="s_name">Your name (for shared trips)</label><input id="s_name" value="${esc(st.myName||"")}"></div>
-      <div class="field full"><span class="small" style="font-weight:500;color:var(--muted)">IE 2026–27 semester</span><div class="row">${SEMESTERS.map((x,i)=>`<button type="button" class="chip" data-act="semester" data-i="${esc(i)}">${x[0]} · ${fmtD(x[1])} – ${fmtD(x[2])}</button>`).join("")}</div></div>
+      <div class="field full"><span class="small" style="font-weight:500;color:var(--muted)">IE 2026–27 semester</span><div class="row">${SEMESTERS.map((x,i)=>`<button type="button" class="chip" data-act="semester" data-i="${esc(i)}">${x[0]}, ${fmtD(x[1])} – ${fmtD(x[2])}</button>`).join("")}</div></div>
       <div class="field"><label for="s_start">You arrive</label><input id="s_start" type="date" value="${esc(st.start)}"></div>
       <div class="field"><label for="s_end">You leave</label><input id="s_end" type="date" value="${esc(st.end)}"></div>
       <div class="field full small muted">Your money pot, daily budget and before-you-left spending run between these dates, so use when you land and when you fly home</div>
@@ -634,17 +634,17 @@ function viewHome(){
   // up next
   const nowStr = t+"T"+pad(new Date().getHours())+":"+pad(new Date().getMinutes());
   const next = [];
-  S.flights.filter(f=>f.dep>=nowStr).sort((a,b)=>a.dep.localeCompare(b.dep)).slice(0,1).forEach(f=>next.push({d:f.dep.slice(0,10),h:`<button class="item" data-act="edit" data-sec="flights" data-id="${esc(f.id)}"><span class="tag accent">Flight</span><div class="main"><div class="t mono">${esc(f.from)} → ${esc(f.to)}</div><div class="s">${fmtDW(f.dep)} · ${fmtTime(f.dep)} ${esc(f.num||"")}</div></div><div class="r small muted">${rel(f.dep)}</div></button>`}));
+  S.flights.filter(f=>f.dep>=nowStr).sort((a,b)=>a.dep.localeCompare(b.dep)).slice(0,1).forEach(f=>next.push({d:f.dep.slice(0,10),h:`<button class="item" data-act="edit" data-sec="flights" data-id="${esc(f.id)}"><span class="tag accent">Flight</span><div class="main"><div class="t mono">${esc(f.from)} → ${esc(f.to)}</div><div class="s">${fmtDW(f.dep)}, ${fmtTime(f.dep)} ${esc(f.num||"")}</div></div><div class="r small muted">${rel(f.dep)}</div></button>`}));
   S.stays.filter(s=>s.checkin>=t).sort((a,b)=>a.checkin.localeCompare(b.checkin)).slice(0,1).forEach(s=>next.push({d:s.checkin,h:`<button class="item" data-act="edit" data-sec="stays" data-id="${esc(s.id)}"><span class="tag stamp">Stay</span><div class="main"><div class="t">${esc(s.name)}</div><div class="s">Check in ${fmtDW(s.checkin)}</div></div><div class="r small muted">${rel(s.checkin)}</div></button>`}));
   S.deadlines.filter(d=>!d.done && d.due>=t).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,3).forEach(d=>next.push({d:d.due,h:deadlineRow(d)}));
   S.trips.filter(tr=>tr.start>=t).sort((a,b)=>a.start.localeCompare(b.start)).slice(0,1).forEach(tr=>next.push({d:tr.start,h:`<button class="item" data-act="trip" data-id="${esc(tr.id)}"><span class="tag">Trip</span><div class="main"><div class="t">${esc(tr.name)}</div><div class="s">${fmtD(tr.start)} – ${fmtD(tr.end)}</div></div><div class="r small muted">${rel(tr.start)}</div></button>`}));
   // holidays where you'll be that day, and school breaks during your exchange
-  holidaysAhead(60).slice(0,2).forEach(c=>next.push({d:c.d,h:`<div class="item static"><span class="tag ${c.brk?"accent":"bad"}">${c.brk?"Break":"Holiday"}</span><div class="main"><div class="t">${esc(c.t)}</div><div class="s">${fmtDW(c.d)}${c.e?" – "+fmtDW(c.e):""}${c.where && c.where.kind==="trip" ? " · "+esc(placeName(c.where)) : ""}</div></div><div class="r small muted">${rel(c.d)}</div></div>`}));
+  holidaysAhead(60).slice(0,2).forEach(c=>next.push({d:c.d,h:`<div class="item static"><span class="tag ${c.brk?"accent":"bad"}">${c.brk?"Break":"Holiday"}</span><div class="main"><div class="t">${esc(c.t)}</div><div class="s">${fmtDW(c.d)}${c.e?" – "+fmtDW(c.e):""}${c.where && c.where.kind==="trip" ? ", "+esc(placeName(c.where)) : ""}</div></div><div class="r small muted">${rel(c.d)}</div></div>`}));
   next.sort((a,b)=>a.d.localeCompare(b.d));
   const nextH = next.length ? `<div class="list">${next.map(n=>n.h).join("")}</div>` : `<div class="empty">Nothing coming up<br>Add a flight, trip or deadline and it shows here</div>`;
   // documents expiring
   const soon = S.wallet.filter(w=>w.expiry && daysBetween(t,w.expiry) <= 60);
-  const warnH = soon.length ? `<div class="banner"><span>${soon.map(w=>`<b>${esc(w.name)}</b> ${daysBetween(t,w.expiry)<0?"expired":"expires "+rel(w.expiry)}`).join(" · ")}</span><button class="btn sm" data-act="more" data-k="wallet">Open wallet</button></div>` : "";
+  const warnH = soon.length ? `<div class="banner"><span>${soon.map(w=>`<b>${esc(w.name)}</b> ${daysBetween(t,w.expiry)<0?"expired":"expires "+rel(w.expiry)}`).join(", ")}</span><button class="btn sm" data-act="more" data-k="wallet">Open wallet</button></div>` : "";
   return topBar("OneExchange") + examplesBanner() + hero + travelDayCard() + recapCard() + examCountdown() + warnH + glanceCard() +
     `<section class="stack"><div class="sect-head"><h2>Today, ${fmtDW(t)}</h2><button class="btn ghost sm" data-act="tab" data-k="school">Timetable</button></div>${classesH}</section>` +
     `<section class="stack"><div class="sect-head"><h2>Coming up</h2></div>${nextH}</section>` +
@@ -859,7 +859,7 @@ function spendCard(){
     const m = t.slice(0,7), B = monthBudget(cur), due = dueThisMonth(cur), dueSum = due.reduce((s,x)=>s+x.amt,0), left = dim(m) - Number(t.slice(8,10));
     if (B){ const sp = livingSpend(m, cur).total, over = sp > B;
       gauge = `<div class="stackbar"><i style="width:${(Math.min(1,sp/B)*100).toFixed(1)}%;background:${over?"var(--bad)":"var(--accent)"}"></i><i class="soft" style="width:${(Math.max(0,Math.min(1-sp/B, dueSum/B))*100).toFixed(1)}%"></i></div>
-      <div class="row between small muted num"><span>${cash(sp, cur, 0)} of ${cash(B, cur, 0)} living budget${dueSum ? ` · ${cash(dueSum, cur, 0)} bills to come` : ""}</span><span>${left} day${left===1?"":"s"} left</span></div>`; }
+      <div class="row between small muted num"><span>${cash(sp, cur, 0)} of ${cash(B, cur, 0)} living budget${dueSum ? `, ${cash(dueSum, cur, 0)} bills to come` : ""}</span><span>${left} day${left===1?"":"s"} left</span></div>`; }
   } else {
     const q = potInfo();
     if (q && q.pot){ const used = q.avail>0 ? q.used/q.avail : 1, mark = q.into/q.total;
@@ -909,7 +909,7 @@ function splitText(e){ const n = Object.keys(partsOf(e)).length; return e.splitM
 // A row shows your share, with the whole bill under it when it was split
 function expRow(e){
   const split = isSplit(e), trip = e.tripId && S.trips.find(x=>x.id===e.tripId), cur = e.cur||H();
-  const sub = [catName(e.cat), trip?trip.name:"", split?splitText(e):"", !isMe(e.paidBy)?`${e.paidBy} paid`:"", e.paidWith||"", e.recurId?"recurring":"", cur!==H()?cash(myShareIn(e,H()),H()):""].filter(Boolean).join(" · ");
+  const sub = [catName(e.cat), trip?trip.name:"", split?splitText(e):"", !isMe(e.paidBy)?`${e.paidBy} paid`:"", e.paidWith||"", e.recurId?"recurring":"", cur!==H()?cash(myShareIn(e,H()),H()):""].filter(Boolean).join(", ");
   return `<button class="item" data-act="edit" data-sec="expenses" data-id="${esc(e.id)}">${catIc(catName(e.cat))}<div class="main"><div class="t">${esc(e.note||catName(e.cat))}</div><div class="s">${esc(sub)}</div></div><div class="r num"><div style="font-weight:500">${cash(myShareIn(e, cur), cur)}</div>${split?`<div class="small muted">of ${cash(e.amount, cur)}</div>`:""}</div></button>`;
 }
 function listByDay(ex){
@@ -968,7 +968,7 @@ function expBody(){
   const mex = S.expenses.filter(e=>(e.date||"").slice(0,7)===m && ok(e));
   if (v==="month"){
     const tot = sum(mex), living = sum(mex.filter(e=>kindOf(e)==="living")), trav = sum(mex.filter(e=>kindOf(e)==="travel"));
-    return stepper(label, "month") + `<div class="card stack"><div class="row between" style="align-items:baseline"><span class="big num">${cash(tot, cur, 0)}</span><span class="small muted num">${cash(living,cur,0)} living${trav?` · ${cash(trav,cur,0)} travel`:""}</span></div>
+    return stepper(label, "month") + `<div class="card stack"><div class="row between" style="align-items:baseline"><span class="big num">${cash(tot, cur, 0)}</span><span class="small muted num">${cash(living,cur,0)} living${trav?`, ${cash(trav,cur,0)} travel`:""}</span></div>
       ${B&&(ui.mf||"all")==="all"?meter(living/B, living>B?"var(--bad)":null):""}
       </div>` +
       monthBreakdown(m, cur) + (mex.length ? `<h2>Every expense</h2>` + listByDay(mex) : `<div class="empty">Nothing logged in ${esc(label)}</div>`);
@@ -1018,7 +1018,7 @@ const KIND_NAME = {trip:"Trip", flat:"Flatmates", friends:"Friends"};
 function myBal(tr){ const me = myName(); if (!me) return 0; const v = Object.entries(shBalances(tr.id)).find(([n])=>sameName(n,me)); return v ? v[1] : 0; }
 function groupRow(tr){
   const v = myBal(tr), k = groupKind(tr), n = (tr.members||[]).length;
-  const sub = [KIND_NAME[k], k==="trip" && tr.start ? fmtD(tr.start)+" – "+fmtD(tr.end) : "", n+" "+(n===1?"person":"people")].filter(Boolean).join(" · ");
+  const sub = [KIND_NAME[k], k==="trip" && tr.start ? fmtD(tr.start)+" – "+fmtD(tr.end) : "", n+" "+(n===1?"person":"people")].filter(Boolean).join(", ");
   return `<button class="item" data-act="mGroup" data-id="${esc(tr.id)}"><span class="avatar">${esc((tr.name||"G").slice(0,1).toUpperCase())}</span><div class="main"><div class="t">${esc(tr.name)}</div><div class="s">${esc(sub)}</div></div><div class="r small num">${Math.abs(v)>0.005?`<span style="color:${v>0?"var(--good-ink)":"var(--bad)"}">${v>0?"owed ":"you owe "}${cash(Math.abs(v), tr.cur||"EUR")}</span>`:`<span class="muted">square</span>`}</div></button>`;
 }
 function viewMoneyGroups(){
@@ -1046,7 +1046,7 @@ function viewMoneyGroup(){
   SH.open = id;
   const me = myName(), members = tr.members||[], k = groupKind(tr);
   const whoami = me && members.some(m=>sameName(m,me)) ? "" : `<div class="banner"><span>Which one is you?</span><span class="row">${members.map(m=>`<button class="chip" data-act="iam" data-n="${esc(m)}">${esc(m)}</button>`).join("")}<button class="chip" data-act="addMe">I'm not listed</button></span></div>`;
-  const sub = [KIND_NAME[k], k==="trip" && tr.start ? fmtDW(tr.start)+" – "+fmtDW(tr.end) : "", "Bills in "+(tr.cur||"EUR")].filter(Boolean).join(" · ");
+  const sub = [KIND_NAME[k], k==="trip" && tr.start ? fmtDW(tr.start)+" – "+fmtDW(tr.end) : "", "Bills in "+(tr.cur||"EUR")].filter(Boolean).join(", ");
   return topBar(tr.name, backBtn("groups")) +
     `<div class="card stack" data-vt="detail"><div class="muted small">${esc(sub)}</div><div class="row">${members.map(m=>`<span class="tag${me&&sameName(m,me)?" accent":""}">${esc(m)}</span>`).join("")}</div>
       <div class="row"><button class="btn sm primary" data-act="invite">Invite friends</button><button class="btn sm" data-act="shEdit" data-sec="sharedTrips" data-id="${esc(id)}">Edit</button>${k==="trip"?`<button class="btn sm" data-act="mShared" data-id="${esc(id)}">Trip plan</button>`:""}</div>
@@ -1064,7 +1064,7 @@ function viewMoneyBudgets(){
       ${p && p.pre ? row("Before you left", "−"+cash(p.pre, h, 0)) : ""}
       ${p && p.pot ? row("<b>For the semester</b>", `<b>${cash(p.avail, h, 0)}</b>`, `<div style="margin-top:8px">${meter(p.avail>0?p.used/p.avail:1)}</div><div class="s num">${cash(p.used, h, 0)} used so far</div>`) : ""}</div>` : `<div class="empty">Add your savings, allowance or scholarship<br>Monthly money counts once for each month of the exchange</div>`}</section>`;
   const due = (S.recurring||[]).slice().sort((a,b)=>(a.next||"").localeCompare(b.next||""));
-  const recH = `<section class="stack"><div class="sect-head"><h2>Recurring</h2>${add("recurring","Add a bill")}</div>${due.length ? `<div class="list">${due.map(r=>row(esc(r.note||catName(r.cat)), cash(r.amount, r.cur||cur), `<div class="s">${esc(catName(r.cat))} · next ${fmtD(r.next)}</div>`, ` data-act="edit" data-sec="recurring" data-id="${esc(r.id)}"`)).join("")}</div>` : `<div class="empty">Rent, phone, gym or a transport pass<br>They log themselves on the day and count as coming up until then</div>`}</section>`;
+  const recH = `<section class="stack"><div class="sect-head"><h2>Recurring</h2>${add("recurring","Add a bill")}</div>${due.length ? `<div class="list">${due.map(r=>row(esc(r.note||catName(r.cat)), cash(r.amount, r.cur||cur), `<div class="s">${esc(catName(r.cat))}, next ${fmtD(r.next)}</div>`, ` data-act="edit" data-sec="recurring" data-id="${esc(r.id)}"`)).join("")}</div>` : `<div class="empty">Rent, phone, gym or a transport pass<br>They log themselves on the day and count as coming up until then</div>`}</section>`;
   const lims = limitRows(m, cur);
   const monthH = `<section class="stack"><div class="sect-head"><h2>Monthly living</h2><button class="btn ghost sm" data-act="mBudgetSet">Edit</button></div><div class="list">
     ${row("Budget", B ? `${cash(monthBudget(cur), cur, 0)}${cur!==h?` <span class="muted small">${cash(B, h, 0)}</span>`:""}` : `<span class="muted">Not set</span>`)}
@@ -1339,7 +1339,7 @@ function viewMoneyPeople(){
   const row = ([n, c]) => from
     ? (n===from ? `<div class="item static"><span class="avatar">${esc(n.slice(0,1).toUpperCase())}</span><div class="main"><div class="t">${esc(n)}</div><div class="s">Pick who this is the same as</div></div><button class="btn sm" data-act="mergePick" data-n="">Cancel</button></div>`
       : `<button class="item" data-act="mergeInto" data-n="${esc(n)}"><span class="avatar">${esc(n.slice(0,1).toUpperCase())}</span><div class="main"><div class="t">${esc(n)}</div><div class="s">Merge ${esc(from)} into ${esc(n)}</div></div></button>`)
-    : `<div class="item static"><span class="avatar">${esc(n.slice(0,1).toUpperCase())}</span><div class="main"><div class="t">${esc(n)}</div><div class="s">${c} expense${c===1?"":"s"}${alike.includes(n)?" · looks like a duplicate":""}</div></div><button class="btn sm" data-act="mergePick" data-n="${esc(n)}">Merge</button></div>`;
+    : `<div class="item static"><span class="avatar">${esc(n.slice(0,1).toUpperCase())}</span><div class="main"><div class="t">${esc(n)}</div><div class="s">${c} expense${c===1?"":"s"}${alike.includes(n)?", looks like a duplicate":""}</div></div><button class="btn sm" data-act="mergePick" data-n="${esc(n)}">Merge</button></div>`;
   return topBar("Names", backBtn("groups")) +
     (alike.length && !from ? `<div class="banner"><span>Some names look like the same person<br>Tap Merge on one, then pick who it really is</span></div>` : "") +
     (names.length ? `<div class="list">${names.map(row).join("")}</div>` : `<div class="empty">No names yet<br>People you split with by name show up here</div>`);
@@ -1384,7 +1384,7 @@ function monthBreakdown(m, cur){
   const rows = Object.entries(o).filter(([,v])=>v>0.005).sort((a,b)=>b[1]-a[1]), tot = rows.reduce((s,[,v])=>s+v,0);
   if (!rows.length) return "";
   return `<section class="stack"><h2>Where it went</h2>${rows.length>1 ? `<div class="card where-body">${donut(rows, cur, mShort(m))}</div>` : ""}
-    <div class="list">${rows.map(([c,v])=>`<button class="item" data-act="mFilter" data-k="cat:${esc(c)}">${catIc(c)}<div class="main"><div class="t">${esc(c)}</div><div class="s">${Math.round(v/tot*100)}% of the month${po[c] ? " · "+cash(po[c], cur, 0)+" in "+mShort(prev) : ""}</div></div><div class="r num"><div>${cash(v, cur, 0)}</div>${delta(v, po[c]||0)}</div></button>`).join("")}</div></section>`;
+    <div class="list">${rows.map(([c,v])=>`<button class="item" data-act="mFilter" data-k="cat:${esc(c)}">${catIc(c)}<div class="main"><div class="t">${esc(c)}</div><div class="s">${Math.round(v/tot*100)}% of the month${po[c] ? ", "+cash(po[c], cur, 0)+" in "+mShort(prev) : ""}</div></div><div class="r num"><div>${cash(v, cur, 0)}</div>${delta(v, po[c]||0)}</div></button>`).join("")}</div></section>`;
 }
 const delta = (a, b) => { if (!b) return ""; const d = (a-b)/b; if (Math.abs(d) < 0.005) return `<span class="small muted">same</span>`; return `<span class="small num" style="color:${d>0?"var(--bad)":"var(--good-ink)"}">${d>0?"+":"−"}${Math.round(Math.abs(d)*100)}%</span>`; };
 // Overall: every month side by side, then everything added up by category
@@ -1405,7 +1405,7 @@ function overallBody(cur){
   const past = months.filter(m=>m<=t && val(m)>0), avg = past.length ? past.reduce((s,m)=>s+val(m),0)/past.length : 0;
   return `<div class="card stack"><div class="row between" style="align-items:baseline"><span class="big num">${cash(tot, cur, 0)}</span><span class="small muted num">${cash(avg, cur, 0)} a month on average</span></div>
     <div class="mchart" style="--n:${months.length}">${lim ? `<span class="wline" style="bottom:${(20 + lim/max*180).toFixed(1)}px"></span>` : ""}${cols}</div>
-    <div class="small muted">${lim ? `The line is your ${cash(lim, cur, 0)} limit · ` : ""}Tap a month to open it</div></div>
+    <div class="small muted">${lim ? `The line is your ${cash(lim, cur, 0)} limit, ` : ""}Tap a month to open it</div></div>
     ${cat ? "" : `<section class="stack"><h2>Where it went</h2>${rows.length>1 ? `<div class="card where-body">${donut(rows, cur, "Since "+mShort(months[0]))}</div>` : ""}
     <div class="list">${rows.map(([c,v])=>`<button class="item" data-act="mFilter" data-k="cat:${esc(c)}">${catIc(c)}<div class="main"><div class="t">${esc(c)}</div><div class="s">${Math.round(v/tot*100)}% of everything</div></div><div class="r num">${cash(v, cur, 0)}</div></button>`).join("")}</div></section>`}`;
 }
@@ -1431,11 +1431,11 @@ function viewTravel(){
 const flightLine = f => `${esc(f.from)} → ${esc(f.to)}`;
 function flightRow(f){
   const tag = f.status==="booked" ? "" : f.status==="watching" ? ' <span class="tag stamp">Watching price</span>' : ' <span class="tag">Idea</span>';
-  return `<button class="item" data-act="edit" data-sec="flights" data-id="${esc(f.id)}"><span class="kind-ic">${svg("plane")}</span><div class="main"><div class="t mono">${flightLine(f)}${tag}</div><div class="s">${esc([fmtD(f.dep)+" "+fmtTime(f.dep), [f.airline,f.num].filter(Boolean).join(" "), f.ref].filter(Boolean).join(" · "))}</div></div><div class="r small num muted">${f.price?money(f.price,f.cur,0):""}</div></button>`;
+  return `<button class="item" data-act="edit" data-sec="flights" data-id="${esc(f.id)}"><span class="kind-ic">${svg("plane")}</span><div class="main"><div class="t mono">${flightLine(f)}${tag}</div><div class="s">${esc([fmtD(f.dep)+" "+fmtTime(f.dep), [f.airline,f.num].filter(Boolean).join(" "), f.ref].filter(Boolean).join(", "))}</div></div><div class="r small num muted">${f.price?money(f.price,f.cur,0):""}</div></button>`;
 }
 function stayRow(s){
   const n = daysBetween(s.checkin,s.checkout), t = today(), now = s.checkin<=t && s.checkout>t;
-  return `<button class="item" data-act="stay" data-id="${esc(s.id)}"><span class="kind-ic">${svg("bed")}</span><div class="main"><div class="t">${esc(s.name)}${now?' <span class="tag good">Staying now</span>':""}${s.status==="idea"?' <span class="tag">Shortlisted</span>':""}</div><div class="s">${esc([s.kind, fmtD(s.checkin)+" – "+fmtD(s.checkout), n+" night"+(n===1?"":"s")].filter(Boolean).join(" · "))}</div></div><div class="r num small">${s.price?money(s.price,s.cur,0):""}${s.price?`<div>${s.paid?'<span class="tag good">Paid</span>':'<span class="tag bad">To pay</span>'}</div>`:""}</div></button>`;
+  return `<button class="item" data-act="stay" data-id="${esc(s.id)}"><span class="kind-ic">${svg("bed")}</span><div class="main"><div class="t">${esc(s.name)}${now?' <span class="tag good">Staying now</span>':""}${s.status==="idea"?' <span class="tag">Shortlisted</span>':""}</div><div class="s">${esc([s.kind, fmtD(s.checkin)+" – "+fmtD(s.checkout), n+" night"+(n===1?"":"s")].filter(Boolean).join(", "))}</div></div><div class="r num small">${s.price?money(s.price,s.cur,0):""}${s.price?`<div>${s.paid?'<span class="tag good">Paid</span>':'<span class="tag bad">To pay</span>'}</div>`:""}</div></button>`;
 }
 const inTrip = d => S.trips.some(tr=>tr.start<=d && d<=tr.end);
 // Route as small text with the way you travel each leg
@@ -1458,10 +1458,10 @@ function tripList(){
   all.sort((a,b)=>a.d.localeCompare(b.d));
   const row = ({tr, g}) => {
     if (g){ const others = (g.members||[]).filter(m=>!sameName(m, myName()));
-      return `<button class="item" data-act="mShared" data-id="${esc(g.id)}"><div class="main"><div class="t">${esc(g.name)}</div><div class="s">${esc([g.dest, g.start?fmtD(g.start)+" – "+fmtD(g.end):"", others.length?"With "+others.join(", "):""].filter(Boolean).join(" · "))}</div></div></button>`; }
+      return `<button class="item" data-act="mShared" data-id="${esc(g.id)}"><div class="main"><div class="t">${esc(g.name)}</div><div class="s">${esc([g.dest, g.start?fmtD(g.start)+" – "+fmtD(g.end):"", others.length?"With "+others.join(", "):""].filter(Boolean).join(", "))}</div></div></button>`; }
     const spent = S.expenses.filter(e=>e.tripId===tr.id).reduce((s,e)=>s+myShare(e),0), live = tr.start<=t && tr.end>=t, n = daysBetween(tr.start,tr.end)+1;
     const sg = sharedOf(tr), others = sg ? (sg.members||[]).filter(m=>!sameName(m, myName())) : [];
-    return `<button class="item" data-act="trip" data-id="${esc(tr.id)}"><div class="main"><div class="t">${esc(tr.name)}${live?' <span class="tag good">Now</span>':""}</div><div class="s route-s">${routeHtml(tr)}</div><div class="s">${esc([fmtD(tr.start)+" – "+fmtD(tr.end), n+" day"+(n===1?"":"s"), others.length?"With "+others.join(", "):sg?"Shared":""].filter(Boolean).join(" · "))}</div></div><div class="r small muted num">${spent?money(spent,null,0):""}${tr.budget?`<div>of ${money(tr.budget,null,0)}</div>`:""}</div></button>`; };
+    return `<button class="item" data-act="trip" data-id="${esc(tr.id)}"><div class="main"><div class="t">${esc(tr.name)}${live?' <span class="tag good">Now</span>':""}</div><div class="s route-s">${routeHtml(tr)}</div><div class="s">${esc([fmtD(tr.start)+" – "+fmtD(tr.end), n+" day"+(n===1?"":"s"), others.length?"With "+others.join(", "):sg?"Shared":""].filter(Boolean).join(", "))}</div></div><div class="r small muted num">${spent?money(spent,null,0):""}${tr.budget?`<div>of ${money(tr.budget,null,0)}</div>`:""}</div></button>`; };
   const up = all.filter(x=>x.e>=t), past = all.filter(x=>x.e<t).reverse();
   // bookings that aren't part of any trip, like student housing or the flight out
   const fl = S.flights.filter(f=>f.dep.slice(0,10)>=t && !inTrip(f.dep.slice(0,10))).sort((a,b)=>a.dep.localeCompare(b.dep));
@@ -1472,12 +1472,12 @@ function tripList(){
     ${shared.length && !myName()?`<div class="banner"><span>Add the name your friends know you by</span><button class="btn sm" data-act="settings">Set my name</button></div>`:""}
     ${nowCard()}
     <section class="stack"><h2>Upcoming</h2>${up.length?`<div class="list">${up.map(row).join("")}</div>`:`<div class="empty">No trips planned yet</div>`}</section>
-    <section class="stack"><div class="sect-head"><h2>Ideas</h2><button class="btn ghost sm" data-act="add" data-sec="bucket">Add</button></div>${ideas.length?`<div class="list">${ideas.map(b=>`<div class="item static"><button class="main plain" data-act="edit" data-sec="bucket" data-id="${esc(b.id)}"><div class="t">${esc([b.city,b.country].filter(Boolean).join(", "))}</div><div class="s">${esc([b.tierG, b.start&&b.end?fmtD(b.start)+" – "+fmtD(b.end):"", b.todo].filter(Boolean).join(" · "))}</div></button><button class="btn sm" data-act="ideaTrip" data-id="${esc(b.id)}">Plan</button></div>`).join("")}</div>`:`<div class="empty">Places you'd like to go</div>`}</section>
+    <section class="stack"><div class="sect-head"><h2>Ideas</h2><button class="btn ghost sm" data-act="add" data-sec="bucket">Add</button></div>${ideas.length?`<div class="list">${ideas.map(b=>`<div class="item static"><button class="main plain" data-act="edit" data-sec="bucket" data-id="${esc(b.id)}"><div class="t">${esc([b.city,b.country].filter(Boolean).join(", "))}</div><div class="s">${esc([b.tierG, b.start&&b.end?fmtD(b.start)+" – "+fmtD(b.end):"", b.todo].filter(Boolean).join(", "))}</div></button><button class="btn sm" data-act="ideaTrip" data-id="${esc(b.id)}">Plan</button></div>`).join("")}</div>`:`<div class="empty">Places you'd like to go</div>`}</section>
     <section class="stack"><div class="sect-head"><h2>Other bookings</h2><span class="row" style="gap:4px"><button class="btn ghost sm" data-act="paste">Paste</button><button class="btn ghost sm" data-act="add" data-sec="flights">Add flight</button><button class="btn ghost sm" data-act="add" data-sec="stays">Add stay</button></span></div>${pasteCard()}${fl.length||stays.length?`<div class="list">${stays.map(stayRow).join("")}${fl.map(flightRow).join("")}</div>`:`<div class="empty">Student housing and flights out go here</div>`}</section>
     <section class="stack"><div class="sect-head"><h2>Saved places</h2><span class="row" style="gap:4px"><button class="btn ghost sm" data-act="nearMe">Near me</button><button class="btn ghost sm" data-act="add" data-sec="places">Add</button></span></div>${ui.nearMe?suggestBlock(ui.nearMe, {city:"", label:"Near you"}):""}${spots.length?`<div class="list">${spots.slice(0,4).map(placeItem).join("")}</div>${spots.length>4?`<details><summary class="small muted" style="cursor:pointer">${spots.length-4} more</summary><div class="list" style="margin-top:8px">${spots.slice(4).map(placeItem).join("")}</div></details>`:""}`:`<div class="empty">Food, study spots and sights</div>`}</section>
     ${past.length?`<section class="stack"><h2>Past trips</h2><div class="list">${past.map(row).join("")}</div></section>`:""}`;
 }
-const placeItem = p => `<div class="item static"><button class="main plain" data-act="edit" data-sec="places" data-id="${esc(p.id)}"><div class="t">${esc(p.name)}${p.visited?' <span class="tag good">Been</span>':""}</div><div class="s">${esc([p.kind,p.city].filter(Boolean).join(" · "))}</div></button>${p.address||p.name?`<a class="btn ghost sm" href="${esc(mapsQ({name:p.name,address:p.address,city:p.city}))}" target="_blank" rel="noopener">Map</a>`:""}</div>`;
+const placeItem = p => `<div class="item static"><button class="main plain" data-act="edit" data-sec="places" data-id="${esc(p.id)}"><div class="t">${esc(p.name)}${p.visited?' <span class="tag good">Been</span>':""}</div><div class="s">${esc([p.kind,p.city].filter(Boolean).join(", "))}</div></button>${p.address||p.name?`<a class="btn ghost sm" href="${esc(mapsQ({name:p.name,address:p.address,city:p.city}))}" target="_blank" rel="noopener">Map</a>`:""}</div>`;
 function tripDetail(id){
   const tr = S.trips.find(x=>x.id===id);
   if (!tr && String(id).startsWith("sh-")){ const g0 = shTrip(String(id).slice(3));
@@ -1495,9 +1495,9 @@ function tripDetail(id){
   const cityOn = d => { const s = stops.filter(x=>(x.date||tr.start)<=d).pop(); return s ? placeName(s) : ""; };
   const legRow = l => { const f = fl.find(x=>x.dep.slice(0,10)===l.arrive), how = tName(l.p.transport);
     const attr = f ? `data-act="edit" data-sec="flights" data-id="${esc(f.id)}"` : l.p.src==="stop" ? `data-act="edit" data-sec="stops" data-id="${esc(l.p.id)}"` : `data-act="edit" data-sec="trips" data-id="${esc(id)}"`;
-    return `<button class="item leg" ${attr}><span class="kind-ic">${tIcon(l.p.transport)||svg("next","sm")}</span><div class="main"><div class="s">${esc([how||"Way to travel not set", fmtDW(l.arrive), f?[f.airline,f.num].filter(Boolean).join(" ")+" "+f.from+" → "+f.to:""].filter(Boolean).join(" · "))}</div></div></button>`; };
+    return `<button class="item leg" ${attr}><span class="kind-ic">${tIcon(l.p.transport)||svg("next","sm")}</span><div class="main"><div class="s">${esc([how||"Way to travel not set", fmtDW(l.arrive), f?[f.airline,f.num].filter(Boolean).join(" ")+" "+f.from+" → "+f.to:""].filter(Boolean).join(", "))}</div></div></button>`; };
   const routeH = legs.map((l,i)=>{ const p = l.p, n = daysBetween(l.arrive, l.leave), end = p.src!=="stop";
-    const sub = p.src==="from" ? "Start · "+fmtDW(l.arrive) : p.src==="to" ? "End · "+fmtDW(l.arrive) : `${fmtD(l.arrive)} – ${fmtD(l.leave)} · ${n} night${n===1?"":"s"}`;
+    const sub = p.src==="from" ? "Starts "+fmtDW(l.arrive) : p.src==="to" ? "Ends "+fmtDW(l.arrive) : `${fmtD(l.arrive)} – ${fmtD(l.leave)}, ${n} night${n===1?"":"s"}`;
     const attr = end ? `data-act="edit" data-sec="trips" data-id="${esc(id)}"` : `data-act="edit" data-sec="stops" data-id="${esc(p.id)}"`;
     return (l.prev ? legRow(l) : "") + `<button class="item stop${end?" end":""}" ${attr}><span class="flag">${flag(p.cc)||svg("pin")}</span><div class="main"><div class="t">${esc(placeName(p)||"Somewhere")}${p.city&&p.cc?` <span class="muted small">${esc(ccName(p.cc))}</span>`:""}</div><div class="s">${esc(sub)}</div></div></button>`; }).join("");
   const lastDate = stops.length ? (stops[stops.length-1].date||tr.start) : tr.start;
@@ -1506,13 +1506,13 @@ function tripDetail(id){
     legs.filter(l=>l.prev && l.arrive===d && !fl.some(f=>f.dep.slice(0,10)===d)).forEach(l=>items.push({k:"00", h:`<div class="item static small muted leg-day">${tIcon(l.p.transport)||svg("next","sm")}<span>To ${esc(placeName(l.p))}${l.p.transport?" by "+esc(tName(l.p.transport).toLowerCase()):""}</span></div>`}));
     fl.filter(f=>f.dep.slice(0,10)===d).forEach(f=>items.push({k:fmtTime(f.dep),h:`<button class="item" data-act="edit" data-sec="flights" data-id="${esc(f.id)}"><span class="time">${fmtTime(f.dep)}</span><div class="main"><div class="t mono row" style="gap:8px">${svg("plane","sm")}${esc(f.from)} → ${esc(f.to)}</div><div class="s">${esc([f.airline,f.num].filter(Boolean).join(" "))}</div></div></button>`}));
     st.filter(s=>s.checkin===d).forEach(s=>items.push({k:"14:00",h:`<button class="item" data-act="edit" data-sec="stays" data-id="${esc(s.id)}"><span class="time">in</span><div class="main"><div class="t">Check in: ${esc(s.name)}</div><div class="s">${esc(s.address||"")}</div></div></button>`}));
-    if (g) (SH.plans[g.id]||[]).filter(p=>p.date===d).forEach(p=>items.push({k:p.time||"99", h:`<button class="item" data-act="shEdit" data-sec="sharedPlans" data-id="${esc(p.id)}"><span class="time">${esc(p.time||"–")}</span><div class="main"><div class="t">${esc(p.title)}</div><div class="s">${esc([p.place,p.note,p.by&&!sameName(p.by,myName())?"from "+p.by:""].filter(Boolean).join(" · "))}</div></div></button>`}));
+    if (g) (SH.plans[g.id]||[]).filter(p=>p.date===d).forEach(p=>items.push({k:p.time||"99", h:`<button class="item" data-act="shEdit" data-sec="sharedPlans" data-id="${esc(p.id)}"><span class="time">${esc(p.time||"–")}</span><div class="main"><div class="t">${esc(p.title)}</div><div class="s">${esc([p.place,p.note,p.by&&!sameName(p.by,myName())?"from "+p.by:""].filter(Boolean).join(", "))}</div></div></button>`}));
     S.journal.filter(j=>j.date===d && (j.tripId===id || !j.tripId)).forEach(j=>items.push({k:"98", h:`<button class="item" data-act="edit" data-sec="journal" data-id="${esc(j.id)}"><span class="time">${svg("book","sm")}</span><div class="main"><div class="t">${esc(j.title)}</div><div class="s">${esc(String(j.text||"").slice(0,90))}</div></div></button>`}));
-    plans.filter(p=>p.date===d).forEach(p=>items.push({k:p.time||"99",h:`<button class="item" data-act="edit" data-sec="plans" data-id="${esc(p.id)}"><span class="time">${esc(p.time||"–")}</span><div class="main"><div class="t">${esc(p.title)}</div><div class="s">${esc([p.place,p.note].filter(Boolean).join(" · "))}</div></div></button>`}));
+    plans.filter(p=>p.date===d).forEach(p=>items.push({k:p.time||"99",h:`<button class="item" data-act="edit" data-sec="plans" data-id="${esc(p.id)}"><span class="time">${esc(p.time||"–")}</span><div class="main"><div class="t">${esc(p.title)}</div><div class="s">${esc([p.place,p.note].filter(Boolean).join(", "))}</div></div></button>`}));
     st.filter(s=>s.checkout===d && s.checkin!==d).forEach(s=>items.push({k:"10:00",h:`<button class="item" data-act="edit" data-sec="stays" data-id="${esc(s.id)}"><span class="time">out</span><div class="main"><div class="t">Check out: ${esc(s.name)}</div></div></button>`}));
     items.sort((a,b)=>a.k.localeCompare(b.k));
     const night = st.find(s=>s.checkin<=d && s.checkout>d), city = cityOn(d), wx = weatherOn(stops.filter(x=>(x.date||tr.start)<=d).pop(), d);
-    return `<div class="daygroup row between"><span>Day ${i+1} · ${fmtDW(d)}${city?" · "+esc(city):""}${wx?` <span class="muted">${esc(wx)}</span>`:""}</span><button class="btn ghost sm" data-act="add" data-sec="${g?"sharedPlans":"plans"}"${g?"":` data-trip="${esc(id)}"`} data-date="${esc(d)}">Add</button></div>${items.map(x=>x.h).join("")||`<div class="item static small muted">Free day</div>`}${night?`<div class="night">${svg("bed","sm")}Sleeping at ${esc(night.name)}</div>`:d<tr.end?`<div class="night none">${svg("bed","sm")}Nowhere booked for tonight</div>`:""}`;
+    return `<div class="daygroup row between"><span>Day ${i+1}: ${fmtDW(d)}${city?" in "+esc(city):""}${wx?` <span class="muted">${esc(wx)}</span>`:""}</span><button class="btn ghost sm" data-act="add" data-sec="${g?"sharedPlans":"plans"}"${g?"":` data-trip="${esc(id)}"`} data-date="${esc(d)}">Add</button></div>${items.map(x=>x.h).join("")||`<div class="item static small muted">Free day</div>`}${night?`<div class="night">${svg("bed","sm")}Sleeping at ${esc(night.name)}</div>`:d<tr.end?`<div class="night none">${svg("bed","sm")}Nowhere booked for tonight</div>`:""}`;
   }).join("");
   const seg = ui.tripSeg||"plan";
   const tabs = g ? [["plan","Plan"],["ideas","Ideas"],["places","Places"],["pack","Pack"],["money","Money"]] : [["plan","Plan"],["places","Places"],["pack","Pack"],["money","Money"]];
@@ -1579,13 +1579,13 @@ const inTerm = d => { const st = S.settings; return !st.start || !st.end || (st.
 const classesOn = d => inTerm(d) && !dayOff(d) ? S.classes.filter(c=>Number(c.day)===dowIdx(d)).sort((a,b)=>a.start.localeCompare(b.start)) : [];
 function classRow(c, d){
   const ses = d ? sessionOn(c, d) : null;
-  return `<button class="class" data-act="module" data-k="${esc(modKey(c))}"><div class="time">${esc(c.start)}<br><span class="muted">${esc(c.end)}</span></div><div><div class="code">${esc([c.code, c.kind].filter(Boolean).join(" · "))}</div><div style="font-weight:500">${esc(c.name)}</div>${ses?`<div class="small">Session ${esc(ses.n)}: ${esc(ses.t)}</div>`:""}<div class="small muted">${esc([c.room,c.prof].filter(Boolean).join(" · "))}</div></div></button>`;
+  return `<button class="class" data-act="module" data-k="${esc(modKey(c))}"><div class="time">${esc(c.start)}<br><span class="muted">${esc(c.end)}</span></div><div><div class="code">${esc([c.code, c.kind].filter(Boolean).join(", "))}</div><div style="font-weight:500">${esc(c.name)}</div>${ses?`<div class="small">Session ${esc(ses.n)}: ${esc(ses.t)}</div>`:""}<div class="small muted">${esc([c.room,c.prof].filter(Boolean).join(", "))}</div></div></button>`;
 }
 function deadlineRow(d){
   const n = daysBetween(today(), d.due); const urgent = !d.done && n<=3;
   const tag = d.kind==="Exam"?"bad":(d.kind==="Admin"||d.kind==="Visa / permit")?"stamp":"accent";
   return `<div class="item${d.done?" done":""}" style="cursor:default"><button class="check${d.done?" on":""}" data-act="toggle" data-sec="deadlines" data-id="${esc(d.id)}" aria-label="Mark ${esc(d.title)} ${d.done?"not done":"done"}">${d.done?"✓":""}</button>
-    <button class="main plain" data-act="edit" data-sec="deadlines" data-id="${esc(d.id)}"><div class="t">${esc(d.title)}${d.weight?` <span class="muted small">${esc(d.weight)}</span>`:""}</div><div class="s"><span class="tag ${tag}">${esc(d.kind)}</span> ${esc([d.course, fmtDW(d.due)+(d.time?" "+d.time:""), d.room].filter(Boolean).join(" · "))}</div></button>
+    <button class="main plain" data-act="edit" data-sec="deadlines" data-id="${esc(d.id)}"><div class="t">${esc(d.title)}${d.weight?` <span class="muted small">${esc(d.weight)}</span>`:""}</div><div class="s"><span class="tag ${tag}">${esc(d.kind)}</span> ${esc([d.course, fmtDW(d.due)+(d.time?" "+d.time:""), d.room].filter(Boolean).join(", "))}</div></button>
     <div class="r small" style="color:${urgent?"var(--bad)":"var(--muted)"};font-weight:${urgent?600:400}">${d.done?"done":rel(d.due)}</div></div>`;
 }
 const exams = () => S.deadlines.filter(d=>d.kind==="Exam" && !d.done);
@@ -1595,22 +1595,22 @@ function examCountdown(){
   const t = today(), x = exams().filter(e=>e.due>=t && daysBetween(t, e.due)<=14).sort((a,b)=>a.due.localeCompare(b.due));
   if (!x.length) return "";
   const n = daysBetween(t, x[0].due);
-  return `<button class="card exam-count" data-act="edit" data-sec="deadlines" data-id="${esc(x[0].id)}"><div class="row between"><div><div class="big num">${n===0?"Today":n===1?"Tomorrow":n+" days"}</div><div class="small">${esc(x[0].title)}${x[0].course?" · "+esc(x[0].course):""}</div></div><div class="small muted r">${esc([fmtDW(x[0].due), x[0].time, x[0].room].filter(Boolean).join(" · "))}${x.length>1?`<div>${x.length-1} more exam${x.length>2?"s":""} soon</div>`:""}</div></div></button>`;
+  return `<button class="card exam-count" data-act="edit" data-sec="deadlines" data-id="${esc(x[0].id)}"><div class="row between"><div><div class="big num">${n===0?"Today":n===1?"Tomorrow":n+" days"}</div><div class="small">${esc(x[0].title)}${x[0].course?", "+esc(x[0].course):""}</div></div><div class="small muted r">${esc([fmtDW(x[0].due), x[0].time, x[0].room].filter(Boolean).join(", "))}${x.length>1?`<div>${x.length-1} more exam${x.length>2?"s":""} soon</div>`:""}</div></div></button>`;
 }
 function moduleCard(m){
   const t = today(), next = classDates(m.k).find(x=>x.d>=t), ses = next && sessionOn(next.c, next.d);
-  return `<button class="item" data-act="module" data-k="${esc(m.k)}"><div class="main"><div class="t">${esc(m.name)}${m.code?` <span class="muted small mono">${esc(m.code)}</span>`:""}</div><div class="s">${esc([m.slots.map(c=>DAYS[Number(c.day)]+" "+c.start).join(", "), m.ects?m.ects+" ECTS":""].filter(Boolean).join(" · "))}</div>${next?`<div class="s">Next ${esc(fmtDW(next.d))}${ses?" · Session "+esc(ses.n)+": "+esc(ses.t):""}</div>`:""}</div></button>`;
+  return `<button class="item" data-act="module" data-k="${esc(m.k)}"><div class="main"><div class="t">${esc(m.name)}${m.code?` <span class="muted small mono">${esc(m.code)}</span>`:""}</div><div class="s">${esc([m.slots.map(c=>DAYS[Number(c.day)]+" "+c.start).join(", "), m.ects?m.ects+" ECTS":""].filter(Boolean).join(", "))}</div>${next?`<div class="s">Next ${esc(fmtDW(next.d))}${ses?", Session "+esc(ses.n)+": "+esc(ses.t):""}</div>`:""}</div></button>`;
 }
 function moduleView(k){
   const m = modList().find(x=>x.k===k); if (!m){ ui.mod = null; return viewSchool(); }
   const t = today(), rec = m.m, dates = classDates(k), ses = (rec && rec.sessions) || [];
   const dl = S.deadlines.filter(d=>m.code && d.course===m.code).sort((a,b)=>a.due.localeCompare(b.due));
-  const slotH = m.slots.map(c=>`<button class="item" data-act="edit" data-sec="classes" data-id="${esc(c.id)}"><div class="main"><div class="t">${esc(DAYS[Number(c.day)])} ${esc(c.start)}–${esc(c.end)}</div><div class="s">${esc([c.kind, c.room].filter(Boolean).join(" · "))}</div></div></button>`).join("");
+  const slotH = m.slots.map(c=>`<button class="item" data-act="edit" data-sec="classes" data-id="${esc(c.id)}"><div class="main"><div class="t">${esc(DAYS[Number(c.day)])} ${esc(c.start)}–${esc(c.end)}</div><div class="s">${esc([c.kind, c.room].filter(Boolean).join(", "))}</div></div></button>`).join("");
   const rows = Math.max(dates.length, ses.length), firstUp = dates.findIndex(x=>x.d>=t);
   const sesH = rows ? Array.from({length:rows}, (_,i)=>{ const x = dates[i], s1 = ses[i], past = x && x.d<t;
     return `<div class="item static${past?" done":""}${i===firstUp?" next":""}"><span class="time">${x?esc(fmtD(x.d)):"–"}</span><div class="main"><div class="t">${s1?`Session ${esc(s1.n)}: ${esc(s1.t)}`:`Class ${i+1}`}</div>${s1&&s1.r?`<div class="s">${esc(s1.r)}</div>`:""}${!x?`<div class="s">No class date left for this session</div>`:""}</div></div>`; }).join("") : "";
   return topBar(m.name, `<button class="btn sm back" data-act="module" data-k="">${svg("back","sm")}School</button>`) +
-    `<div class="card stack"><div class="small muted">${esc([m.code, m.ects?m.ects+" ECTS":""].filter(Boolean).join(" · "))}</div><div>${esc([m.prof, [m.room, m.building].filter(Boolean).join(", ")].filter(Boolean).join(" · "))||'<span class="muted">Add the professor and room</span>'}</div>
+    `<div class="card stack"><div class="small muted">${esc([m.code, m.ects?m.ects+" ECTS":""].filter(Boolean).join(", "))}</div><div>${esc([m.prof, [m.room, m.building].filter(Boolean).join(", ")].filter(Boolean).join(", "))||'<span class="muted">Add the professor and room</span>'}</div>
       <div class="row" style="gap:8px"><button class="btn sm" data-act="${rec?"edit":"add"}" data-sec="modules"${rec?` data-id="${esc(rec.id)}"`:` data-code="${esc(m.code)}" data-name="${esc(m.name)}"`}>Edit module</button><button class="btn sm" data-act="outline" data-k="${esc(k)}">${ses.length?"Update course outline":"Add course outline"}</button></div></div>
     <section class="stack"><div class="sect-head"><h2>Weekly classes</h2><button class="btn ghost sm" data-act="add" data-sec="classes" data-code="${esc(m.code)}" data-name="${esc(m.name)}">Add</button></div><div class="list">${slotH||`<div class="empty">No weekly classes yet</div>`}</div></section>
     <section class="stack"><div class="sect-head"><h2>Exams and deadlines</h2><button class="btn ghost sm" data-act="add" data-sec="deadlines" data-kind="Exam" data-code="${esc(m.code)}">Add exam</button></div>${dl.length?`<div class="list">${dl.map(deadlineRow).join("")}</div>`:`<div class="empty">No exams or deadlines for this module</div>`}</section>
@@ -1648,7 +1648,7 @@ function dayEvents(d){
   S.deadlines.filter(x=>x.due===d).forEach(x=>ev.push({k:x.kind==="Exam"?"exam":"due", h:deadlineRow(x)}));
   S.trips.filter(tr=>tr.start<=d && d<=tr.end).forEach(tr=>ev.push({k:"trip", h:`<button class="item" data-act="trip" data-id="${esc(tr.id)}"><span class="tag">Trip</span><div class="main"><div class="t">${esc(tr.name)}</div><div class="s">${esc(w&&w.kind==="trip"?placeName(w):"")}</div></div></button>`}));
   if (w && w.cc){ const region = CITY_REGION[(w.city||"").toLowerCase()];
-    holidaysFor(w.cc, d.slice(0,4)).filter(h=>h.d===d && (!h.regions || (region && h.regions.includes(region)))).forEach(h=>ev.push({k:"hol", h:`<div class="item static"><span class="tag bad">Holiday</span><div class="main"><div class="t">${esc(h.t)}</div><div class="s">${esc(ccName(w.cc))}${w.kind==="trip"?" · shops may be shut":""}</div></div></div>`})); }
+    holidaysFor(w.cc, d.slice(0,4)).filter(h=>h.d===d && (!h.regions || (region && h.regions.includes(region)))).forEach(h=>ev.push({k:"hol", h:`<div class="item static"><span class="tag bad">Holiday</span><div class="main"><div class="t">${esc(h.t)}</div><div class="s">${esc(ccName(w.cc))}${w.kind==="trip"?", shops may be shut":""}</div></div></div>`})); }
   if (isIE() && inTerm(d)) IE_CAL.filter(c=>c.k!=="hol" && (c.d===d || (c.e && c.d<=d && d<=c.e))).forEach(c=>ev.push({k:c.k==="break"?"brk":"term", h:calRow(c)}));
   return ev;
 }
@@ -1698,7 +1698,7 @@ function renderOutlineSheet(root){
   const n = classDates(k).length;
   root.innerHTML = `<div class="scrim" data-act="scrim"><form class="sheet" id="outlineForm" role="dialog" aria-modal="true" aria-label="Course outline">
     <div class="row between"><h2>Course outline</h2><button type="button" class="btn ghost" data-act="close">Cancel</button></div>
-    <div class="small muted">${esc(m?m.name:"")}${n?` · ${n} class dates this semester`:""}</div>
+    <div class="small muted">${esc(m?m.name:"")}${n?`, ${n} class dates this semester`:""}</div>
     <div class="row" style="gap:8px"><button type="button" class="btn" data-act="outlinePdf" style="flex:1">Read a PDF</button></div>
     <div id="olMsg" class="small muted"></div>
     <div class="fields"><div class="field full"><label for="ol_txt">Sessions, one per line</label><textarea id="ol_txt" rows="12" placeholder="1. Introduction&#10;2. Cost of capital&#10;…">${esc(cur)}</textarea><span class="hint">Or paste the outline's text here and tap Find sessions</span></div></div>
@@ -1742,7 +1742,7 @@ function viewMore(){
   if (k==="packing"){
     const lists = ["Before departure","Going home","Weekend trip"];
     const tripLists = S.trips.filter(t=>S.packing.some(p=>p.tripId===t.id)).sort((a,b)=>a.start.localeCompare(b.start)).map(t=>{ const its = S.packing.filter(p=>p.tripId===t.id), d = its.filter(p=>p.done).length;
-      return `<button class="item" data-act="tripPack" data-id="${esc(t.id)}"><div class="main"><div class="t">${esc(t.name)}</div><div class="s">${d}/${its.length} packed · ${esc(fmtD(t.start))}</div></div></button>`; }).join("");
+      return `<button class="item" data-act="tripPack" data-id="${esc(t.id)}"><div class="main"><div class="t">${esc(t.name)}</div><div class="s">${d}/${its.length} packed, ${esc(fmtD(t.start))}</div></div></button>`; }).join("");
     body = (tripLists ? `<section class="stack"><h3>Trips</h3><div class="list">${tripLists}</div></section>` : "") + lists.map(l=>{ const its = S.packing.filter(p=>!p.tripId && (p.list||lists[0])===l); if (!its.length) return ""; const d = its.filter(p=>p.done).length;
       return `<section class="stack"><div class="sect-head"><h3>${l}</h3><span class="small muted num">${d}/${its.length} packed</span></div><div class="list">${its.map(p=>`<div class="item${p.done?" done":""}" style="cursor:default"><button class="check${p.done?" on":""}" data-act="toggle" data-sec="packing" data-id="${esc(p.id)}" aria-label="Mark ${esc(p.text)} ${p.done?"unpacked":"packed"}">${p.done?"✓":""}</button><button class="main plain" data-act="edit" data-sec="packing" data-id="${esc(p.id)}"><div class="t">${esc(p.text)}</div></button></div>`).join("")}</div>${d?`<button class="btn ghost sm" data-act="unpack" data-l="${esc(l)}" style="align-self:flex-start">Uncheck all</button>`:""}</section>`; }).join("") || `<div class="empty">No packing lists yet</div>`;
     body += `<div class="row" style="gap:8px">${S.packing.some(p=>!p.tripId)?"":`<button class="btn" data-act="packStarter" style="flex:1">Add a starter list</button>`}<button class="btn" data-act="packPaste" data-list="Before departure" style="flex:1">Paste or photo</button></div>`;
@@ -1751,31 +1751,32 @@ function viewMore(){
     body = sosCards() + `<h3>Your contacts</h3>` + (S.contacts.length?`<div class="list">${S.contacts.map(c=>`<div class="item static"><button class="main plain" data-act="edit" data-sec="contacts" data-id="${esc(c.id)}"><div class="t">${esc(c.label)}</div><div class="s mono">${esc(c.value)}</div>${c.note?`<div class="s">${esc(c.note)}</div>`:""}</button><button class="btn sm" data-act="copy" data-v="${esc(c.value)}">Copy</button></div>`).join("")}</div>`:`<div class="empty">Add your embassy, insurance hotline, school's international office and someone at home</div><button class="btn" data-act="sosStarter">Add Spain emergency numbers</button>`);
   }
   if (k==="places"){
-    body = S.places.length?`<div class="list">${S.places.map(p=>`<div class="item static"><button class="main plain" data-act="edit" data-sec="places" data-id="${esc(p.id)}"><div class="t">${esc(p.name)} ${p.visited?'<span class="tag good">Been</span>':""}</div><div class="s">${esc([p.kind,p.city,p.note].filter(Boolean).join(" · "))}</div></button><a class="btn sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([p.name,p.city].filter(Boolean).join(" "))}" target="_blank" rel="noopener">Map</a></div>`).join("")}</div>`:`<div class="empty">Save places people recommend so you don't lose them in a group chat</div>`;
+    body = S.places.length?`<div class="list">${S.places.map(p=>`<div class="item static"><button class="main plain" data-act="edit" data-sec="places" data-id="${esc(p.id)}"><div class="t">${esc(p.name)} ${p.visited?'<span class="tag good">Been</span>':""}</div><div class="s">${esc([p.kind,p.city,p.note].filter(Boolean).join(", "))}</div></button><a class="btn sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([p.name,p.city].filter(Boolean).join(" "))}" target="_blank" rel="noopener">Map</a></div>`).join("")}</div>`:`<div class="empty">Save places people recommend so you don't lose them in a group chat</div>`;
   }
   if (k==="bucket"){
     const tierRank = t => { const i = TIERS.indexOf(t); return i<0?9:i; };
     const best = b => Math.min(...[b.tierG,b.tierC,b.yawhong,b.xinhui].map(tierRank));
     const rows = S.bucket.slice().sort((a,b)=>best(a)-best(b) || (a.country||"").localeCompare(b.country||"") || (a.city||"").localeCompare(b.city||""));
     const who = b => [["You",b.tierG],["C",b.tierC],["Yawhong",b.yawhong],["Xinhui",b.xinhui]].filter(x=>x[1]).map(x=>`<span class="tag${x[1]==="Must go"?" stamp":""}">${esc(x[0])}: ${esc(x[1])}</span>`).join(" ");
-    body = gsHint() + (rows.length?`<div class="list">${rows.map(b=>`<div class="item static"><button class="main plain" data-act="edit" data-sec="bucket" data-id="${esc(b.id)}"><div class="t">${esc([b.city,b.country].filter(Boolean).join(", "))}</div><div class="s">${esc([b.start&&b.end?fmtD(b.start)+" – "+fmtD(b.end):b.start?fmtD(b.start):"",b.todo].filter(Boolean).join(" · "))}</div>${who(b)?`<div class="row" style="gap:4px;margin-top:4px">${who(b)}</div>`:""}</button><a class="btn sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([b.city,b.country].filter(Boolean).join(" "))}" target="_blank" rel="noopener">Map</a></div>`).join("")}</div>`:`<div class="empty">Countries and cities you want to see<br>Link your Places to Visit sheet in Settings to pull them in</div>`);
+    body = gsHint() + (rows.length?`<div class="list">${rows.map(b=>`<div class="item static"><button class="main plain" data-act="edit" data-sec="bucket" data-id="${esc(b.id)}"><div class="t">${esc([b.city,b.country].filter(Boolean).join(", "))}</div><div class="s">${esc([b.start&&b.end?fmtD(b.start)+" – "+fmtD(b.end):b.start?fmtD(b.start):"",b.todo].filter(Boolean).join(", "))}</div>${who(b)?`<div class="row" style="gap:4px;margin-top:4px">${who(b)}</div>`:""}</button><a class="btn sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([b.city,b.country].filter(Boolean).join(" "))}" target="_blank" rel="noopener">Map</a></div>`).join("")}</div>`:`<div class="empty">Countries and cities you want to see<br>Link your Places to Visit sheet in Settings to pull them in</div>`);
   }
   if (k==="journal"){
-    body = S.journal.length?`<div class="stack">${S.journal.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(j=>`<button class="card" data-act="edit" data-sec="journal" data-id="${esc(j.id)}" style="text-align:left;cursor:pointer"><h3>${esc(j.title)}</h3><div class="label">${fmtDW(j.date)}${(()=>{ const tr = j.tripId ? S.trips.find(t=>t.id===j.tripId) : S.trips.find(t=>t.start<=j.date && j.date<=t.end); return tr ? " · "+esc(tr.name) : ""; })()}</div><div class="small" style="white-space:pre-wrap;margin-top:8px">${esc(j.text||"")}</div></button>`).join("")}</div>`:`<div class="empty">A few lines a week is enough<br>You'll be glad you did</div>`;
+    body = S.journal.length?`<div class="stack">${S.journal.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(j=>`<button class="card" data-act="edit" data-sec="journal" data-id="${esc(j.id)}" style="text-align:left;cursor:pointer"><h3>${esc(j.title)}</h3><div class="label">${fmtDW(j.date)}${(()=>{ const tr = j.tripId ? S.trips.find(t=>t.id===j.tripId) : S.trips.find(t=>t.start<=j.date && j.date<=t.end); return tr ? ", "+esc(tr.name) : ""; })()}</div><div class="small" style="white-space:pre-wrap;margin-top:8px">${esc(j.text||"")}</div></button>`).join("")}</div>`:`<div class="empty">A few lines a week is enough<br>You'll be glad you did</div>`;
   }
-  return topBar(meta[1], back) + `<button class="btn primary" data-act="add" data-sec="${esc(k)}">Add</button>` + body;
+  const addL = {wallet:"Add a document", packing:"Add an item", contacts:"Add a contact", journal:"Write an entry"}[k] || "Add";
+  return topBar(meta[1], back) + `<button class="btn primary" data-act="add" data-sec="${esc(k)}">${addL}</button>` + body;
 }
 function settingsView(){
   const st = S.settings;
   return `<div class="card stack"><div class="row between"><div><div style="font-weight:500">${esc([st.school,st.city,st.country].filter(Boolean).join(", ")||"Not set")}</div><div class="small muted">${st.start?fmtD(st.start,{day:"numeric",month:"short",year:"numeric"})+" – "+fmtD(st.end,{day:"numeric",month:"short",year:"numeric"}):"No dates yet"}</div></div><button class="btn sm" data-act="settings">Edit</button></div>
-    <div class="small muted num">Home ${esc(st.home)} · Local ${esc(st.local)} · Budget ${money(st.budget,null,0)} a month</div></div>
+    <div class="small muted num">Home ${esc(st.home)}, Local ${esc(st.local)}, Budget ${money(st.budget,null,0)} a month</div></div>
     ${AUTH.state==="in"?`<div class="card stack"><div class="row between"><div><div style="font-weight:500">${esc(AUTH.user.displayName||"")}${AUTH.username?` <span class="muted mono" style="font-weight:500">@${esc(AUTH.username)}</span>`:""}</div><div class="small muted">${esc(AUTH.user.email||"")}</div></div><button class="btn sm" data-act="signOut">${ui.signOutArm?"Tap again to sign out":"Sign out"}</button></div>
     ${UNAME.editing?nameForm(false):`<div><button class="btn sm ghost" data-act="unameEdit">Change username</button></div>`}</div>`:""}
     <div class="card stack"><h3>Backups</h3><div class="small muted">Importing adds what's missing and never deletes anything</div>
     <div class="row"><button class="btn sm" data-act="export">Export backup</button><button class="btn sm" data-act="import">Import backup</button></div><div class="hint" id="ioMsg"></div></div>
     <div class="card stack"><div class="row between"><h3>Notifications</h3>${S.settings.notify&&notifyOn()?`<button class="btn sm ghost" data-act="notifyOff">Turn off</button>`:`<button class="btn sm primary" data-act="notifyOn">Turn on</button>`}</div></div>
     <div class="card stack"><div class="row between"><h3>Exchange rates</h3><label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-act="autoRates"${S.settings.autoRates===false?"":" checked"}> Update daily</label></div>
-      <div class="small muted">${S.settings.autoRates===false?"Set by hand in Exchange details":S.settings.ratesDate?`European Central Bank, ${esc(S.settings.ratesDate)} · 1 EUR = ${esc(String(S.settings.rates.EUR))} SGD`:"From the European Central Bank"}</div>
+      <div class="small muted">${S.settings.autoRates===false?"Set by hand in Exchange details":S.settings.ratesDate?`European Central Bank, ${esc(S.settings.ratesDate)}, 1 EUR = ${esc(String(S.settings.rates.EUR))} SGD`:"From the European Central Bank"}</div>
       ${S.settings.autoRates===false?"":`<div><button class="btn sm" data-act="ratesNow">Update now</button></div>`}</div>
     ${gsCard()}
     <div class="card stack"><h3>Start over</h3><div class="small muted">Removes every expense, trip, class and note, here and in your account</div><div><button class="btn sm danger" data-act="wipe">${ui.wipeArm?"Tap again to erase everything":"Erase all data"}</button></div></div>`;
@@ -1886,7 +1887,7 @@ async function gsSync(manual){
     }
     GS.st.last = new Date().toISOString(); GS.st.issues = issues; gsStore();
     GS.applying = true; cacheLocal(); render(); cloudPush(["settings"].concat(GS_SECS)); GS.applying = false;
-    if (manual) toast(failed ? failed+" change"+(failed>1?"s":"")+" didn't save to the sheet" : "Synced"+(changed||ops.length?` · ${changed} in, ${ops.length-failed} out`:""));
+    if (manual) toast(failed ? failed+" change"+(failed>1?"s":"")+" didn't save to the sheet" : "Synced"+(changed||ops.length?`, ${changed} in, ${ops.length-failed} out`:""));
   } catch(e){
     GS.err = navigator.onLine===false ? "You're offline\nChanges will sync when you're back online" : "Couldn't sync: " + (e && e.message || e);
     render();
@@ -2008,13 +2009,13 @@ function runChecks(){
     if (pct>=1) notify("Over budget this month", `You've spent ${cash(spent,cur,0)} of your ${cash(B,cur,0)} living budget`, "b100-"+m);
     else if (pct>=0.8) notify("80% of this month's budget used", `${cash(B-spent,cur,0)} left for the rest of the month`, "b80-"+m);
     limitRows(m, cur).filter(x=>x.p>=1).forEach(x=>notify(x.c+" limit reached", `${cash(x.sp,cur,0)} of ${cash(x.cap,cur,0)} this month`, "lim-"+x.c+"-"+m)); }
-  S.deadlines.filter(d=>!d.done && d.due>=t && d.due<=tm).forEach(d=>notify(d.due===t?"Due today":"Due tomorrow", [d.title,d.course].filter(Boolean).join(" · "), "dl-"+d.id+"-"+d.due));
+  S.deadlines.filter(d=>!d.done && d.due>=t && d.due<=tm).forEach(d=>notify(d.due===t?"Due today":"Due tomorrow", [d.title,d.course].filter(Boolean).join(", "), "dl-"+d.id+"-"+d.due));
   S.trips.filter(x=>x.start===tm).forEach(x=>notify("Trip tomorrow: "+x.name, x.dest||"Have a good one!", "tr-"+x.id+"-"+x.start));
   // shortcut: dep is read in the phone's time zone; off by the gap if you fly from another zone
   S.flights.filter(f=>f.dep && f.status!=="idea").forEach(f=>{ const h = (new Date(f.dep).getTime()-Date.now())/3600e3; if (h<=0) return;
     if (h<=3) notify("Time to head to the airport", flightLine(f)+" leaves at "+fmtTime(f.dep), "go-"+f.id+"-"+f.dep);
-    else if (h<=24) notify("Check-in should be open", [flightLine(f), f.airline, f.ref&&"Ref "+f.ref].filter(Boolean).join(" · "), "ci-"+f.id+"-"+f.dep); });
-  S.flights.filter(f=>(f.dep||"").slice(0,10)===tm).forEach(f=>notify("Flight tomorrow: "+f.from+" → "+f.to, [fmtTime(f.dep), f.airline, f.num].filter(Boolean).join(" · "), "fl-"+f.id+"-"+f.dep));
+    else if (h<=24) notify("Check-in should be open", [flightLine(f), f.airline, f.ref&&"Ref "+f.ref].filter(Boolean).join(", "), "ci-"+f.id+"-"+f.dep); });
+  S.flights.filter(f=>(f.dep||"").slice(0,10)===tm).forEach(f=>notify("Flight tomorrow: "+f.from+" → "+f.to, [fmtTime(f.dep), f.airline, f.num].filter(Boolean).join(", "), "fl-"+f.id+"-"+f.dep));
   // bills friends added to shared trips
   let seen; try { seen = JSON.parse(localStorage.getItem("xc.seenExp")||"null"); } catch(e){ seen = null; }
   const first = !seen; seen = seen || {};
@@ -2036,9 +2037,9 @@ let GEO = {}; try { GEO = JSON.parse(localStorage.getItem("xc.geo")||"{}"); } ca
 const MAP_KINDS = {bucket:["Bucket list","#FFC75F"], places:["Saved places","#2F7DB8"], housing:["Flats","#B3392F"], trips:["Trips","#FF6B4A"]};
 function mapItems(){
   const out = [];
-  if (MAP.show.bucket) S.bucket.forEach(b=>out.push({k:"bucket", q:[b.city,b.country].filter(Boolean).join(", "), t:[b.city,b.country].filter(Boolean).join(", "), s:[b.tierG,b.todo].filter(Boolean).join(" · "), sec:"bucket", id:b.id}));
-  if (MAP.show.places) S.places.forEach(p=>out.push({k:"places", q:[p.name,p.city||S.settings.city].filter(Boolean).join(", "), t:p.name, s:[p.kind,p.city].filter(Boolean).join(" · "), sec:"places", id:p.id}));
-  if (MAP.show.housing) S.housing.forEach(h=>out.push({k:"housing", q:(h.location||"")+", Madrid, Spain", t:h.location||"Flat", s:[h.eur?"€"+h.eur+"/mo":"",h.decision].filter(Boolean).join(" · "), sec:"housing", id:h.id}));
+  if (MAP.show.bucket) S.bucket.forEach(b=>out.push({k:"bucket", q:[b.city,b.country].filter(Boolean).join(", "), t:[b.city,b.country].filter(Boolean).join(", "), s:[b.tierG,b.todo].filter(Boolean).join(", "), sec:"bucket", id:b.id}));
+  if (MAP.show.places) S.places.forEach(p=>out.push({k:"places", q:[p.name,p.city||S.settings.city].filter(Boolean).join(", "), t:p.name, s:[p.kind,p.city].filter(Boolean).join(", "), sec:"places", id:p.id}));
+  if (MAP.show.housing) S.housing.forEach(h=>out.push({k:"housing", q:(h.location||"")+", Madrid, Spain", t:h.location||"Flat", s:[h.eur?"€"+h.eur+"/mo":"",h.decision].filter(Boolean).join(", "), sec:"housing", id:h.id}));
   if (MAP.show.trips) S.trips.filter(t=>t.dest).forEach(t=>out.push({k:"trips", q:t.dest, t:t.name, s:fmtD(t.start)+" – "+fmtD(t.end), sec:"trips", id:t.id}));
   return out.filter(x=>x.q && x.q.replace(/[, ]|Madrid|Spain/g,"").length>1);
 }
@@ -2059,7 +2060,7 @@ function drawMarkers(){
   if (!MAP.map) return; MAP.layer.clearLayers(); const pts = [];
   mapItems().forEach(it=>{ const g = GEO[it.q]; if (!g) return; pts.push(g);
     window.L.circleMarker(g, {radius:8, color:"#fff", weight:2, fillColor:MAP_KINDS[it.k][1], fillOpacity:.95}).addTo(MAP.layer)
-      .bindPopup(`<b>${esc(it.t)}</b>${it.s?`<br><span style="color:#a1a1a6">${esc(it.s)}</span>`:""}<br><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(it.q)}" target="_blank" rel="noopener">Google Maps</a> · <a href="#" data-act="edit" data-sec="${esc(it.sec)}" data-id="${esc(it.id)}">Edit</a>`); });
+      .bindPopup(`<b>${esc(it.t)}</b>${it.s?`<br><span style="color:#a1a1a6">${esc(it.s)}</span>`:""}<br><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(it.q)}" target="_blank" rel="noopener">Google Maps</a>&emsp;<a href="#" data-act="edit" data-sec="${esc(it.sec)}" data-id="${esc(it.id)}">Edit</a>`); });
   if (!MAP.userMoved && pts.length) MAP.map.fitBounds(pts, {padding:[30,30], maxZoom:12});
 }
 async function mountMap(){
@@ -2356,7 +2357,7 @@ function drawWorld(){
   WORLD.layer.clearLayers();
   window.L.geoJSON(WORLD.geo, {style:f=>{ const cc = f.properties.a2, v = s.visited.has(cc), p = s.planned.has(cc);
     return {color: v||p ? acc : line3, weight: v?1:p?1:.5, dashArray: p?"3 3":null, fillColor: v||p ? acc : sunk, fillOpacity: v?.85:p?.28:1}; },
-    onEachFeature:(f,l)=>{ const cc = f.properties.a2; l.bindTooltip(flag(cc)+" "+(ccName(cc)||f.properties.name)+(s.visited.has(cc)?" · visited":s.planned.has(cc)?" · planned":""), {sticky:true}); }
+    onEachFeature:(f,l)=>{ const cc = f.properties.a2; l.bindTooltip(flag(cc)+" "+(ccName(cc)||f.properties.name)+(s.visited.has(cc)?", visited":s.planned.has(cc)?", planned":""), {sticky:true}); }
   }).addTo(WORLD.layer);
   const r = mapRoute(); const pts = [];
   r.forEach((st,i)=>{ const ll = stopLL(st); if (!ll) return; pts.push(ll);
@@ -2371,7 +2372,7 @@ function drawWorld(){
   seen.forEach(({ll,st,list})=>{ const planned = list.every(x=>x.status!=="visited") && !st.home;
     const n = (nights[(st.city||ccName(st.cc)).toLowerCase()+"|"+st.cc]||{}).n||0, d = st.home ? 20 : Math.min(30, 12 + Math.round(Math.sqrt(n)*4));
     window.L.marker(ll, {icon:window.L.divIcon({className:"stop-dot"+(planned?" planned":"")+(st.home?" home":""), html:st.home?"★":"", iconSize:[d,d]})}).addTo(WORLD.layer)
-      .bindPopup(`<b>${flag(st.cc)} ${esc(st.city||ccName(st.cc))}</b>${n?`<br>${n} night${n===1?"":"s"}`:""}<br>${list.filter(x=>x.date).map(x=>`${fmtD(x.date,{day:"numeric",month:"short",year:"numeric"})}${x.transport?" · "+tName(x.transport):""}`).join("<br>")||"Visited"}`); });
+      .bindPopup(`<b>${flag(st.cc)} ${esc(st.city||ccName(st.cc))}</b>${n?`<br>${n} night${n===1?"":"s"}`:""}<br>${list.filter(x=>x.date).map(x=>`${fmtD(x.date,{day:"numeric",month:"short",year:"numeric"})}${x.transport?", "+tName(x.transport):""}`).join("<br>")||"Visited"}`); });
   if (!WORLD.fitted){ WORLD.fitted = true; const b = WORLD.frame==="europe" && !WORLD.trip ? window.L.latLngBounds([[36,-10],[60,30]]) : pts.length>1 ? window.L.latLngBounds(pts) : null; if (b) WORLD.map.fitBounds(b, {padding:[30,30], maxZoom:5}); else WORLD.map.setView([45,10], 3); }
 }
 async function mountWorld(){
@@ -2399,7 +2400,7 @@ function viewWorld(){
   const undated = allStops().filter(x=>!x.date);
   const row = x=>{ const tr = x.tripId && S.trips.find(t=>t.id===x.tripId);
     const act = x.src==="stop" ? `data-act="edit" data-sec="stops" data-id="${esc(x.id)}"` : `data-act="trip" data-id="${esc(x.tripId)}"`;
-    return `<button class="item" ${act}><span class="flag">${flag(x.cc)||svg("globe")}</span><div class="main"><div class="t">${esc(x.city||ccName(x.cc)||"Somewhere")}${x.city&&x.cc?` <span class="muted small">${esc(ccName(x.cc))}</span>`:""}</div><div class="s">${esc([x.date?fmtD(x.date,{day:"numeric",month:"short",year:"numeric"}):"", x.transport?tName(x.transport):"", tr?tr.name:""].filter(Boolean).join(" · "))}</div></div><span class="tag${x.status==="visited"?" good":" stamp"}">${x.status==="visited"?"Been":"Planned"}</span></button>`; };
+    return `<button class="item" ${act}><span class="flag">${flag(x.cc)||svg("globe")}</span><div class="main"><div class="t">${esc(x.city||ccName(x.cc)||"Somewhere")}${x.city&&x.cc?` <span class="muted small">${esc(ccName(x.cc))}</span>`:""}</div><div class="s">${esc([x.date?fmtD(x.date,{day:"numeric",month:"short",year:"numeric"}):"", x.transport?tName(x.transport):"", tr?tr.name:""].filter(Boolean).join(", "))}</div></div><span class="tag${x.status==="visited"?" good":" stamp"}">${x.status==="visited"?"Been":"Planned"}</span></button>`; };
   return `<div id="wstats" class="stack">${worldStatsHtml()}</div>
     <div class="seg" role="group" aria-label="Map framing">${[["europe","Europe"],["world","World"]].map(([k,l])=>`<button data-act="wFrame" data-k="${k}" aria-pressed="${esc(WORLD.frame===k)}">${l}</button>`).join("")}</div>
     <div id="world" class="mapbox world"></div><span class="small muted" id="mapMsg"></span>
@@ -2476,9 +2477,9 @@ function posterCanvas(kind){
   // stats and legend
   let y = mapY + mapH + (kind==="story" ? 110 : 90);
   ctx.fillStyle = "#fff6ef"; ctx.font = `600 56px ${font}`;
-  ctx.fillText(`${s.visited.size} countr${s.visited.size===1?"y":"ies"} · ${s.cities.size} cit${s.cities.size===1?"y":"ies"} · ${Math.round(s.km).toLocaleString()} km`, M, y);
+  ctx.fillText(`${s.visited.size} countr${s.visited.size===1?"y":"ies"}, ${s.cities.size} cit${s.cities.size===1?"y":"ies"}, ${Math.round(s.km).toLocaleString()} km`, M, y);
   y += 64; ctx.font = `400 30px ${font}`; ctx.fillStyle = "#c9b4a5";
-  const tr = WORLD.trip && S.trips.find(t=>t.id===WORLD.trip); ctx.fillText([tr ? tr.name : "", s.nights ? s.nights+" nights away" : "", s.top ? "Most nights in "+s.top.name : ""].filter(Boolean).join(" · "), M, y);
+  const tr = WORLD.trip && S.trips.find(t=>t.id===WORLD.trip); ctx.fillText([tr ? tr.name : "", s.nights ? s.nights+" nights away" : "", s.top ? "Most nights in "+s.top.name : ""].filter(Boolean).join(", "), M, y);
   y += 62; let x = M; const used = MODES.filter(([k])=>!WORLD.off[k] && r.some((p,i)=>i && !p.brk && modeOf(p.transport)===k));
   used.forEach(([k,l])=>{ drawLeg(ctx, [x, y-10], [x+54, y-10], k==="flight" ? "train" : k, false, acc); ctx.fillStyle = "#f0d9c9"; ctx.font = `400 28px ${font}`; ctx.fillText(l, x+68, y); x += 68 + ctx.measureText(l).width + 40; });
   ctx.fillStyle = "#6f6a8f"; ctx.font = `500 26px ${font}`; ctx.fillText("OneExchange", M, H-50);
@@ -2544,7 +2545,7 @@ function nearbyBlock(st, ll, city){
   const r = cached("osm", ll, ()=>overpass(ll, 900));
   if (!r.list) return nearWait(r);
   const pins = st.pins||[], pinned = new Set(pins.map(p=>p.id));
-  const row = x => `<div class="item static"><div class="main"><div class="t">${esc(x.name)}</div><div class="s">${esc([NEAR_CATS.find(c=>c[0]===x.cat)?.[1], x.sub, walk(x.m)].filter(Boolean).join(" · "))}</div></div><span class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn ghost sm" data-act="pin" data-id="${esc(st.id)}" data-p="${esc(x.id)}" aria-pressed="${esc(pinned.has(x.id))}" aria-label="${pinned.has(x.id)?"Unpin":"Pin"} ${esc(x.name)}">${pinned.has(x.id)?"★":"☆"}</button><a class="btn ghost sm" href="${esc(reviewsUrl(x.name, city))}" target="_blank" rel="noopener">Map</a></span></div>`;
+  const row = x => `<div class="item static"><div class="main"><div class="t">${esc(x.name)}</div><div class="s">${esc([NEAR_CATS.find(c=>c[0]===x.cat)?.[1], x.sub, walk(x.m)].filter(Boolean).join(", "))}</div></div><span class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn ghost sm" data-act="pin" data-id="${esc(st.id)}" data-p="${esc(x.id)}" aria-pressed="${esc(pinned.has(x.id))}" aria-label="${pinned.has(x.id)?"Unpin":"Pin"} ${esc(x.name)}">${pinned.has(x.id)?"★":"☆"}</button><a class="btn ghost sm" href="${esc(reviewsUrl(x.name, city))}" target="_blank" rel="noopener">Map</a></span></div>`;
   const groups = NEAR_CATS.map(([c,l])=>{ const xs = r.list.filter(x=>x.cat===c && !pinned.has(x.id)).slice(0, c==="food"?4:2); return xs.length ? `<h3>${esc(l)}</h3><div class="list">${xs.map(row).join("")}</div>` : ""; }).join("");
   return (pins.length ? `<h3>Yours</h3><div class="list">${pins.map(row).join("")}</div>` : "") + (groups || `<div class="empty">Nothing found within 900 m</div>`);
 }
@@ -2556,7 +2557,7 @@ function suggestBlock(ll, o){
   let list = r.list;
   if (list && tab!=="sights") list = list.filter(x=>tab==="food" ? x.cat==="food" : /supermarket|pharmacy|laundry|atm|transit/.test(x.cat)).slice(0, 12);
   const saved = new Set(S.places.filter(p=>!o.tripId || p.tripId===o.tripId).map(p=>p.name.toLowerCase()));
-  const row = x => `<div class="item static"><div class="main"><div class="t">${esc(x.name)}</div><div class="s">${esc([x.sub, x.m?walk(x.m):""].filter(Boolean).join(" · "))}</div></div><span class="row" style="gap:4px;flex-wrap:nowrap"><a class="btn ghost sm" href="${esc(x.link||reviewsUrl(x.name, city))}" target="_blank" rel="noopener">${x.link?"Read":"See reviews"}</a>${saved.has(x.name.toLowerCase())?'<span class="tag good">Saved</span>':`<button class="btn sm" data-act="sugSave" data-n="${esc(x.name)}" data-k="${esc(tab==="sights"?"Sight":tab==="food"?"Food":"Shop")}" data-trip="${esc(o.tripId||"")}" data-city="${esc(city)}" data-link="${esc(x.link||"")}">Save</button>`}</span></div>`;
+  const row = x => `<div class="item static"><div class="main"><div class="t">${esc(x.name)}</div><div class="s">${esc([x.sub, x.m?walk(x.m):""].filter(Boolean).join(", "))}</div></div><span class="row" style="gap:4px;flex-wrap:nowrap"><a class="btn ghost sm" href="${esc(x.link||reviewsUrl(x.name, city))}" target="_blank" rel="noopener">${x.link?"Read":"See reviews"}</a>${saved.has(x.name.toLowerCase())?'<span class="tag good">Saved</span>':`<button class="btn sm" data-act="sugSave" data-n="${esc(x.name)}" data-k="${esc(tab==="sights"?"Sight":tab==="food"?"Food":"Shop")}" data-trip="${esc(o.tripId||"")}" data-city="${esc(city)}" data-link="${esc(x.link||"")}">Save</button>`}</span></div>`;
   return `<section class="stack"><div class="sect-head"><h2>${esc(o.label||"Suggestions")}</h2></div>${tabs}${list ? (list.length ? `<div class="list">${list.map(row).join("")}</div>` : `<div class="empty">Nothing found nearby</div>`) : nearWait(r)}</section>`;
 }
 // Where a place is, from the coordinates already looked up (asks OpenStreetMap once if not)
@@ -2575,8 +2576,8 @@ function stayView(id){
   const q = st.address ? [st.address, city && !st.address.toLowerCase().includes(city.toLowerCase()) ? city : "", cc && ccName(cc)].filter(Boolean).join(", ") : [st.name, city, cc && ccName(cc)].filter(Boolean).join(", ");
   const ll = placeLL(q);
   return `<div class="row between"><button class="btn ghost sm" data-act="stay" data-id="">‹ ${tr && ui.openTrip ? esc(tr.name) : "All trips"}</button><button class="btn sm" data-act="edit" data-sec="stays" data-id="${esc(id)}">Edit</button></div>
-    <div class="card stack"><div><h2 style="font-size:1.375rem">${esc(st.name)}</h2><div class="muted small">${esc([st.kind, city].filter(Boolean).join(" · "))}</div></div>
-      <div class="grid2"><div><div class="label">Check-in</div><div>${esc(fmtDW(st.checkin))}</div></div><div><div class="label">Check-out</div><div>${esc(fmtDW(st.checkout))} · ${n} night${n===1?"":"s"}</div></div>
+    <div class="card stack"><div><h2 style="font-size:1.375rem">${esc(st.name)}</h2><div class="muted small">${esc([st.kind, city].filter(Boolean).join(", "))}</div></div>
+      <div class="grid2"><div><div class="label">Check-in</div><div>${esc(fmtDW(st.checkin))}</div></div><div><div class="label">Check-out</div><div>${esc(fmtDW(st.checkout))}, ${n} night${n===1?"":"s"}</div></div>
       ${st.ref?`<div><div class="label">Booking ref</div><div class="mono">${esc(st.ref)}</div></div>`:""}${st.price?`<div><div class="label">Price</div><div class="num">${money(st.price, st.cur, 0)} ${st.paid?'<span class="tag good">Paid</span>':'<span class="tag bad">To pay</span>'}</div></div>`:""}</div>
       ${st.address?`<div class="small">${esc(st.address)}</div>`:""}${st.note?`<div class="small muted">${esc(st.note)}</div>`:""}
       <a class="btn sm" href="${esc(reviewsUrl(st.address ? st.address : st.name, st.address ? "" : city))}" target="_blank" rel="noopener" style="align-self:flex-start">${svg("pin","sm")} Open in Maps</a></div>
@@ -2763,7 +2764,7 @@ function calRow(c){
 function freeList(limit){
   const t = today(), st = S.settings; const bl = freeBlocks().filter(b=>b.b>=t && (!st.start || b.b>=st.start) && (!st.end || b.a<=st.end) && !examClash(b.a, addDays(b.b,-1))).slice(0,limit||99);
   if (!bl.length) return `<div class="empty">No more holidays or breaks in the IE calendar</div>`;
-  return `<div class="list">${bl.map(b=>`<div class="item static"><div class="main"><div class="t">${esc(b.label)} <span class="tag good">${b.n} days off</span></div><div class="s">${fmtDW(b.a)} – ${fmtDW(b.b)}${b.why?" · "+esc(b.why):""}</div></div><button class="btn sm" data-act="add" data-sec="trips" data-date="${esc(b.a)}" data-end="${esc(b.b)}">Plan trip</button></div>`).join("")}</div>`;
+  return `<div class="list">${bl.map(b=>`<div class="item static"><div class="main"><div class="t">${esc(b.label)} <span class="tag good">${b.n} days off</span></div><div class="s">${fmtDW(b.a)} – ${fmtDW(b.b)}${b.why?", "+esc(b.why):""}</div></div><button class="btn sm" data-act="add" data-sec="trips" data-date="${esc(b.a)}" data-end="${esc(b.b)}">Plan trip</button></div>`).join("")}</div>`;
 }
 
 /* ---------- shared trips (visible to everyone the page is shared with) ---------- */
@@ -2835,7 +2836,7 @@ function friendsView(){
   SH.open = null;
   const t = today(); const trips = SH.trips.filter(g=>groupKind(g)==="trip").slice().sort((a,b)=>(a.start||"").localeCompare(b.start||""));
   const row = tr => { const me = myName(); const bal = me ? shBalances(tr.id)[(tr.members||[]).find(m=>sameName(m,me))] : null; const n = (SH.exp[tr.id]||[]).filter(e=>!e.transfer).length;
-    return `<button class="item" data-act="shOpen" data-id="${esc(tr.id)}"><div class="main"><div class="t">${esc(tr.name)}</div><div class="s">${esc(tr.dest||"")} · ${fmtD(tr.start)} – ${fmtD(tr.end)} · ${(tr.members||[]).map(esc).join(", ")}</div></div><div class="r small num">${bal!=null&&Math.abs(bal)>0.005?`<span style="color:${bal>0?"var(--good)":"var(--bad)"}">${bal>0?"owed ":"you owe "}${money(Math.abs(bal),tr.cur)}</span>`:`<span class="muted">${n} expense${n===1?"":"s"}</span>`}</div></button>`; };
+    return `<button class="item" data-act="shOpen" data-id="${esc(tr.id)}"><div class="main"><div class="t">${esc(tr.name)}</div><div class="s">${esc(tr.dest||"")}, ${fmtD(tr.start)} – ${fmtD(tr.end)}, ${(tr.members||[]).map(esc).join(", ")}</div></div><div class="r small num">${bal!=null&&Math.abs(bal)>0.005?`<span style="color:${bal>0?"var(--good)":"var(--bad)"}">${bal>0?"owed ":"you owe "}${money(Math.abs(bal),tr.cur)}</span>`:`<span class="muted">${n} expense${n===1?"":"s"}</span>`}</div></button>`; };
   const up = trips.filter(x=>(x.end||"")>=t), past = trips.filter(x=>(x.end||"")<t);
   return `${myName()?"":`<div class="banner"><span>Add the name your friends know you by, so the app can tell which share is yours</span><button class="btn sm" data-act="settings">Set my name</button></div>`}
     <button class="btn primary" data-act="add" data-sec="sharedTrips">Start a shared trip</button>
@@ -2880,10 +2881,10 @@ function shMoney(id){
     ${rest.length?`<div class="subhead">${meN?"Between the others":"Fewest payments to settle up"}</div><div class="list">${rest.map(payRow).join("")}</div>`:""}
     ${plan.length?"":`<div class="empty">Everyone is square.</div>`}
     <details class="card"><summary style="cursor:pointer;font-weight:500">Everyone's balance</summary><div class="list" style="margin-top:8px">${Object.entries(bal).map(([n,v])=>`<div class="item static"><div class="main"><div class="t">${esc(n)}${meN===n?' <span class="tag accent">You</span>':""}</div></div><div class="r num" style="font-weight:500;color:${v>0.005?"var(--good)":v<-0.005?"var(--bad)":"var(--muted)"}">${Math.abs(v)<0.005?"square":(v>0?"gets back ":"owes ")+cash(Math.abs(v),cur)}</div></div>`).join("")}</div></details></section>`;
-  const settles = `<section class="stack"><h2>Settlements</h2>${tx.length?`<div class="list">${tx.map(e=>`<div class="item static"><span class="tag good">Paid</span><div class="main"><div class="t">${esc(e.from)} paid ${esc(e.to)}</div><div class="s">${fmtDW(e.date)}${e.by?" · marked by "+esc(e.by):""}</div></div><div class="r num">${cash(e.tripAmt,cur)}</div><button class="btn ghost sm" data-act="shUndo" data-id="${esc(e.id)}">${ui.undoArm===e.id?"Tap to undo":"Undo"}</button></div>`).join("")}</div>`:`<div class="empty">No paybacks yet. Tap Mark paid above when someone pays.</div>`}</section>`;
+  const settles = `<section class="stack"><h2>Settlements</h2>${tx.length?`<div class="list">${tx.map(e=>`<div class="item static"><span class="tag good">Paid</span><div class="main"><div class="t">${esc(e.from)} paid ${esc(e.to)}</div><div class="s">${fmtDW(e.date)}${e.by?", marked by "+esc(e.by):""}</div></div><div class="r num">${cash(e.tripAmt,cur)}</div><button class="btn ghost sm" data-act="shUndo" data-id="${esc(e.id)}">${ui.undoArm===e.id?"Tap to undo":"Undo"}</button></div>`).join("")}</div>`:`<div class="empty">No paybacks yet. Tap Mark paid above when someone pays.</div>`}</section>`;
   const lines = `<section class="stack"><div class="sect-head"><h2>All expenses</h2><span class="small muted">Newest first</span></div><button class="btn primary" data-act="add" data-sec="sharedExp">Add shared expense</button>
     ${exp.length?`<div class="list">${dayLines(exp, e=>{ const share = meN ? (shParts(e, members)[meN]||0) : 0;
-      return `<button class="item" data-act="shEdit" data-sec="sharedExp" data-id="${esc(e.id)}"><span class="dot" style="background:${CAT_COLORS[e.cat]||"var(--muted)"}"></span><div class="main"><div class="t">${esc(e.note||e.cat)}</div><div class="s">${esc(meN===e.paidBy?"You":e.paidBy)} paid · ${esc(splitLabel(e, members))}${share?" · your share "+cash(share,cur):""}</div></div><div class="r num" style="font-weight:500">${cash(e.amount,e.cur)}${e.cur!==cur?`<div class="small muted">${cash(e.tripAmt,cur)}</div>`:""}</div></button>`; })}</div>`
+      return `<button class="item" data-act="shEdit" data-sec="sharedExp" data-id="${esc(e.id)}"><span class="dot" style="background:${CAT_COLORS[e.cat]||"var(--muted)"}"></span><div class="main"><div class="t">${esc(e.note||e.cat)}</div><div class="s">${esc(meN===e.paidBy?"You":e.paidBy)} paid, ${esc(splitLabel(e, members))}${share?", your share "+cash(share,cur):""}</div></div><div class="r num" style="font-weight:500">${cash(e.amount,e.cur)}${e.cur!==cur?`<div class="small muted">${cash(e.tripAmt,cur)}</div>`:""}</div></button>`; })}</div>`
     :`<div class="empty">No shared expenses yet. Whoever pays adds it, and the app splits it.</div>`}</section>`;
   return summary + balances + settles + lines;
 }
@@ -2913,7 +2914,7 @@ function tripMoney(id){
     <section class="stack"><div class="sect-head"><h2>All expenses</h2><span class="small muted">Newest first</span></div>
       <div class="row" style="gap:8px"><button class="btn primary" data-act="add" data-sec="expenses" data-trip="${esc(id)}" style="flex:1">Add expense</button><button class="btn" data-act="scan" data-trip="${esc(id)}" style="flex:1">${svg("camera")}Scan receipt</button></div>
       ${items.length?`<div class="list">${dayLines(items, e=>{ const others = Object.keys(partsOf(e)).filter(n=>n!=="me");
-        const sub = [e.cat, others.length?splitText(e):"", !isMe(e.paidBy)?`${e.paidBy} paid`:"", others.length?"your share "+money(myShare(e)):e.cur!==home?money(toHome(e.amount,e.cur)):""].filter(Boolean).join(" · ");
+        const sub = [e.cat, others.length?splitText(e):"", !isMe(e.paidBy)?`${e.paidBy} paid`:"", others.length?"your share "+money(myShare(e)):e.cur!==home?money(toHome(e.amount,e.cur)):""].filter(Boolean).join(", ");
         return `<button class="item" data-act="edit" data-sec="expenses" data-id="${esc(e.id)}"><span class="dot" style="background:${CAT_COLORS[e.cat]||"var(--muted)"}"></span><div class="main"><div class="t">${esc(e.note||e.cat)}</div><div class="s">${esc(sub)}</div></div><div class="r num" style="font-weight:500">${money(e.amount,e.cur)}</div></button>`; })}</div>`
       :`<div class="empty">Nothing spent on this trip yet. Expenses you tag with this trip show up here.</div>`}</section>`;
 }
@@ -2926,7 +2927,7 @@ function tripPlaces(id){
   const tr = S.trips.find(x=>x.id===id), ps = S.places.filter(p=>p.tripId===id);
   const sched = new Set(S.plans.filter(p=>p.tripId===id && p.placeId).map(p=>p.placeId));
   const row = p => `<div class="item${p.visited?" done":""}" style="cursor:default"><span class="kind-ic">${kindIc(p.kind)}</span>
-    <button class="main plain" data-act="edit" data-sec="places" data-id="${esc(p.id)}"><div class="t">${esc(p.name)} ${p.visited?'<span class="tag good">Been</span>':sched.has(p.id)?'<span class="tag accent">In the plan</span>':""}</div><div class="s">${esc([p.kind,p.address,p.note].filter(Boolean).join(" · "))}</div></button>
+    <button class="main plain" data-act="edit" data-sec="places" data-id="${esc(p.id)}"><div class="t">${esc(p.name)} ${p.visited?'<span class="tag good">Been</span>':sched.has(p.id)?'<span class="tag accent">In the plan</span>':""}</div><div class="s">${esc([p.kind,p.address,p.note].filter(Boolean).join(", "))}</div></button>
     <span class="row" style="gap:4px;flex-wrap:nowrap">${sched.has(p.id)||p.visited?"":`<button class="btn sm" data-act="schedPlace" data-id="${esc(p.id)}">Add to a day</button>`}<a class="btn ghost sm" href="${esc(/^https?:\/\//.test(p.link||"")?p.link:mapsQ(p))}" target="_blank" rel="noopener" aria-label="Open ${esc(p.name)} in maps">Map</a></span></div>`;
   const kinds = PLACE_KINDS.map(([k])=>k).filter(k=>ps.some(p=>(p.kind||"Other")===k));
   return `<div class="row" style="gap:8px"><button class="btn primary" data-act="add" data-sec="places" data-trip="${esc(id)}" style="flex:1">Add a place</button><button class="btn" data-act="pastePlaces" data-trip="${esc(id)}" style="flex:1">Paste a list</button></div>
@@ -2976,12 +2977,12 @@ function sharedDetail(id){
     const days = []; if (tr.start && tr.end) for (let d=tr.start; d<=tr.end && days.length<60; d=addDays(d,1)) days.push(d);
     const plans = SH.plans[id]||[];
     body = `<div class="list tl">${days.map((d,i)=>{ const its = plans.filter(p=>p.date===d).sort((a,b)=>(a.time||"99").localeCompare(b.time||"99"));
-      return `<div class="daygroup row between"><span>Day ${i+1} · ${fmtDW(d)}</span><button class="btn ghost sm" data-act="add" data-sec="sharedPlans" data-date="${esc(d)}">Add</button></div>${its.map(p=>`<button class="item" data-act="shEdit" data-sec="sharedPlans" data-id="${esc(p.id)}"><span class="time">${esc(p.time||"–")}</span><div class="main"><div class="t">${esc(p.title)}</div><div class="s">${esc([p.place,p.note,p.by?"added by "+p.by:""].filter(Boolean).join(" · "))}</div></div></button>`).join("")||`<div class="item static small muted">Nothing planned yet</div>`}`; }).join("")}</div>`;
+      return `<div class="daygroup row between"><span>Day ${i+1}, ${fmtDW(d)}</span><button class="btn ghost sm" data-act="add" data-sec="sharedPlans" data-date="${esc(d)}">Add</button></div>${its.map(p=>`<button class="item" data-act="shEdit" data-sec="sharedPlans" data-id="${esc(p.id)}"><span class="time">${esc(p.time||"–")}</span><div class="main"><div class="t">${esc(p.title)}</div><div class="s">${esc([p.place,p.note,p.by?"added by "+p.by:""].filter(Boolean).join(", "))}</div></div></button>`).join("")||`<div class="item static small muted">Nothing planned yet</div>`}`; }).join("")}</div>`;
   }
   if (seg!=="plan") body = shMoney(id);
   const whoami = me && members.some(m=>sameName(m,me)) ? "" : `<div class="banner"><span>Which one is you?</span><span class="row">${members.map(m=>`<button class="chip" data-act="iam" data-n="${esc(m)}">${esc(m)}</button>`).join("")}<button class="chip" data-act="addMe">I'm not listed</button></span></div>`;
   return `<div class="row between"><button class="btn ghost sm" data-act="shOpen" data-id="">‹ All trips</button><span class="row"><button class="btn sm primary" data-act="invite">Invite friends</button><button class="btn sm" data-act="shEdit" data-sec="sharedTrips" data-id="${esc(id)}">Edit</button></span></div>
-    <div class="card stack" data-vt="detail"><div><h2 style="font-size:1.375rem">${esc(tr.name)}</h2><div class="muted">${esc([tr.dest, fmtDW(tr.start)+" – "+fmtDW(tr.end)].filter(Boolean).join(" · "))}</div></div>
+    <div class="card stack" data-vt="detail"><div><h2 style="font-size:1.375rem">${esc(tr.name)}</h2><div class="muted">${esc([tr.dest, fmtDW(tr.start)+" – "+fmtDW(tr.end)].filter(Boolean).join(", "))}</div></div>
     <div class="row">${members.map(m=>`<span class="tag${me&&sameName(m,me)?" accent":""}">${esc(m)}</span>`).join("")}</div>
     ${amOwner(tr)?`<div><button class="btn ghost sm" data-act="stopInvites" style="padding-inline:0">${ui.stopArm===id?"Tap again to turn off invite links":"Turn off invite links"}</button></div>`:""}</div>${whoami}${segH}${body}`;
 }
@@ -3109,7 +3110,7 @@ function ideasView(g){
   const list = (SH.ideas[g.id]||[]).slice().sort((a,b)=>nVotes(b)-nVotes(a) || (a.createdAt||0)-(b.createdAt||0)), n = (g.memberUids||[]).length;
   const row = i => { const on = !!(i.votes||{})[uid], v = nVotes(i), planned = (SH.plans[g.id]||[]).some(p=>sameName(p.title, i.title));
     return `<div class="item static idea"><button class="vote${on?" on":""}" data-act="vote" data-id="${esc(i.id)}" aria-pressed="${on}" aria-label="${on?"Remove your vote for":"Vote for"} ${esc(i.title)}"><span class="up">▲</span><span class="num">${v}</span></button>
-      <button class="main plain" data-act="shEdit" data-sec="sharedIdeas" data-id="${esc(i.id)}"><div class="t">${esc(i.title)}${n>1&&v>=n?' <span class="tag good">Everyone</span>':""}</div><div class="s">${esc([i.place, i.note, i.by?"from "+i.by:""].filter(Boolean).join(" · "))}</div></button>
+      <button class="main plain" data-act="shEdit" data-sec="sharedIdeas" data-id="${esc(i.id)}"><div class="t">${esc(i.title)}${n>1&&v>=n?' <span class="tag good">Everyone</span>':""}</div><div class="s">${esc([i.place, i.note, i.by?"from "+i.by:""].filter(Boolean).join(", "))}</div></button>
       ${planned?'<span class="tag">Planned</span>':`<button class="btn sm" data-act="ideaPlan" data-id="${esc(i.id)}">Plan</button>`}</div>`; };
   return `<section class="stack"><div class="sect-head"><h2>Ideas</h2><button class="btn ghost sm" data-act="add" data-sec="sharedIdeas">Add</button></div>
     ${list.length?`<div class="list">${list.map(row).join("")}</div>`:`<div class="empty">Places and things to do<br>Everyone on the trip can add ideas and vote</div>`}</section>`;
@@ -3173,7 +3174,7 @@ function travelDayCard(){
   const night = S.stays.find(s=>s.checkin<=t && s.checkout>t);
   const go = f => { const ms = new Date(f.dep).getTime() - 3*3600e3; return ms > Date.now() ? "Leave for the airport by "+new Date(ms).toTimeString().slice(0,5) : ""; };
   return `<div class="card stack"><div class="row between"><h3>Travel day</h3><span class="tag accent">Today</span></div>
-    ${fl.map(f=>`<button class="item" data-act="edit" data-sec="flights" data-id="${esc(f.id)}"><span class="time">${fmtTime(f.dep)}</span><div class="main"><div class="t mono">${flightLine(f)}</div><div class="s">${esc([[f.airline,f.num].filter(Boolean).join(" "), f.ref&&"Ref "+f.ref, go(f), f.note].filter(Boolean).join(" · "))}</div></div></button>`).join("")}
+    ${fl.map(f=>`<button class="item" data-act="edit" data-sec="flights" data-id="${esc(f.id)}"><span class="time">${fmtTime(f.dep)}</span><div class="main"><div class="t mono">${flightLine(f)}</div><div class="s">${esc([[f.airline,f.num].filter(Boolean).join(" "), f.ref&&"Ref "+f.ref, go(f), f.note].filter(Boolean).join(", "))}</div></div></button>`).join("")}
     ${legs.filter(l=>l.p.transport!=="flight").map(l=>`<div class="item static small">${tIcon(l.p.transport)||svg("next","sm")}<span>To ${esc(placeName(l.p))}${l.p.transport?" by "+esc(tName(l.p.transport).toLowerCase()):""}</span></div>`).join("")}
     ${night?`<div class="stack" style="gap:4px"><div class="small muted">Tonight</div><div class="big">${esc(night.name)}</div>${night.address?`<div>${esc(night.address)}</div><a class="btn sm" href="${esc(mapsQ(night))}" target="_blank" rel="noopener" style="align-self:flex-start">Directions</a>`:""}</div>`:`<div class="small muted">Nowhere booked for tonight</div>`}</div>`;
 }
@@ -3219,8 +3220,8 @@ function weatherOn(stop, d){
 function downloadIcs(){
   const st = S.settings, ev = [], hhmm = s => String(s||"").slice(0,5);
   if (st.start && st.end) S.classes.forEach(c=>{ let d = st.start; while (dowIdx(d)!==Number(c.day)) d = addDays(d,1);
-    if (c.start && d<=st.end) ev.push({uid:"c-"+c.id, title:[c.code,c.name,c.kind].filter(Boolean).join(" · "), start:d+"T"+hhmm(c.start), end:d+"T"+hhmm(c.end||c.start), location:c.room, rrule:"FREQ=WEEKLY;UNTIL="+st.end.replace(/-/g,"")+"T235959"}); });
-  S.deadlines.filter(x=>x.due).forEach(x=>ev.push({uid:"d-"+x.id, title:(x.kind==="Exam"?"Exam: ":"Due: ")+[x.title,x.course].filter(Boolean).join(" · "), start:x.due, end:addDays(x.due,1)}));
+    if (c.start && d<=st.end) ev.push({uid:"c-"+c.id, title:[c.code,c.name,c.kind].filter(Boolean).join(", "), start:d+"T"+hhmm(c.start), end:d+"T"+hhmm(c.end||c.start), location:c.room, rrule:"FREQ=WEEKLY;UNTIL="+st.end.replace(/-/g,"")+"T235959"}); });
+  S.deadlines.filter(x=>x.due).forEach(x=>ev.push({uid:"d-"+x.id, title:(x.kind==="Exam"?"Exam: ":"Due: ")+[x.title,x.course].filter(Boolean).join(", "), start:x.due, end:addDays(x.due,1)}));
   S.trips.filter(x=>x.start&&x.end).forEach(x=>ev.push({uid:"t-"+x.id, title:x.name, start:x.start, end:addDays(x.end,1), location:routeLine(x).join(" → ")}));
   S.flights.filter(f=>f.dep).forEach(f=>ev.push({uid:"f-"+f.id, title:"Flight "+f.from+" → "+f.to+(f.num?" "+f.num:""), start:f.dep.slice(0,16), end:(f.arr||f.dep).slice(0,16)}));
   if (!ev.length){ toast("Nothing to add yet"); return; }
@@ -3234,7 +3235,7 @@ function recapCard(){
   return `<div class="card stack"><h3>Your semester</h3><div class="stat-row">
     <div class="wstat"><div class="n">${s.visited.size}</div><div class="l">countries</div></div><div class="wstat"><div class="n">${s.cities.size}</div><div class="l">cities</div></div>
     ${s.km?`<div class="wstat"><div class="n">${kmText(s.km)}</div><div class="l">km</div></div>`:""}<div class="wstat"><div class="n">${s.nights}</div><div class="l">nights away</div></div></div>
-    <div class="small">${esc(money(spent,null,0))} spent in all${top&&top.n?` · priciest trip ${esc(top.tr.name)} (${esc(money(top.n,null,0))})`:""}</div>
+    <div class="small">${esc(money(spent,null,0))} spent in all${top&&top.n?`, priciest trip ${esc(top.tr.name)} (${esc(money(top.n,null,0))})`:""}</div>
     <button class="btn sm" data-act="recapMap" style="align-self:flex-start">Make the map poster</button></div>`;
 }
 
