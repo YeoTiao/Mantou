@@ -456,13 +456,15 @@ function moveGlass(animate){
   const g = document.getElementById("tabGlass"), b = document.querySelector("#tabs [aria-current]");
   if (!g) return;
   if (!b || !b.offsetWidth){ g.style.opacity = 0; g._pos = null; return; }
-  const box = g.parentElement.getBoundingClientRect(), r = b.getBoundingClientRect();
-  const pos = {x: r.left-box.left, w: r.width}, prev = g._pos;
+  // the pill hugs the icon (64 x 32), not the whole tab
+  const box = g.parentElement.getBoundingClientRect(), ic = (b.querySelector("svg")||b).getBoundingClientRect();
+  const w = 64, h = 32, pos = {x: ic.left+ic.width/2-w/2-box.left, w}, prev = g._pos;
   g._pos = pos;
+  g.style.top = (ic.top+ic.height/2-h/2-box.top)+"px";
   g.style.width = pos.w+"px"; g.style.transform = `translateX(${pos.x}px)`; g.style.opacity = 1;
   let motion = true; try { motion = MOTION(); } catch(e){}
   if (!animate || !prev || !motion || Math.abs(prev.x-pos.x)<1 || !g.animate) return;
-  const span = Math.abs(pos.x-prev.x), mw = Math.max(prev.w,pos.w) + span*0.45;
+  const span = Math.abs(pos.x-prev.x), mw = Math.max(prev.w,pos.w) + span*0.35;
   const mc = (prev.x+prev.w/2 + pos.x+pos.w/2)/2;
   g.animate([
     {width: prev.w+"px", transform:`translateX(${prev.x}px) scaleY(1)`},
@@ -1686,7 +1688,7 @@ function setupGlassBar(){
     };
     window.glassControls = Object.assign({blurRadius:14, rimIntensity:0.06}, window.glassControls);   // frostier than the demo so tab labels stay readable
     const nav = document.querySelector("nav.tabs");
-    const bar = new Container({type:"pill", tintOpacity:0.35});
+    const bar = new Container({type:"rounded", borderRadius:0.01, tintOpacity:0.35});
     bar.element.classList.add("lg-bar"); bar.element.setAttribute("aria-hidden","true");
     bar.canvas.style.boxShadow = "none";
     nav.prepend(bar.element); nav.classList.add("lg");
