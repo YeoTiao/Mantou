@@ -12,7 +12,7 @@ const CURRENCIES = ["SGD","EUR","GBP","USD","CHF","CZK","HUF","PLN","SEK","NOK",
 // Approximate value of 1 unit in SGD. Editable in Settings.
 const DEFAULT_RATES_SGD = {CZK:0.057,HUF:0.0036,PLN:0.33,ISK:0.0095,TRY:0.033,RON:0.29,BGN:0.74,MAD:0.13,SGD:1,EUR:1.50,GBP:1.73,USD:1.30,AUD:0.86,NZD:0.78,CAD:0.95,CHF:1.62,SEK:0.135,NOK:0.125,DKK:0.20,JPY:0.0088,KRW:0.00095,CNY:0.18,HKD:0.167,TWD:0.041,THB:0.039,MYR:0.30,IDR:0.00008,INR:0.0155};
 const CATS = ["Accommodation","Food","Groceries","Transport","Travel","School","Fun","Shopping","Phone & bills","Other"];
-const CAT_COLORS = {"Accommodation":"#6C5BA8","Rent":"#6C5BA8","Food":"#D0743C","Groceries":"#4F9A55","Transport":"#2F7DB8","Travel":"#5E6AD2","School":"#B08A1E","Fun":"#C2508A","Shopping":"#8C6A4E","Phone & bills":"#5E7681","Other":"#8A8F93","Shared trips":"#828FFF"};
+const CAT_COLORS = {"Accommodation":"#4F6FA8","Rent":"#4F6FA8","Food":"#D0743C","Groceries":"#4F9A55","Transport":"#2F7DB8","Travel":"#2FA39A","School":"#B08A1E","Fun":"#D95F7A","Shopping":"#8C6A4E","Phone & bills":"#5E7681","Other":"#8A8F93","Shared trips":"#FFB53B"};
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 const SECTIONS = ["settings","expenses","trips","plans","flights","stays","classes","deadlines","wallet","packing","contacts","places","journal","housing","bucket","stops","recurring","income","owed","modules"];
 // Lists that mirror the WooHoo Google Sheets (see sheets-sync/Code.gs).
@@ -330,8 +330,8 @@ const SCHEMA = {
     {k:"kind",label:"Counts as",type:"select",opts:()=>[["","Pick for me"],["living","Living costs"],["travel","Travel"],["pre","Before you left"]]},
     {k:"paidWith",label:"Paid with",type:"select",opts:()=>[["","Not saying"]].concat(METHODS().map(m=>[m,m]))},
     {k:"group",label:"Sheet type",type:"select",opts:()=>[["","Auto"]].concat(SHEET_GROUPS.map(x=>[x,x])),hint:"Daily, Monthly, Pre-Trip or Travel in your budget sheet"},{k:"city",label:"City / country",type:"text"}]},
-  trips:{title:"Trip", fields:[{k:"name",label:"Trip name",type:"text",req:true,full:true},{k:"start",label:"Start",type:"date",req:true},{k:"end",label:"End",type:"date",req:true},
-    {k:"dest",label:"First stop",type:"text",full:true,onlyNew:true,hint:"City you're heading to first"},{k:"cc",label:"Country",type:"select",opts:()=>COUNTRY_OPTS(),full:true,onlyNew:true},{k:"transport",label:"Getting there",type:"select",opts:()=>[["","Not sure yet"]].concat(TRANSPORT.map(([k,i,l])=>[k,l])),onlyNew:true},
+  trips:{title:"Trip", fields:[{k:"name",label:"Trip name",type:"text",full:true,hint:"Leave it empty to name the trip after its stops"},{k:"start",label:"Start",type:"date",req:true},{k:"end",label:"End",type:"date",req:true},
+    {k:"route",label:"Stops",type:"route",full:true,onlyNew:true},
     {k:"fromCity",label:"Leaving from",type:"text",onlyEdit:true,hint:"Empty means wherever you are then"},{k:"fromCC",label:"Country",type:"select",opts:()=>[["","Where you'll be then"]].concat(COUNTRY_OPTS().filter(([k])=>k)),onlyEdit:true},
     {k:"toCity",label:"Ending in",type:"text",onlyEdit:true,hint:"Empty means wherever you'll be next"},{k:"toCC",label:"Country",type:"select",opts:()=>[["","Where you'll be then"]].concat(COUNTRY_OPTS().filter(([k])=>k)),onlyEdit:true},
     {k:"transportBack",label:"Last leg by",type:"select",opts:()=>[["","Same as the leg before"]].concat(TRANSPORT.map(([k,i,l])=>[k,l])),onlyEdit:true},
@@ -402,7 +402,27 @@ function closeSheet(){
   root.style.pointerEvents = "none";
   anim.finished.then(()=>{ root.style.pointerEvents = ""; if (!sheet) renderSheet(); });
 }
-function renderSheet(){
+// Every sheet: long lists (countries, currencies) get a search box that narrows the list as you type
+function renderSheet(){ drawSheet(); if (sheet) searchSelects(document.getElementById("sheetRoot")); }
+function searchSelects(root){
+  root.querySelectorAll("select").forEach(sel=>{
+    if (sel.options.length <= 12 || sel.dataset.q) return; sel.dataset.q = "1";
+    const q = document.createElement("input"); q.type = "search"; q.className = "sel-q"; q.placeholder = "Search"; q.autocomplete = "off";
+    q.setAttribute("aria-label", "Search the list"); q.setAttribute("aria-controls", sel.id||"");
+    const wrap = document.createElement("div"); wrap.className = "sel-wrap"; sel.before(wrap); wrap.append(sel, q); q._sel = sel;
+    sel._all = [...sel.options].map(o=>o.cloneNode(true));
+  });
+}
+// iOS ignores hidden options, so the list is rebuilt with only the matches
+document.addEventListener("input", e=>{
+  const q = e.target; if (!q.classList || !q.classList.contains("sel-q")) return;
+  const sel = q._sel, cur = sel.value, t = q.value.trim().toLowerCase();
+  const hits = sel._all.filter(o=>!t || !o.value || o.textContent.toLowerCase().includes(t) || o.value.toLowerCase()===t);
+  sel.replaceChildren(...hits.map(o=>o.cloneNode(true)));
+  const real = hits.filter(o=>o.value); sel.value = real.length===1 && t ? real[0].value : hits.some(o=>o.value===cur) ? cur : (real[0]||{}).value||"";
+  sel.dispatchEvent(new Event("change", {bubbles:true}));
+});
+function drawSheet(){
   const root = document.getElementById("sheetRoot");
   if (!sheet){ root.innerHTML = ""; return; }
   if (sheet.sec === "settings") return renderSettingsSheet(root);
@@ -424,6 +444,7 @@ function renderSheet(){
     else if (f.type==="multi") input = `<div class="row" id="${esc(id)}">${f.opts().map((m,i)=>`<label class="chip" style="display:flex;gap:8px;align-items:center"><input type="checkbox" value="${esc(m)}"${(v||[]).includes(m)?" checked":""}>${esc(m)}</label>`).join("")}</div>`;
     else if (f.type==="weights"){ const w = (v && typeof v==="object") ? v : {}, mode = (rec && rec.splitMode) || "equal";
       return `<div class="${esc(cls)}" id="${esc(id)}" data-weights${mode==="equal"?" hidden":""}><span class="small" style="font-weight:500;color:var(--fg2)">${esc(f.label)}</span><div class="fields">${f.opts().map(m=>`<div class="field"><label for="${esc(id+"_"+m)}">${esc(m)}</label><input id="${esc(id+"_"+m)}" data-n="${esc(m)}" type="number" step="any" inputmode="decimal" placeholder="0" value="${esc(w[m]!=null?w[m]:"")}"></div>`).join("")}</div><span class="hint" id="wHint"></span></div>`; }
+    else if (f.type==="route") return routeField();
     else if (f.type==="checkbox") return `<div class="${esc(cls)}"><input type="checkbox" id="${esc(id)}"${v?" checked":""}><label for="${esc(id)}" style="color:var(--fg)">${esc(f.label)}</label></div>`;
     else input = `<input id="${esc(id)}" type="${esc(f.type)}"${f.type==="number"?' step="any" inputmode="decimal"':""} value="${esc(v)}"${f.req?" required":""}${f.upper?' style="text-transform:uppercase"':""}>`;
     return `<div class="${esc(cls)}"><label for="${esc(id)}">${esc(f.label)}${f.req?"":' <span style="font-weight:400">(optional)</span>'}</label>${input}${f.hint?`<span class="hint">${esc(f.hint)}</span>`:""}</div>`;
@@ -453,6 +474,7 @@ function renderSheet(){
     const out = rec ? Object.assign({},rec) : Object.assign({id:uidGen()}, sheet.preset);
     for (const f of sc.fields.filter(shown)){
       const el = document.getElementById("f_"+f.k);
+      if (f.type==="route"){ out.route = readRoute(); continue; }
       let v = f.type==="checkbox" ? el.checked : f.type==="weights" ? Object.fromEntries([...el.querySelectorAll("input[data-n]")].map(x=>[x.dataset.n, Number(x.value)||0]).filter(([,n])=>n>0)) : f.type==="multi" ? [...el.querySelectorAll("input:checked")].map(x=>x.value) : el.value.trim();
       if (f.upper && typeof v==="string") v = v.toUpperCase();
       if (f.type==="number" && v!=="") v = Number(v);
@@ -494,7 +516,14 @@ function renderSheet(){
     if (i>=0) list[i] = out; else list.push(out);
     if (sheet.sec==="modules"){ const old = rec ? modKey(rec) : null; S.classes.forEach(c=>{ if (old && modKey(c)===old){ c.code = out.code; c.name = out.name; if (out.prof) c.prof = out.prof; if (out.ects!=="" && out.ects!=null) c.ects = out.ects; } }); S.deadlines.forEach(d=>{ if (old && rec.code && d.course===rec.code) d.course = out.code; }); if (ui.mod===old) ui.mod = modKey(out); closeSheet(); save("modules","classes","deadlines"); toast(rec?"Saved":"Added"); return; }
     if (sheet.sec==="trips" && !sheet.clashOk){ const c = examClash(out.start, out.end); if (c){ sheet.clashOk = true; document.getElementById("formErr").textContent = `${c.title} is on ${fmtDW(c.due)}\nTap Save again to keep these dates`; return; } }
-    if (sheet.sec==="trips"){ tripSaved(out, rec); closeSheet(); save("trips","stops"); if (rec && out.sharedId && shTrip(out.sharedId) && ["name","start","end"].some(k=>rec[k]!==out[k])) db.collection("shared").doc(out.sharedId).update({name:out.name, start:out.start, end:out.end}).catch(()=>toast("Saved for you only\nYour friends' copy didn't update")); pulse(out.id); toast(rec?"Saved":"Added"); if (!rec){ ui.tab = "travel"; ui.travelSeg = "trips"; ui.openTrip = out.id; ui.tripSeg = "plan"; render(); } return; }
+    let more = [];
+    if (sheet.sec==="trips" && !rec){ const rows = out.route || []; delete out.route;
+      if (!rows.length){ document.getElementById("formErr").textContent = "Add at least one stop with a city or country"; return; }
+      if (out.end < out.start){ document.getElementById("formErr").textContent = "The trip ends before it starts"; return; }
+      Object.assign(out, {dest: rows[0].city, cc: rows[0].cc, transport: rows[0].by});
+      if (!out.name) out.name = rows.map(r=>r.city||ccName(r.cc)).join(", ");
+      more = rows.slice(1).map(r=>({id:uidGen(), tripId:out.id, city:r.city, cc:r.cc, transport:r.by, date: r.date && r.date>=out.start && r.date<=out.end ? r.date : out.end})); }
+    if (sheet.sec==="trips"){ tripSaved(out, rec); if (more.length) S.stops.push(...more); closeSheet(); save("trips","stops"); if (rec && out.sharedId && shTrip(out.sharedId) && ["name","start","end"].some(k=>rec[k]!==out[k])) db.collection("shared").doc(out.sharedId).update({name:out.name, start:out.start, end:out.end}).catch(()=>toast("Saved for you only\nYour friends' copy didn't update")); pulse(out.id); toast(rec?"Saved":"Added"); if (!rec){ ui.tab = "travel"; ui.travelSeg = "trips"; ui.openTrip = out.id; ui.tripSeg = "plan"; render(); } return; }
     const sec = sheet.sec; closeSheet(); if (sec==='recurring' && runRecurring()) save(sec,'expenses'); else save(sec); pulse(out.id); toast(rec?"Saved":"Added");
   });
 }
@@ -578,6 +607,7 @@ function moveGlass(animate){
 addEventListener("resize", ()=>moveGlass(false));
 
 function examplesBanner(){
+  if (ui.tab!=="home") return "";
   const nothing = SECTIONS.slice(1).every(k=>!S[k].length);
   if (S.settings.hasExamples) return `<div class="banner"><span>You're looking at <b>example data</b><br>Clear it when you're ready to add your own</span><button class="btn sm" data-act="clearEx">Clear examples</button></div>`;
   if (nothing) return `<div class="banner"><span>Nothing here yet<br>Set your exchange details, or load example data to see how everything works</span><span class="row"><button class="btn sm" data-act="settings">Set details</button><button class="btn sm primary" data-act="loadEx">Load examples</button></span></div>`;
@@ -593,10 +623,10 @@ function viewHome(){
     if (into < 0){ head = `${-into} day${into===-1?"":"s"} to go`; sub = `You arrive ${fmtDW(st.start)}`; pct = 0; }
     else if (into > total){ head = "Exchange complete"; sub = `${fmtD(st.start)} to ${fmtD(st.end)}`; pct = 100; }
     else { head = `Day ${into+1} of ${total+1}`; sub = `${daysBetween(t,st.end)} days left, ends ${fmtDW(st.end)}`; pct = Math.round(into/total*100); }
-    hero = `<section class="hero"><h1>${head}</h1><div>${esc(sub)}</div>
+    hero = `<section class="hero dusk"><h1>${head}</h1><div>${esc(sub)}</div>
       <div class="bar" role="img" aria-label="${pct}% of the exchange done"><i style="width:${pct}%"></i></div></section>`;
   } else {
-    hero = `<section class="hero"><h1>Where are you headed?</h1><div>Add your city, school and dates to start the countdown</div><div><button class="btn" data-act="settings">Set exchange details</button></div></section>`;
+    hero = `<section class="hero dusk"><h1>Where are you headed?</h1><div>Add your city, school and dates to start the countdown</div><div><button class="btn" data-act="settings">Set exchange details</button></div></section>`;
   }
   // today's classes
   const todays = classesOn(t);
@@ -615,7 +645,7 @@ function viewHome(){
   // documents expiring
   const soon = S.wallet.filter(w=>w.expiry && daysBetween(t,w.expiry) <= 60);
   const warnH = soon.length ? `<div class="banner"><span>${soon.map(w=>`<b>${esc(w.name)}</b> ${daysBetween(t,w.expiry)<0?"expired":"expires "+rel(w.expiry)}`).join(" · ")}</span><button class="btn sm" data-act="more" data-k="wallet">Open wallet</button></div>` : "";
-  return topBar("OneExchange") + examplesBanner() + hero + travelDayCard() + recapCard() + examCountdown() + clocksCard() + fxCard() + warnH +
+  return topBar("OneExchange") + examplesBanner() + hero + travelDayCard() + recapCard() + examCountdown() + warnH + glanceCard() +
     `<section class="stack"><div class="sect-head"><h2>Today, ${fmtDW(t)}</h2><button class="btn ghost sm" data-act="tab" data-k="school">Timetable</button></div>${classesH}</section>` +
     `<section class="stack"><div class="sect-head"><h2>Coming up</h2></div>${nextH}</section>` +
     `<section class="stack"><div class="sect-head"><h2>This month</h2><button class="btn ghost sm" data-act="tab" data-k="money">Money</button></div>${moneyMini()}</section>`;
@@ -950,10 +980,10 @@ function expBody(){
   const sel = ui.mSel && ui.mSel.slice(0,7)===m ? ui.mSel : (t.slice(0,7)===m ? t : m+"-01");
   let cells = ""; for (let i=0;i<first;i++) cells += `<span></span>`;
   for (let i=1;i<=n;i++){ const ds = m+"-"+pad(i), a = per[ds]||0, l = lvl(a), trip = tripOn(ds);
-    cells += `<button class="cday${trip?" trip":""}${ds===sel?" sel":""}${ds>t?" future":""}" data-act="mSel" data-d="${ds}" style="background:${l?`rgba(94,106,210,${l})`:"var(--surface2)"}" aria-label="${fmtD(ds)}${a?", "+cash(a,cur,0):""}${trip?", "+esc(trip.name):""}"><b>${i}</b><span class="num">${a?cash(a,cur,0):""}</span></button>`; }
+    cells += `<button class="cday${trip?" trip":""}${ds===sel?" sel":""}${ds>t?" future":""}" data-act="mSel" data-d="${ds}" style="background:${l?`color-mix(in srgb,var(--accent) ${Math.round(l*100)}%,transparent)`:"var(--surface2)"}" aria-label="${fmtD(ds)}${a?", "+cash(a,cur,0):""}${trip?", "+esc(trip.name):""}"><b>${i}</b><span class="num">${a?cash(a,cur,0):""}</span></button>`; }
   const dayEx = mex.filter(e=>e.date===sel);
   return stepper(label, "month") + `<div class="card stack" style="gap:6px"><div class="cal">${DAYS.map(x=>`<span class="dh">${x.slice(0,1)}</span>`).join("")}${cells}</div>
-    <div class="row small muted cal-key"><span class="row" style="gap:4px">Less <i style="background:rgba(94,106,210,.18)"></i><i style="background:rgba(94,106,210,.42)"></i><i style="background:rgba(94,106,210,.7)"></i><i style="background:var(--accent)"></i> More</span><span class="row" style="gap:4px"><i class="tripkey"></i> Trip</span></div></div>` +
+    <div class="row small muted cal-key"><span class="row" style="gap:4px">Less <i style="background:color-mix(in srgb,var(--accent) 18%,transparent)"></i><i style="background:color-mix(in srgb,var(--accent) 42%,transparent)"></i><i style="background:color-mix(in srgb,var(--accent) 70%,transparent)"></i><i style="background:var(--accent)"></i> More</span><span class="row" style="gap:4px"><i class="tripkey"></i> Trip</span></div></div>` +
     `<section class="stack"><div class="sect-head"><h2>${fmtDW(sel)}</h2><span class="num">${cash(sum(dayEx), cur)}</span></div>${dayEx.length ? `<div class="list">${dayEx.map(expRow).join("")}</div>` : `<div class="empty">Nothing logged on this day</div>`}${sel<=t ? `<button class="btn" data-act="qlog" data-d="${sel}">Log for ${esc(fmtDW(sel))}</button>` : ""}</section>`;
 }
 function viewMoneyExpenses(){
@@ -1442,9 +1472,9 @@ function tripList(){
     ${shared.length && !myName()?`<div class="banner"><span>Add the name your friends know you by</span><button class="btn sm" data-act="settings">Set my name</button></div>`:""}
     ${nowCard()}
     <section class="stack"><h2>Upcoming</h2>${up.length?`<div class="list">${up.map(row).join("")}</div>`:`<div class="empty">No trips planned yet</div>`}</section>
-    <section class="stack"><div class="sect-head"><h2>Ideas</h2><button class="btn ghost sm" data-act="add" data-sec="bucket">+ Add</button></div>${ideas.length?`<div class="list">${ideas.map(b=>`<div class="item static"><button class="main plain" data-act="edit" data-sec="bucket" data-id="${esc(b.id)}"><div class="t">${esc([b.city,b.country].filter(Boolean).join(", "))}</div><div class="s">${esc([b.tierG, b.start&&b.end?fmtD(b.start)+" – "+fmtD(b.end):"", b.todo].filter(Boolean).join(" · "))}</div></button><button class="btn sm" data-act="ideaTrip" data-id="${esc(b.id)}">Plan</button></div>`).join("")}</div>`:`<div class="empty">Places you'd like to go</div>`}</section>
-    <section class="stack"><div class="sect-head"><h2>Bookings outside trips</h2><span class="row" style="gap:4px"><button class="btn ghost sm" data-act="paste">Paste</button><button class="btn ghost sm" data-act="add" data-sec="flights">+ Flight</button><button class="btn ghost sm" data-act="add" data-sec="stays">+ Stay</button></span></div>${pasteCard()}${fl.length||stays.length?`<div class="list">${stays.map(stayRow).join("")}${fl.map(flightRow).join("")}</div>`:`<div class="empty">Student housing and flights out go here</div>`}</section>
-    <section class="stack"><div class="sect-head"><h2>Saved places</h2><span class="row" style="gap:4px"><button class="btn ghost sm" data-act="nearMe">Near me</button><button class="btn ghost sm" data-act="add" data-sec="places">+ Add</button></span></div>${ui.nearMe?suggestBlock(ui.nearMe, {city:"", label:"Near you"}):""}${spots.length?`<div class="list">${spots.slice(0,4).map(placeItem).join("")}</div>${spots.length>4?`<details><summary class="small muted" style="cursor:pointer">${spots.length-4} more</summary><div class="list" style="margin-top:8px">${spots.slice(4).map(placeItem).join("")}</div></details>`:""}`:`<div class="empty">Food, study spots and sights</div>`}</section>
+    <section class="stack"><div class="sect-head"><h2>Ideas</h2><button class="btn ghost sm" data-act="add" data-sec="bucket">Add</button></div>${ideas.length?`<div class="list">${ideas.map(b=>`<div class="item static"><button class="main plain" data-act="edit" data-sec="bucket" data-id="${esc(b.id)}"><div class="t">${esc([b.city,b.country].filter(Boolean).join(", "))}</div><div class="s">${esc([b.tierG, b.start&&b.end?fmtD(b.start)+" – "+fmtD(b.end):"", b.todo].filter(Boolean).join(" · "))}</div></button><button class="btn sm" data-act="ideaTrip" data-id="${esc(b.id)}">Plan</button></div>`).join("")}</div>`:`<div class="empty">Places you'd like to go</div>`}</section>
+    <section class="stack"><div class="sect-head"><h2>Other bookings</h2><span class="row" style="gap:4px"><button class="btn ghost sm" data-act="paste">Paste</button><button class="btn ghost sm" data-act="add" data-sec="flights">Add flight</button><button class="btn ghost sm" data-act="add" data-sec="stays">Add stay</button></span></div>${pasteCard()}${fl.length||stays.length?`<div class="list">${stays.map(stayRow).join("")}${fl.map(flightRow).join("")}</div>`:`<div class="empty">Student housing and flights out go here</div>`}</section>
+    <section class="stack"><div class="sect-head"><h2>Saved places</h2><span class="row" style="gap:4px"><button class="btn ghost sm" data-act="nearMe">Near me</button><button class="btn ghost sm" data-act="add" data-sec="places">Add</button></span></div>${ui.nearMe?suggestBlock(ui.nearMe, {city:"", label:"Near you"}):""}${spots.length?`<div class="list">${spots.slice(0,4).map(placeItem).join("")}</div>${spots.length>4?`<details><summary class="small muted" style="cursor:pointer">${spots.length-4} more</summary><div class="list" style="margin-top:8px">${spots.slice(4).map(placeItem).join("")}</div></details>`:""}`:`<div class="empty">Food, study spots and sights</div>`}</section>
     ${past.length?`<section class="stack"><h2>Past trips</h2><div class="list">${past.map(row).join("")}</div></section>`:""}`;
 }
 const placeItem = p => `<div class="item static"><button class="main plain" data-act="edit" data-sec="places" data-id="${esc(p.id)}"><div class="t">${esc(p.name)}${p.visited?' <span class="tag good">Been</span>':""}</div><div class="s">${esc([p.kind,p.city].filter(Boolean).join(" · "))}</div></button>${p.address||p.name?`<a class="btn ghost sm" href="${esc(mapsQ({name:p.name,address:p.address,city:p.city}))}" target="_blank" rel="noopener">Map</a>`:""}</div>`;
@@ -1482,15 +1512,15 @@ function tripDetail(id){
     st.filter(s=>s.checkout===d && s.checkin!==d).forEach(s=>items.push({k:"10:00",h:`<button class="item" data-act="edit" data-sec="stays" data-id="${esc(s.id)}"><span class="time">out</span><div class="main"><div class="t">Check out: ${esc(s.name)}</div></div></button>`}));
     items.sort((a,b)=>a.k.localeCompare(b.k));
     const night = st.find(s=>s.checkin<=d && s.checkout>d), city = cityOn(d), wx = weatherOn(stops.filter(x=>(x.date||tr.start)<=d).pop(), d);
-    return `<div class="daygroup row between"><span>Day ${i+1} · ${fmtDW(d)}${city?" · "+esc(city):""}${wx?` <span class="muted">${esc(wx)}</span>`:""}</span><button class="btn ghost sm" data-act="add" data-sec="${g?"sharedPlans":"plans"}"${g?"":` data-trip="${esc(id)}"`} data-date="${esc(d)}">+ Add</button></div>${items.map(x=>x.h).join("")||`<div class="item static small muted">Free day</div>`}${night?`<div class="night">${svg("bed","sm")}Sleeping at ${esc(night.name)}</div>`:d<tr.end?`<div class="night none">${svg("bed","sm")}Nowhere booked for tonight</div>`:""}`;
+    return `<div class="daygroup row between"><span>Day ${i+1} · ${fmtDW(d)}${city?" · "+esc(city):""}${wx?` <span class="muted">${esc(wx)}</span>`:""}</span><button class="btn ghost sm" data-act="add" data-sec="${g?"sharedPlans":"plans"}"${g?"":` data-trip="${esc(id)}"`} data-date="${esc(d)}">Add</button></div>${items.map(x=>x.h).join("")||`<div class="item static small muted">Free day</div>`}${night?`<div class="night">${svg("bed","sm")}Sleeping at ${esc(night.name)}</div>`:d<tr.end?`<div class="night none">${svg("bed","sm")}Nowhere booked for tonight</div>`:""}`;
   }).join("");
   const seg = ui.tripSeg||"plan";
   const tabs = g ? [["plan","Plan"],["ideas","Ideas"],["places","Places"],["pack","Pack"],["money","Money"]] : [["plan","Plan"],["places","Places"],["pack","Pack"],["money","Money"]];
   if (!g && ui.tripSeg==="ideas") ui.tripSeg = "plan";
   const segH = `<div class="seg" role="group" aria-label="Trip view">${tabs.map(([k,l])=>`<button data-act="tripSeg" data-k="${esc(k)}" aria-pressed="${esc(seg===k)}">${l}</button>`).join("")}</div>`;
   const unsched = S.places.filter(p=>p.tripId===id && !p.visited && !plans.some(x=>x.placeId===p.id)).length;
-  const routeS = `<section class="stack"><div class="sect-head"><h2>Route</h2><button class="btn ghost sm" data-act="add" data-sec="stops" data-trip="${esc(id)}" data-date="${esc(lastDate<tr.end?addDays(lastDate,1):tr.end)}">+ Add stop</button></div><div class="list route">${routeH}</div></section>`;
-  const bookS = `<section class="stack"><div class="sect-head"><h2>Bookings</h2><span class="row" style="gap:4px"><button class="btn ghost sm" data-act="paste">Paste</button><button class="btn ghost sm" data-act="add" data-sec="flights" data-date="${esc(tr.start)}">+ Flight</button><button class="btn ghost sm" data-act="add" data-sec="stays" data-date="${esc(tr.start)}" data-end="${esc(tr.end)}">+ Stay</button></span></div>${pasteCard()}${fl.length||st.length?`<div class="list">${fl.map(flightRow).join("")}${st.map(stayRow).join("")}</div>`:`<div class="empty">No flights or stays booked for these dates</div>`}</section>`;
+  const routeS = `<section class="stack"><div class="sect-head"><h2>Route</h2><button class="btn ghost sm" data-act="add" data-sec="stops" data-trip="${esc(id)}" data-date="${esc(lastDate<tr.end?addDays(lastDate,1):tr.end)}">Add stop</button></div><div class="list route">${routeH}</div></section>`;
+  const bookS = `<section class="stack"><div class="sect-head"><h2>Bookings</h2><span class="row" style="gap:4px"><button class="btn ghost sm" data-act="paste">Paste</button><button class="btn ghost sm" data-act="add" data-sec="flights" data-date="${esc(tr.start)}">Add flight</button><button class="btn ghost sm" data-act="add" data-sec="stays" data-date="${esc(tr.start)}" data-end="${esc(tr.end)}">Add stay</button></span></div>${pasteCard()}${fl.length||st.length?`<div class="list">${fl.map(flightRow).join("")}${st.map(stayRow).join("")}</div>`:`<div class="empty">No flights or stays booked for these dates</div>`}</section>`;
   const freeS = g && tr.end>=today() && (g.memberUids||[]).length>1 ? `<section class="stack"><h2>Who's free</h2>${whoFreeHtml(g.id, tr.start, tr.end)}</section>` : "";
   let body;
   if (seg==="money") body = g ? shMoney(g.id) : tripMoney(id);
@@ -1582,8 +1612,8 @@ function moduleView(k){
   return topBar(m.name, `<button class="btn sm back" data-act="module" data-k="">${svg("back","sm")}School</button>`) +
     `<div class="card stack"><div class="small muted">${esc([m.code, m.ects?m.ects+" ECTS":""].filter(Boolean).join(" · "))}</div><div>${esc([m.prof, [m.room, m.building].filter(Boolean).join(", ")].filter(Boolean).join(" · "))||'<span class="muted">Add the professor and room</span>'}</div>
       <div class="row" style="gap:8px"><button class="btn sm" data-act="${rec?"edit":"add"}" data-sec="modules"${rec?` data-id="${esc(rec.id)}"`:` data-code="${esc(m.code)}" data-name="${esc(m.name)}"`}>Edit module</button><button class="btn sm" data-act="outline" data-k="${esc(k)}">${ses.length?"Update course outline":"Add course outline"}</button></div></div>
-    <section class="stack"><div class="sect-head"><h2>Weekly classes</h2><button class="btn ghost sm" data-act="add" data-sec="classes" data-code="${esc(m.code)}" data-name="${esc(m.name)}">+ Add</button></div><div class="list">${slotH||`<div class="empty">No weekly classes yet</div>`}</div></section>
-    <section class="stack"><div class="sect-head"><h2>Exams and deadlines</h2><button class="btn ghost sm" data-act="add" data-sec="deadlines" data-kind="Exam" data-code="${esc(m.code)}">+ Exam</button></div>${dl.length?`<div class="list">${dl.map(deadlineRow).join("")}</div>`:`<div class="empty">No exams or deadlines for this module</div>`}</section>
+    <section class="stack"><div class="sect-head"><h2>Weekly classes</h2><button class="btn ghost sm" data-act="add" data-sec="classes" data-code="${esc(m.code)}" data-name="${esc(m.name)}">Add</button></div><div class="list">${slotH||`<div class="empty">No weekly classes yet</div>`}</div></section>
+    <section class="stack"><div class="sect-head"><h2>Exams and deadlines</h2><button class="btn ghost sm" data-act="add" data-sec="deadlines" data-kind="Exam" data-code="${esc(m.code)}">Add exam</button></div>${dl.length?`<div class="list">${dl.map(deadlineRow).join("")}</div>`:`<div class="empty">No exams or deadlines for this module</div>`}</section>
     <section class="stack"><h2>Sessions</h2>${sesH?`<div class="list ses">${sesH}</div>`:`<div class="empty">Add your exchange dates and weekly classes to see every class date</div>`}</section>`;
 }
 function viewSchool(){
@@ -1600,10 +1630,10 @@ function viewSchool(){
   const done = S.deadlines.filter(d=>d.done).sort((a,b)=>b.due.localeCompare(a.due));
   const spain = ccFromName(S.settings.country)==="ES";
   return topBar("School") + examplesBanner() + segH + examCountdown() +
-    `<section class="stack"><div class="sect-head"><h2>Modules</h2><span class="row" style="gap:8px">${totalEcts?`<span class="small muted num">${totalEcts} ECTS</span>`:""}<button class="btn ghost sm" data-act="add" data-sec="classes">+ Add class</button></span></div>${mods.length?`<div class="list">${mods.map(moduleCard).join("")}</div>`:`<div class="empty">Add a class and its module appears here</div>`}</section>` +
+    `<section class="stack"><div class="sect-head"><h2>Modules</h2><span class="row" style="gap:8px">${totalEcts?`<span class="small muted num">${totalEcts} ECTS</span>`:""}<button class="btn ghost sm" data-act="add" data-sec="classes">Add class</button></span></div>${mods.length?`<div class="list">${mods.map(moduleCard).join("")}</div>`:`<div class="empty">Add a class and its module appears here</div>`}</section>` +
     `<div class="chips" role="group" aria-label="Day">${chips}</div>` +
     `<section class="stack"><h2>${["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][day]}</h2>${cls.length?`<div class="list">${cls.map(c=>classRow(c)).join("")}</div>`:`<div class="empty">No classes on this day</div>`}</section>` +
-    `<section class="stack"><div class="sect-head"><h2>Exams and deadlines</h2><button class="btn ghost sm" data-act="add" data-sec="deadlines">+ Add</button></div>
+    `<section class="stack"><div class="sect-head"><h2>Exams and deadlines</h2><button class="btn ghost sm" data-act="add" data-sec="deadlines">Add</button></div>
 ${spain && !S.deadlines.some(x=>x.spain)?`<button class="btn sm" data-act="spainAdmin" style="align-self:flex-start">Add Spain arrival checklist</button>`:""}
       ${open.length?`<div class="list">${open.map(deadlineRow).join("")}</div>`:`<div class="empty">Nothing due</div>`}
       ${done.length?`<details><summary class="small muted" style="cursor:pointer">${done.length} done</summary><div class="list" style="margin-top:8px">${done.map(deadlineRow).join("")}</div></details>`:""}</section>`;
@@ -1697,7 +1727,7 @@ const MORE = [
   ["settings","Settings & backup",I.gear,"Dates, currencies, rates, export"]
 ];
 function viewMore(){
-  if (!ui.more) return topBar("More") + examplesBanner() + `<div class="list more-list">${MORE.map(([k,l,ic])=>`<button class="item" data-act="more" data-k="${esc(k)}"><span class="kind-ic">${ic}</span><span class="main t">${l}</span>${svg("next","sm chev")}</button>`).join("")}</div>`;
+  if (!ui.more) return topBar("More") + examplesBanner() + `<div class="list more-list">${MORE.map(([k,l,ic])=>`<button class="item" data-act="more" data-k="${esc(k)}"><span class="kind-ic">${ic}</span><span class="main t">${l}</span>${svg("next","sm chev")}</button>`).join("")}</div><p class="small muted credit">Home photo: <a href="https://commons.wikimedia.org/wiki/File:Vallee-brouillard.jpg" target="_blank" rel="noopener">Vallée de brouillard</a> by Thomas Bresson, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a></p>`;
   const back = `<button class="btn sm back" data-act="more" data-k="">${svg("back","sm")}More</button>`;
   const k = ui.more, meta = MORE.find(x=>x[0]===k);
   if (!meta){ ui.more = null; return viewMore(); }
@@ -2003,7 +2033,7 @@ setInterval(runChecks, 5*60*1000);
    as its usage policy asks, and cached on the phone (xc.geo) so each address is looked up once. */
 const MAP = {map:null, layer:null, show:{bucket:true, places:true, housing:false, trips:true}, queue:[], timer:null, view:null};
 let GEO = {}; try { GEO = JSON.parse(localStorage.getItem("xc.geo")||"{}"); } catch(e){}
-const MAP_KINDS = {bucket:["Bucket list","#FFC75F"], places:["Saved places","#2F7DB8"], housing:["Flats","#B3392F"], trips:["Trips","#5E6AD2"]};
+const MAP_KINDS = {bucket:["Bucket list","#FFC75F"], places:["Saved places","#2F7DB8"], housing:["Flats","#B3392F"], trips:["Trips","#FF6B4A"]};
 function mapItems(){
   const out = [];
   if (MAP.show.bucket) S.bucket.forEach(b=>out.push({k:"bucket", q:[b.city,b.country].filter(Boolean).join(", "), t:[b.city,b.country].filter(Boolean).join(", "), s:[b.tierG,b.todo].filter(Boolean).join(" · "), sec:"bucket", id:b.id}));
@@ -2118,15 +2148,15 @@ function tzOffset(tz, at){
     return Math.round((asUTC - Math.floor((at||new Date()).getTime()/60000)*60000)/60000); } catch(e){ return null; }
 }
 const clockTime = tz => { try { return new Intl.DateTimeFormat("en-GB",{timeZone:tz, hour:"2-digit", minute:"2-digit"}).format(new Date()); } catch(e){ return ""; } };
-function clocksCard(){
-  const now = whereOn(today()); if (!now) return "";
+// Clocks for where you are, your home base and home: a compact list for the glance card
+function clockList(){
+  const now = whereOn(today()); if (!now) return [];
   const list = [], seen = new Set();
   [[now,"now"],[basePlace(),"base"],[homePlace(),"home"]].forEach(([p,k])=>{ if (!p || !CC_TZ[p.cc]) return; const key = CC_TZ[p.cc]+"|"+placeName(p).toLowerCase(); if (seen.has(key)) return; seen.add(key); list.push({p, k, tz:CC_TZ[p.cc]}); });
-  if (list.length < 2) return "";
+  if (list.length < 2) return [];
   const o0 = tzOffset(list[0].tz);
-  return `<div class="clocks">${list.map((c,i)=>{ const o = tzOffset(c.tz), gap = i && o!=null && o0!=null ? (o-o0)/60 : null;
-    const gapT = gap==null ? "" : gap===0 ? "Same time" : `${gap>0?"+":"−"}${Math.abs(gap)%1 ? Math.abs(gap).toFixed(1) : Math.abs(gap)}h`;
-    return `<div class="clock${i?"":" here"}"><span class="clock-t num" data-tz="${esc(c.tz)}">${clockTime(c.tz)}</span><span class="clock-n">${esc(placeName(c.p))}</span><span class="small muted">${i ? gapT : "You're here"}</span></div>`; }).join("")}</div>`;
+  return list.map((c,i)=>{ const o = tzOffset(c.tz), gap = i && o!=null && o0!=null ? (o-o0)/60 : null;
+    return Object.assign(c, {gap: gap==null ? "" : gap===0 ? "same time" : `${gap>0?"+":"−"}${Math.abs(gap)%1 ? Math.abs(gap).toFixed(1) : Math.abs(gap)}h`}); });
 }
 setInterval(()=>{ document.querySelectorAll("[data-tz]").forEach(el=>{ const v = clockTime(el.dataset.tz); if (el.textContent!==v) el.textContent = v; }); }, 20000);
 
@@ -2138,18 +2168,19 @@ function fxCur(){
   const a = now && curOfCC(now.cc); if (a && a!==h) return a;
   const b = base && curOfCC(base.cc); return b && b!==h ? b : "";
 }
-function fxCard(){
-  const c = fxCur(); if (!c) return "";
-  const st = S.settings, h = H(), r = st.rates||{}, have = r[c]!=null && r[h]!=null;
-  if (!have) return `<div class="card stack fx"><div class="row between"><h3>${esc(c)} to ${esc(h)}</h3></div>
-    <div class="small muted">No live rate for ${esc(c)}, so type today's</div>
-    <div class="row"><label class="sr" for="fx_manual">1 ${esc(c)} in SGD</label><input id="fx_manual" type="text" inputmode="decimal" placeholder="1 ${esc(c)} in SGD"><button class="btn sm" data-act="fxManual" data-c="${esc(c)}">Save</button></div></div>`;
-  const one = rate(c), prev = st.ratesPrev && st.ratesPrev[c]!=null && st.ratesPrev[h]!=null ? st.ratesPrev[c]/st.ratesPrev[h] : null;
+// Home's glance: the time where you and home are, and today's rate, in one quiet card. The converter opens on tap.
+function glanceCard(){
+  const clocks = clockList(), c = fxCur(), st = S.settings, h = H(), r = st.rates||{}, have = c && r[c]!=null && r[h]!=null;
+  if (!clocks.length && !c) return "";
+  const one = have ? rate(c) : 0, prev = have && st.ratesPrev && st.ratesPrev[c]!=null && st.ratesPrev[h]!=null ? st.ratesPrev[c]/st.ratesPrev[h] : null;
   const d = prev ? (one-prev)/prev : null;
   const chg = d==null || Math.abs(d) < 0.0005 ? "" : `<span class="small num" style="color:${d>0?"var(--good-ink)":"var(--bad)"}">${d>0?"+":"−"}${Math.abs(d*100).toFixed(1)}%</span>`;
-  return `<div class="card stack fx"><div class="row between" style="align-items:baseline"><span class="big num">1 ${esc(c)} = ${cash(one, h, one<0.1?4:2)}</span>${chg}</div>
-    <div class="row fx-conv"><label class="sr" for="fx_amt">Amount in ${esc(c)}</label><input id="fx_amt" type="text" inputmode="decimal" placeholder="${esc(c)}" autocomplete="off"><span class="num muted" id="fx_out">${esc(h)}</span></div>
-    ${st.manualRates && st.manualRates[c] ? `<div class="small muted">Rate typed in by you</div>` : ""}</div>`;
+  const clocksH = clocks.map((k,i)=>`<div class="g-clock"><span class="num g-t" data-tz="${esc(k.tz)}">${clockTime(k.tz)}</span><span class="small${i?" muted":""}">${esc(placeName(k.p))}${i&&k.gap?` <span class="muted">${esc(k.gap)}</span>`:""}</span></div>`).join("");
+  const fxH = !c ? "" : `<button class="g-fx" data-act="fxOpen" aria-expanded="${esc(!!ui.fxOpen)}"><span class="small muted">1 ${esc(c)}</span><span class="num g-t">${have?cash(one, h, one<0.1?4:2):"Add rate"}</span>${chg}</button>`;
+  const open = !c || !ui.fxOpen ? "" : have
+    ? `<div class="row fx-conv g-wide"><label class="sr" for="fx_amt">Amount in ${esc(c)}</label><input id="fx_amt" type="text" inputmode="decimal" placeholder="${esc(c)}" autocomplete="off"><span class="num muted" id="fx_out">${esc(h)}</span></div>${st.manualRates && st.manualRates[c] ? `<div class="small muted g-wide">Rate typed in by you</div>` : ""}`
+    : `<div class="row g-wide"><label class="sr" for="fx_manual">1 ${esc(c)} in ${esc(h)}</label><input id="fx_manual" type="text" inputmode="decimal" placeholder="1 ${esc(c)} in ${esc(h)}"><button class="btn sm" data-act="fxManual" data-c="${esc(c)}">Save</button></div>`;
+  return `<div class="card glance"><div class="g-clocks">${clocksH}</div>${fxH}${open}</div>`;
 }
 document.addEventListener("input", e=>{ if (e.target.id!=="fx_amt") return; const c = fxCur(), v = Number(String(e.target.value).replace(",",".")), out = document.getElementById("fx_out"); if (out) out.textContent = v ? cash(conv(v, c, H()), H()) : H(); });
 
@@ -2320,11 +2351,11 @@ function arc(a, b, n=24){ // gentle curve between two points, bowed sideways
 const LINE = {flight:{weight:2}, train:{weight:2.5}, bus:{weight:2.5, dashArray:"1 6", lineCap:"round"}, ferry:{weight:2, dashArray:"8 6"}, car:{weight:1.2}, other:{weight:1.5, dashArray:"2 4"}};
 function drawWorld(){
   if (!WORLD.map || !WORLD.geo) return;
-  const css = getComputedStyle(document.documentElement), acc = css.getPropertyValue("--accent").trim()||"#5E6AD2";
+  const css = getComputedStyle(document.documentElement), acc = css.getPropertyValue("--accent").trim()||"#FF6B4A", line3 = css.getPropertyValue("--line-strong").trim()||"#3a342e", sunk = css.getPropertyValue("--surface2").trim()||"#1b1815";
   const s = worldStats(), sEl = document.getElementById("wstats"); if (sEl) sEl.innerHTML = worldStatsHtml();
   WORLD.layer.clearLayers();
   window.L.geoJSON(WORLD.geo, {style:f=>{ const cc = f.properties.a2, v = s.visited.has(cc), p = s.planned.has(cc);
-    return {color: v||p ? acc : "#3a3a3a", weight: v?1:p?1:.5, dashArray: p?"3 3":null, fillColor: v||p ? acc : "#1e1e1e", fillOpacity: v?.85:p?.28:1}; },
+    return {color: v||p ? acc : line3, weight: v?1:p?1:.5, dashArray: p?"3 3":null, fillColor: v||p ? acc : sunk, fillOpacity: v?.85:p?.28:1}; },
     onEachFeature:(f,l)=>{ const cc = f.properties.a2; l.bindTooltip(flag(cc)+" "+(ccName(cc)||f.properties.name)+(s.visited.has(cc)?" · visited":s.planned.has(cc)?" · planned":""), {sticky:true}); }
   }).addTo(WORLD.layer);
   const r = mapRoute(); const pts = [];
@@ -2406,8 +2437,8 @@ function drawCountries(ctx, P, s, acc){
     ctx.beginPath();
     polys.forEach(poly=>poly.forEach(ring=>{ let last = null; ring.forEach(([lon,lat],i)=>{ const [px,py] = P([lat,lon]);
       if (i===0 || (last && Math.abs(lon-last)>180)) ctx.moveTo(px,py); else ctx.lineTo(px,py); last = lon; }); ctx.closePath(); }));
-    ctx.fillStyle = v ? acc : pl ? "rgba(139,124,246,.22)" : "#17171f"; ctx.fill();
-    ctx.setLineDash(pl && !v ? [5,4] : []); ctx.lineWidth = v||pl ? 1.4 : .8; ctx.strokeStyle = v||pl ? "#b9b0ff" : "#2a2a36"; ctx.stroke(); ctx.setLineDash([]); });
+    ctx.fillStyle = v ? acc : pl ? "rgba(255,107,74,.22)" : "#1a1613"; ctx.fill();
+    ctx.setLineDash(pl && !v ? [5,4] : []); ctx.lineWidth = v||pl ? 1.4 : .8; ctx.strokeStyle = v||pl ? "#ffb27a" : "#2e2824"; ctx.stroke(); ctx.setLineDash([]); });
 }
 function drawLeg(ctx, a, b, m, planned, acc){
   ctx.save(); ctx.strokeStyle = acc; ctx.globalAlpha = planned ? .5 : 1; ctx.lineCap = "round";
@@ -2419,11 +2450,11 @@ function drawLeg(ctx, a, b, m, planned, acc){
 function posterCanvas(kind){
   const [W,H] = POSTER[kind], c = document.createElement("canvas"); c.width = W; c.height = H; const ctx = c.getContext("2d");
   const acc = "#8b7cf6", font = getComputedStyle(document.body).fontFamily || "system-ui, sans-serif";
-  const g = ctx.createLinearGradient(0,0,W,H); g.addColorStop(0,"#0b0820"); g.addColorStop(.55,"#050509"); g.addColorStop(1,"#120b2a"); ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  const g = ctx.createLinearGradient(0,0,W,H); g.addColorStop(0,"#1f0f08"); g.addColorStop(.55,"#0b0a09"); g.addColorStop(1,"#24160a"); ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
   const s = worldStats(), r = mapRoute(), M = 60, mapH = kind==="story" ? 1240 : 900, mapY = kind==="story" ? 260 : 80;
   const lls = r.map(stopLL).filter(Boolean), f = posterFrame(lls, WORLD.frame);
   const inF = ll => ll && ll[0]>=f.lat0 && ll[0]<=f.lat1 && ll[1]>=f.lon0 && ll[1]<=f.lon1;
-  ctx.save(); ctx.beginPath(); ctx.roundRect(M, mapY, W-2*M, mapH, 36); ctx.clip(); ctx.fillStyle = "#07070c"; ctx.fillRect(M, mapY, W-2*M, mapH);
+  ctx.save(); ctx.beginPath(); ctx.roundRect(M, mapY, W-2*M, mapH, 36); ctx.clip(); ctx.fillStyle = "#0d0b09"; ctx.fillRect(M, mapY, W-2*M, mapH);
   const P = fitProj(f, M, mapY, W-2*M, mapH); drawCountries(ctx, P, s, acc);
   // inset for home when it's off the map (Europe framing)
   const out = WORLD.frame==="europe" ? r.find(p=>p.home && !inF(stopLL(p))) : null; let insetPt = null;
@@ -2432,24 +2463,24 @@ function posterCanvas(kind){
     const corners = [[W-M-iw-24, mapY+24],[M+24, mapY+24],[W-M-iw-24, mapY+mapH-ih-24],[M+24, mapY+mapH-ih-24]];
     const hits = ([cx,cy]) => inner.filter(([px,py])=>px>cx-30 && px<cx+iw+30 && py>cy-30 && py<cy+ih+30).length;
     const [ix, iy] = corners.slice().sort((a,b)=>hits(a)-hits(b))[0];
-    ctx.save(); ctx.beginPath(); ctx.roundRect(ix, iy, iw, ih, 20); ctx.fillStyle = "#07070c"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#3a3550"; ctx.stroke(); ctx.clip();
+    ctx.save(); ctx.beginPath(); ctx.roundRect(ix, iy, iw, ih, 20); ctx.fillStyle = "#0d0b09"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#4a3a30"; ctx.stroke(); ctx.clip();
     const IP = fitProj({lat0:ll[0]-7, lat1:ll[0]+7, lon0:ll[1]-10, lon1:ll[1]+10}, ix, iy, iw, ih); drawCountries(ctx, IP, s, acc); insetPt = IP(ll); ctx.restore();
-    ctx.fillStyle = "#e9e6ff"; ctx.font = `500 22px ${font}`; ctx.fillText(placeName(out), ix+16, iy+34); }
+    ctx.fillStyle = "#fff1e8"; ctx.font = `500 22px ${font}`; ctx.fillText(placeName(out), ix+16, iy+34); }
   const pos = p => { const ll = stopLL(p); if (!ll) return null; if (out && samePlace(p, out) && !inF(ll)) return insetPt; return P(ll); };
   for (let i=1;i<r.length;i++){ if (!legOn(r[i])) continue; const a = pos(r[i-1]), b = pos(r[i]); if (a && b && (a[0]!==b[0] || a[1]!==b[1])) drawLeg(ctx, a, b, modeOf(r[i].transport), r[i].status!=="visited", acc); }
   const nights = cityNights(), done = new Set();
   r.forEach(p=>{ const q = pos(p); if (!q) return; const k = q.join(","); if (done.has(k)) return; done.add(k);
     const n = (nights[(p.city||ccName(p.cc)).toLowerCase()+"|"+p.cc]||{}).n||0, rad = p.home ? 11 : Math.min(16, 6 + Math.sqrt(n)*2.2);
-    ctx.beginPath(); ctx.arc(q[0], q[1], rad, 0, Math.PI*2); ctx.fillStyle = p.home ? "#ffffff" : p.status==="visited" ? "#d9d3ff" : "#07070c"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = p.home ? acc : "#b9b0ff"; ctx.stroke(); });
+    ctx.beginPath(); ctx.arc(q[0], q[1], rad, 0, Math.PI*2); ctx.fillStyle = p.home ? "#ffffff" : p.status==="visited" ? "#ffd6bd" : "#0d0b09"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = p.home ? acc : "#ffb27a"; ctx.stroke(); });
   ctx.restore();
   // stats and legend
   let y = mapY + mapH + (kind==="story" ? 110 : 90);
-  ctx.fillStyle = "#f4f2ff"; ctx.font = `600 56px ${font}`;
+  ctx.fillStyle = "#fff6ef"; ctx.font = `600 56px ${font}`;
   ctx.fillText(`${s.visited.size} countr${s.visited.size===1?"y":"ies"} · ${s.cities.size} cit${s.cities.size===1?"y":"ies"} · ${Math.round(s.km).toLocaleString()} km`, M, y);
-  y += 64; ctx.font = `400 30px ${font}`; ctx.fillStyle = "#a9a4c9";
+  y += 64; ctx.font = `400 30px ${font}`; ctx.fillStyle = "#c9b4a5";
   const tr = WORLD.trip && S.trips.find(t=>t.id===WORLD.trip); ctx.fillText([tr ? tr.name : "", s.nights ? s.nights+" nights away" : "", s.top ? "Most nights in "+s.top.name : ""].filter(Boolean).join(" · "), M, y);
   y += 62; let x = M; const used = MODES.filter(([k])=>!WORLD.off[k] && r.some((p,i)=>i && !p.brk && modeOf(p.transport)===k));
-  used.forEach(([k,l])=>{ drawLeg(ctx, [x, y-10], [x+54, y-10], k==="flight" ? "train" : k, false, acc); ctx.fillStyle = "#d6d2f0"; ctx.font = `400 28px ${font}`; ctx.fillText(l, x+68, y); x += 68 + ctx.measureText(l).width + 40; });
+  used.forEach(([k,l])=>{ drawLeg(ctx, [x, y-10], [x+54, y-10], k==="flight" ? "train" : k, false, acc); ctx.fillStyle = "#f0d9c9"; ctx.font = `400 28px ${font}`; ctx.fillText(l, x+68, y); x += 68 + ctx.measureText(l).width + 40; });
   ctx.fillStyle = "#6f6a8f"; ctx.font = `500 26px ${font}`; ctx.fillText("OneExchange", M, H-50);
   return c;
 }
@@ -2945,7 +2976,7 @@ function sharedDetail(id){
     const days = []; if (tr.start && tr.end) for (let d=tr.start; d<=tr.end && days.length<60; d=addDays(d,1)) days.push(d);
     const plans = SH.plans[id]||[];
     body = `<div class="list tl">${days.map((d,i)=>{ const its = plans.filter(p=>p.date===d).sort((a,b)=>(a.time||"99").localeCompare(b.time||"99"));
-      return `<div class="daygroup row between"><span>Day ${i+1} · ${fmtDW(d)}</span><button class="btn ghost sm" data-act="add" data-sec="sharedPlans" data-date="${esc(d)}">+ Add</button></div>${its.map(p=>`<button class="item" data-act="shEdit" data-sec="sharedPlans" data-id="${esc(p.id)}"><span class="time">${esc(p.time||"–")}</span><div class="main"><div class="t">${esc(p.title)}</div><div class="s">${esc([p.place,p.note,p.by?"added by "+p.by:""].filter(Boolean).join(" · "))}</div></div></button>`).join("")||`<div class="item static small muted">Nothing planned yet</div>`}`; }).join("")}</div>`;
+      return `<div class="daygroup row between"><span>Day ${i+1} · ${fmtDW(d)}</span><button class="btn ghost sm" data-act="add" data-sec="sharedPlans" data-date="${esc(d)}">Add</button></div>${its.map(p=>`<button class="item" data-act="shEdit" data-sec="sharedPlans" data-id="${esc(p.id)}"><span class="time">${esc(p.time||"–")}</span><div class="main"><div class="t">${esc(p.title)}</div><div class="s">${esc([p.place,p.note,p.by?"added by "+p.by:""].filter(Boolean).join(" · "))}</div></div></button>`).join("")||`<div class="item static small muted">Nothing planned yet</div>`}`; }).join("")}</div>`;
   }
   if (seg!=="plan") body = shMoney(id);
   const whoami = me && members.some(m=>sameName(m,me)) ? "" : `<div class="banner"><span>Which one is you?</span><span class="row">${members.map(m=>`<button class="chip" data-act="iam" data-n="${esc(m)}">${esc(m)}</button>`).join("")}<button class="chip" data-act="addMe">I'm not listed</button></span></div>`;
@@ -3080,7 +3111,7 @@ function ideasView(g){
     return `<div class="item static idea"><button class="vote${on?" on":""}" data-act="vote" data-id="${esc(i.id)}" aria-pressed="${on}" aria-label="${on?"Remove your vote for":"Vote for"} ${esc(i.title)}"><span class="up">▲</span><span class="num">${v}</span></button>
       <button class="main plain" data-act="shEdit" data-sec="sharedIdeas" data-id="${esc(i.id)}"><div class="t">${esc(i.title)}${n>1&&v>=n?' <span class="tag good">Everyone</span>':""}</div><div class="s">${esc([i.place, i.note, i.by?"from "+i.by:""].filter(Boolean).join(" · "))}</div></button>
       ${planned?'<span class="tag">Planned</span>':`<button class="btn sm" data-act="ideaPlan" data-id="${esc(i.id)}">Plan</button>`}</div>`; };
-  return `<section class="stack"><div class="sect-head"><h2>Ideas</h2><button class="btn ghost sm" data-act="add" data-sec="sharedIdeas">+ Add</button></div>
+  return `<section class="stack"><div class="sect-head"><h2>Ideas</h2><button class="btn ghost sm" data-act="add" data-sec="sharedIdeas">Add</button></div>
     ${list.length?`<div class="list">${list.map(row).join("")}</div>`:`<div class="empty">Places and things to do<br>Everyone on the trip can add ideas and vote</div>`}</section>`;
 }
 function othersRoutes(g, tr){
@@ -3089,6 +3120,49 @@ function othersRoutes(g, tr){
   const line = r => (r.stops||[]).map((p,i)=>(i ? `<span class="leg-mode">${tIcon(p.transport)||"→"}</span>` : "") + `<span>${esc(placeName(p))}</span>`).join("");
   return `<section class="stack"><h2>Everyone's route</h2><div class="list">${rs.map(([u,r])=>`<div class="item static"><div class="main"><div class="t">${esc(r.name||"A friend")}</div><div class="s route-s">${line(r)}</div></div>${mineEmpty && (r.stops||[]).some(p=>p.src==="stop")?`<button class="btn sm" data-act="copyRoute" data-id="${esc(tr.id)}" data-u="${esc(u)}">Same as mine</button>`:""}</div>`).join("")}</div></section>`;
 }
+
+/* ---------- the route builder in the new-trip form ----------
+   One row per stop: the city, its country (filled in from the city), the day you arrive and how you get there.
+   The trip leaves from wherever you are on its start date and ends wherever you'll be after it. */
+function routeRow(n){
+  return `<div class="stop-in" data-n="${n}"><div class="row between"><span class="small" style="font-weight:500">Stop ${n}</span>${n>1?`<button type="button" class="btn ghost sm" data-act="routeDel">Remove</button>`:""}</div>
+    <input class="r-city" type="text" placeholder="City" aria-label="Stop ${n} city" autocomplete="off">
+    <select class="r-cc" aria-label="Stop ${n} country">${COUNTRY_OPTS().map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join("")}</select>
+    <div class="r-two"><label class="small muted">Arrive<input class="r-date" type="date" aria-label="Stop ${n} arrival"></label>
+    <label class="small muted">Getting there<select class="r-by" aria-label="Stop ${n} getting there"><option value="">Not sure yet</option>${TRANSPORT.map(([k,i,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join("")}</select></label></div></div>`;
+}
+function routeField(){
+  return `<div class="field full route-f" id="f_route"><span class="small" style="font-weight:500;color:var(--fg2)">Where you're going</span><div class="stops-in">${routeRow(1)}</div>
+    <button type="button" class="btn sm" data-act="routeAdd" style="align-self:flex-start">Add another stop</button>
+    <span class="hint">You leave from wherever you are on the start date, and end up wherever you'll be after the trip</span></div>`;
+}
+function readRoute(){
+  return [...document.querySelectorAll("#f_route .stop-in")].map(r=>{ let city = r.querySelector(".r-city").value.trim(); const parts = city.split(",");
+    if (parts.length>1 && ccFromName(parts[parts.length-1])) city = parts.slice(0,-1).join(",").trim();   // "Amsterdam, Netherlands" keeps the city
+    return {city, cc:r.querySelector(".r-cc").value, date:r.querySelector(".r-date").value, by:r.querySelector(".r-by").value}; }).filter(r=>r.city||r.cc);
+}
+function routeAdd(){
+  const box = document.querySelector("#f_route .stops-in"); if (!box) return;
+  const rows = box.querySelectorAll(".stop-in"), last = rows[rows.length-1], end = (document.getElementById("f_end")||{}).value;
+  box.insertAdjacentHTML("beforeend", routeRow(rows.length+1));
+  const row = box.lastElementChild, prev = last && last.querySelector(".r-date").value;
+  if (prev) row.querySelector(".r-date").value = end && addDays(prev,2) > end ? end : addDays(prev,2);
+  searchSelects(box); row.querySelector(".r-city").focus();
+}
+function routeRenumber(){ document.querySelectorAll("#f_route .stop-in").forEach((r,i)=>{ r.dataset.n = i+1; r.querySelector(".small").textContent = "Stop "+(i+1); }); }
+// the first stop arrives on the start date unless you change it
+document.addEventListener("change", e=>{ if (e.target.id!=="f_start") return; const d = document.querySelector("#f_route .stop-in .r-date"); if (d && !d.dataset.set) d.value = e.target.value; });
+document.addEventListener("input", e=>{ if (e.target.classList && e.target.classList.contains("r-date")) e.target.dataset.set = "1"; });
+// typing a city fills in its country: a known country name, a place looked up before, or OpenStreetMap
+document.addEventListener("change", async e=>{
+  const c = e.target; if (!c.classList || !c.classList.contains("r-city")) return;
+  const row = c.closest(".stop-in"), sel = row.querySelector(".r-cc"), city = c.value.trim(); if (!city || sel.value) return;
+  const set = cc => { if (!cc || sel.value) return; if (sel._all && ![...sel.options].some(o=>o.value===cc)) sel.replaceChildren(...sel._all.map(o=>o.cloneNode(true))); sel.value = cc; const q = row.querySelector(".sel-q"); if (q) q.value = ""; };
+  const known = ccFromName(city.split(",").pop()) || GEO["cc:"+city];
+  if (known) return set(known);
+  try { const j = await (await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&accept-language=en&q="+encodeURIComponent(city))).json();
+    const cc = j && j[0] && j[0].address && (j[0].address.country_code||"").toUpperCase(); if (cc){ GEO["cc:"+city] = cc; try { localStorage.setItem("xc.geo", JSON.stringify(GEO)); } catch(e){} set(cc); } } catch(e){}
+});
 
 /* ---------- travel days, bookings, entry, weather, calendar file, recap ---------- */
 // Home on a day you travel: what leaves today and where you sleep tonight
@@ -3306,96 +3380,6 @@ function applyPulse(){
 }
 
 /* ---------- render + events ---------- */
-/* ---------- Effects: ShaderGradient (ruucm/shadergradient) and Liquid Glass JS (dashersw/liquid-glass-js) ----------
-   Both are vendored under vendor/ and load lazily after the page is up, so the app opens just as fast.
-   Without WebGL, or with reduced motion, the plain CSS versions stay. */
-const FX = { scripts:{} };
-FX.webgl = (()=>{ try { return !!document.createElement("canvas").getContext("webgl"); } catch(e){ return false; } })();
-function loadScript(src){
-  return FX.scripts[src] = FX.scripts[src] || new Promise((ok,no)=>{ const el=document.createElement("script"); el.src=src; el.onload=ok; el.onerror=no; document.head.appendChild(el); });
-}
-// A slow lavender wave, tuned from the "Universe" preset
-const GRADIENT = {type:"waterPlane", animate:"on", uTime:0.2, uSpeed:0.12, uStrength:2.4, uDensity:1.1, uFrequency:5.5, uAmplitude:0,
-  color1:"#5e6ad2", color2:"#828fff", color3:"#010102", brightness:0.9, lightType:"3d", grain:"off", reflection:0.1,
-  cAzimuthAngle:180, cPolarAngle:115, cDistance:3.9, cameraZoom:1, positionX:-0.5, positionY:0.1, positionZ:0,
-  rotationX:0, rotationY:0, rotationZ:235, shader:"defaults", wireframe:false};
-function placeGradient(){
-  if (!FX.webgl) return;
-  const slot = document.querySelector(".hero, .gate-bg");
-  if (!FX.sgHost){ FX.sgHost = document.createElement("div"); FX.sgHost.className = "sg-host"; FX.sgHost.setAttribute("aria-hidden","true"); }
-  const host = FX.sgHost, live = !!slot;
-  if (slot && host.parentElement !== slot) slot.prepend(host);   // moving the node keeps the WebGL canvas alive across re-renders
-  if (!slot && host.parentElement) host.remove();
-  const animate = live && MOTION() && !document.hidden ? "on" : "off";
-  if (FX.sg){ if (FX.sgAnim !== animate){ FX.sgAnim = animate; FX.sg.update({animate}); } return; }
-  if (!slot || FX.sgLoading) return;
-  FX.sgLoading = loadScript("vendor/shadergradient/shadergradient.js").then(()=>{
-    FX.sgAnim = animate; FX.sg = window.OXGradient.mount(host, Object.assign({}, GRADIENT, {animate}));
-    setTimeout(()=>host.classList.add("on"), 120);
-  }).catch(()=>{});
-}
-document.addEventListener("visibilitychange", ()=>placeGradient());
-
-// Liquid glass tab bar: a WebGL glass surface that refracts the page under it.
-// The library samples a picture of the page, so the picture is retaken (off the main path, when idle) after the page changes.
-function glassCapture(){
-  return html2canvas(document.body, {scale:1, useCORS:true, allowTaint:false, backgroundColor:"#010102", logging:false,
-    // the copy lays the whole page out at full height, so the snapshot covers everything and the glass follows #app's scroll
-    onclone: d => { d.documentElement.classList.add("snap"); const a = d.getElementById("app"); if (a) a.scrollTop = 0; },
-    ignoreElements: el => el.matches && el.matches("nav.tabs,.glass-container,.toast,.scrim,.sg-host,.leaflet-container")});
-}
-function setupGlassBar(){
-  if (!FX.webgl || FX.barLoading) return;
-  FX.barLoading = loadScript("vendor/liquid-glass/html2canvas.min.js").then(()=>loadScript("vendor/liquid-glass/container.js")).then(()=>{
-    /* global Container */
-    Container.prototype.capturePageSnapshot = function(){
-      glassCapture().then(snap=>{
-        Container.pageSnapshot = snap; Container.isCapturing = false;
-        const waiting = Container.waitingForSnapshot.splice(0);
-        waiting.forEach(c=>{ if (!c.webglInitialized) c.initWebGL(); });
-      }).catch(()=>{ Container.isCapturing = false; Container.waitingForSnapshot = []; });
-    };
-    window.glassControls = Object.assign({blurRadius:14, rimIntensity:0.06}, window.glassControls);   // frostier than the demo so tab labels stay readable
-    const nav = document.querySelector("nav.tabs");
-    const bar = new Container({type:"rounded", borderRadius:0.01, tintOpacity:0.35});
-    bar.element.classList.add("lg-bar"); bar.element.setAttribute("aria-hidden","true");
-    bar.canvas.style.boxShadow = "none";
-    nav.prepend(bar.element); nav.classList.add("lg");
-    bar.updateSizeFromDOM();
-    FX.bar = bar;
-    addEventListener("resize", ()=>{ bar.updateSizeFromDOM(); refreshGlass(); });
-  }).catch(()=>{});
-}
-FX.lastInput = 0;
-["pointerdown","touchstart","scroll","keydown"].forEach(t=>addEventListener(t, ()=>{ FX.lastInput = performance.now(); }, {passive:true}));
-function refreshGlass(){
-  if (!FX.bar) return;
-  clearTimeout(FX.glassT);
-  FX.glassT = setTimeout(()=>{
-    const idle = window.requestIdleCallback || (f=>setTimeout(f,1));
-    idle(()=>{
-      // retaking the picture takes a few hundred ms, so wait until the person has stopped touching and scrolling
-      if (document.body.classList.contains("staged") || document.documentElement.dataset.vt || performance.now()-FX.lastInput < 1200) return refreshGlass();
-      glassCapture().then(snap=>{
-        const b = FX.bar, r = b.gl_refs, gl = r.gl;
-        Container.pageSnapshot = snap;
-        if (!gl || !r.texture) return;
-        gl.bindTexture(gl.TEXTURE_2D, r.texture);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, snap);
-        gl.uniform2f(r.textureSizeLoc, snap.width, snap.height);
-        gl.uniform1f(r.pageHeightLoc, SC().scrollHeight);
-        gl.uniform1f(r.viewportHeightLoc, innerHeight);
-        b.render && b.render();
-      }).catch(()=>{});
-    });
-  }, 900);
-}
-function effects(){
-  placeGradient();
-  if (!FX.bar && !document.querySelector("nav.tabs").hidden) setTimeout(setupGlassBar, 600);
-  refreshGlass();
-}
-
 const SCROLL = {key:null, mem:{}};
 function viewKey(){
   const t = ui.tab;
@@ -3415,7 +3399,7 @@ function slide(back){
 function render(){
   const gated = !["in","local","offline"].includes(AUTH.state) && !(AUTH.state==="loading" && localOwner());
   document.querySelector("nav.tabs").hidden = gated;
-  if (gated){ document.getElementById("app").innerHTML = viewGate(); placeGradient(); return; }
+  if (gated){ document.getElementById("app").innerHTML = viewGate(); return; }
   if (AUTH.state==="in" && AUTH.unameLoaded && !AUTH.username){ document.querySelector("nav.tabs").hidden = true; document.getElementById("app").innerHTML = viewPickName(); paintName(); return; }
   renderTabs();
   const v = {home:viewHome, money:viewMoney, travel:viewTravel, school:viewSchool, more:viewMore}[ui.tab] || viewHome;
@@ -3430,7 +3414,6 @@ function render(){
   if (ui.tab==="more" && ui.more==="map") mountMap();
   if (ui.tab==="travel" && ui.travelSeg==="world") mountWorld();
   if (ui.flash) applyPulse();
-  effects();
 }
 document.addEventListener("click", ev=>{
   const el = ev.target.closest("[data-act]"); if (!el) return;
@@ -3566,6 +3549,7 @@ function act(a, ds, el, ev){
     case "notifyOn": enableNotify(); break;
     case "notifyOff": S.settings.notify = false; save("settings"); toast("Notifications off"); break;
     case "ratesNow": refreshRates(true); break;
+    case "fxOpen": ui.fxOpen = !ui.fxOpen; render(); if (ui.fxOpen){ const el = document.getElementById("fx_amt")||document.getElementById("fx_manual"); if (el) el.focus(); } break;
     case "fxManual": { const inp = document.getElementById("fx_manual"), v = Number(String(inp && inp.value || "").replace(",",".")); if (!(v>0)){ toast("Type how many SGD one "+ds.c+" is"); break; } S.settings.rates[ds.c] = v; S.settings.manualRates = Object.assign({}, S.settings.manualRates, {[ds.c]:true}); save("settings"); toast("Rate saved"); break; }
     case "autoRates": S.settings.autoRates = el.checked; save("settings"); if (el.checked) refreshRates(true); break;
     case "wMode": WORLD.off[ds.k] = !WORLD.off[ds.k]; el.setAttribute("aria-pressed", String(!WORLD.off[ds.k])); drawWorld(); break;
@@ -3574,6 +3558,8 @@ function act(a, ds, el, ev){
     case "poster": savePoster(ds.k); break;
     case "paste": ui.paste = !ui.paste; render(); if (ui.paste){ const el = document.getElementById("paste_txt"); if (el) el.focus(); } break;
     case "pasteGo": pasteGo(); break;
+    case "routeAdd": routeAdd(); break;
+    case "routeDel": { const r = el.closest(".stop-in"); if (r) r.remove(); routeRenumber(); break; }
     case "ics": downloadIcs(); break;
     case "recapMap": ui.tab = "travel"; ui.travelSeg = "world"; ui.openTrip = null; render(); break;
     case "mapKind": MAP.show[ds.k] = !MAP.show[ds.k]; render(); break;
