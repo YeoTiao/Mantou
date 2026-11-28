@@ -784,13 +784,24 @@ function monthCard(){
     ${B?`<div class="stackbar"><i style="width:${(Math.min(1,sp.total/B)*100).toFixed(1)}%;background:${over?"var(--bad)":"var(--accent)"}"></i><i class="soft" style="width:${(Math.max(0,Math.min(1-sp.total/B, dueSum/B))*100).toFixed(1)}%"></i></div>`:""}
     <div class="row between small muted"><span>${foot}</span><span>${left} day${left===1?"":"s"} left</span></div></button>`;
 }
+// Tapping a category: this month opens its expenses, the semester opens its trend in Insights
+const catLink = c => (ui.mCatP||"month")==="month" ? `data-act="mScreen" data-k="expenses" data-view="month" data-f="cat:${esc(c)}"` : `data-act="mScreen" data-k="insights" data-cat="${esc(c)}"`;
+// A ring chart: one arc per category, a small gap between them, the total in the middle
+function donut(rows, cur, label){
+  const tot = rows.reduce((s,[,v])=>s+v,0), R = 52, C = 2*Math.PI*R, gap = rows.length>1 ? 2.5 : 0; let at = 0;
+  const arcs = rows.map(([c,v])=>{ const len = Math.max(0.5, v/tot*C - gap), o = at; at += v/tot*C;
+    return `<circle class="arc" cx="64" cy="64" r="${R}" fill="none" stroke="${esc(catColor(c))}" stroke-width="16" stroke-dasharray="${len.toFixed(2)} ${(C-len).toFixed(2)}" stroke-dashoffset="${(-o).toFixed(2)}" ${catLink(c)}><title>${esc(c)} ${cash(v, cur, 0)}</title></circle>`; }).join("");
+  return `<div class="donut"><svg viewBox="0 0 128 128" role="img" aria-label="${esc(label)}"><g transform="rotate(-90 64 64)"><circle cx="64" cy="64" r="${R}" fill="none" stroke="var(--sunk)" stroke-width="16"/>${arcs}</g></svg>
+    <div class="donut-c"><span class="num">${cash(tot, cur, 0)}</span><span class="small muted">${esc(label)}</span></div></div>`;
+}
 function whereCard(){
-  const cur = L(), p = ui.mCatP || "month", rows = whereItWent(p, cur), tot = rows.reduce((s,[,v])=>s+v,0);
-  const seg = `<div class="seg mini" role="group" aria-label="Period">${[["month",new Date().toLocaleDateString("en-GB",{month:"long"})],["sem","Semester"]].map(([k,l])=>`<button data-act="mCatP" data-k="${k}" aria-pressed="${p===k}">${esc(l)}</button>`).join("")}</div>`;
-  return `<div class="card stack"><div class="row between"><h3>Where it went</h3>${seg}</div>
-    ${rows.length ? `<div class="stackbar seg-bar" role="img" aria-label="Spending by category">${rows.map(([c,v])=>`<i style="flex:${v.toFixed(2)} 0 0;background:${esc(catColor(c))}"></i>`).join("")}</div>
-    <div class="stack" style="gap:8px">${rows.map(([c,v])=>`<button class="where-row" data-act="mScreen" data-k="expenses" data-view="month" data-f="cat:${esc(c)}"><span class="dot" style="background:${esc(catColor(c))}"></span><span class="n">${esc(c)}</span><span class="muted small num">${Math.round(v/tot*100)}%</span><span class="num">${cash(v, cur, 0)}</span></button>`).join("")}</div>
-    <div class="row between small total"><span class="muted">Total</span><span class="num" style="font-weight:500">${cash(tot, cur, 0)}</span></div>` : `<div class="small muted">Nothing logged ${p==="month"?"this month":"yet"}</div>`}</div>`;
+  const cur = L(), p = ui.mCatP || "month", rows = whereItWent(p, cur), tot = rows.reduce((s,[,v])=>s+v,0), mname = new Date().toLocaleDateString("en-GB",{month:"long"});
+  const seg = `<div class="seg mini" role="group" aria-label="Period">${[["month",mname],["sem","Semester"]].map(([k,l])=>`<button data-act="mCatP" data-k="${k}" aria-pressed="${p===k}">${esc(l)}</button>`).join("")}</div>`;
+  return `<div class="card stack where-card"><div class="row between"><h3>Where it went</h3>${seg}</div>
+    ${rows.length ? `<div class="where-body">${donut(rows, cur, p==="month" ? mname : "Semester")}
+    <div class="stack where-list">${rows.slice(0,6).map(([c,v])=>`<button class="where-row" ${catLink(c)}><span class="dot" style="background:${esc(catColor(c))}"></span><span class="n">${esc(c)}</span><span class="muted small num">${Math.round(v/tot*100)}%</span><span class="num">${cash(v, cur, 0)}</span></button>`).join("")}
+      ${rows.length>6 ? `<div class="small muted">${rows.length-6} more in Insights</div>` : ""}</div></div>
+    <button class="btn sm insights-link" data-act="mScreen" data-k="insights">Month by month</button>` : `<div class="small muted">Nothing logged ${p==="month"?"this month":"yet"}</div>`}</div>`;
 }
 function comingUp(){
   const t = today(), lim = addDays(t, 31), out = [];
@@ -803,13 +814,14 @@ function comingUp(){
 }
 function viewMoneyDash(){
   const cur = L(), t = today(), o = owedSummary(cur);
-  const wk = weekStart(t), weekSpend = S.expenses.filter(e=>e.date>=wk && e.date<=addDays(wk,6)).reduce((s,e)=>s+myShareIn(e,cur),0);
+  const wk = weekStart(t), weekSpend = S.expenses.filter(e=>e.date>=wk && e.date<=addDays(wk,6) && kindOf(e)!=="pre").reduce((s,e)=>s+myShareIn(e,cur),0);
   const near = limitRows(t.slice(0,7), cur).filter(x=>x.p>=0.8).length, ngroups = SH.trips.length;
   const groupsRow = (o.owed||o.owe) ? `<button class="card row between plain-card" data-act="mScreen" data-k="groups"><span>Friends owe you <b class="num" style="color:var(--good-ink)">${cash(o.owed, cur, 0)}</b></span><span>You owe <b class="num" style="color:var(--bad)">${cash(o.owe, cur, 0)}</b></span></button>` : "";
   return topBar("Money") + examplesBanner() + safeCard() + potCard() + monthCard() + whereCard() + comingUp() + groupsRow +
     `<div class="doors">
       <button class="tile" data-act="mScreen" data-k="expenses"><span>Expenses</span><span class="small muted num">${cash(weekSpend, cur, 0)} this week</span></button>
       <button class="tile" data-act="mScreen" data-k="groups"><span>Groups</span><span class="small muted">${ngroups ? ngroups+" group"+(ngroups===1?"":"s") : "Split bills"}</span></button>
+      <button class="tile" data-act="mScreen" data-k="insights"><span>Insights</span><span class="small muted">Month by month</span></button>
       <button class="tile" data-act="mScreen" data-k="budgets"><span>Budgets</span><span class="small" style="color:${near?"var(--warn)":"var(--muted)"}">${near ? near+" near limit" : "Pot, bills, limits"}</span></button>
     </div>`;
 }
@@ -846,7 +858,31 @@ function listByDay(ex){
   ex.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"") || (b.createdAt||0)-(a.createdAt||0)).forEach(e=>{ if (e.date!==last){ rows += `<div class="daygroup">${fmtDW(e.date)}</div>`; last = e.date; } rows += expRow(e); });
   return `<div class="list">${rows}</div>`;
 }
-const stepper = (label, aria) => `<div class="row between stepper"><button class="btn ghost sm" data-act="mStep" data-d="-1" aria-label="Previous ${aria}">${I.back}</button><h2>${esc(label)}</h2><button class="btn ghost sm" data-act="mStep" data-d="1" aria-label="Next ${aria}">${I.next}</button></div>`;
+// The title opens a picker to jump to any month, week or day; Today shows when you're somewhere else
+function stepper(label, aria){
+  const v = ui.mView || "day", d = ui.mDate || today(), t = today();
+  const here = v==="day" ? d===t : v==="week" ? weekStart(d)===weekStart(t) : d.slice(0,7)===t.slice(0,7);
+  return `<div class="row between stepper"><button class="btn ghost sm" data-act="mStep" data-d="-1" aria-label="Previous ${aria}">${I.back}</button>
+    <button class="step-title" data-act="mPick" aria-expanded="${!!ui.mPick}"><h2>${esc(label)}</h2><svg class="ic sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <span class="row" style="gap:4px">${here ? "" : `<button class="chip" data-act="mToday">Today</button>`}<button class="btn ghost sm" data-act="mStep" data-d="1" aria-label="Next ${aria}">${I.next}</button></span></div>${ui.mPick ? periodPicker() : ""}`;
+}
+// Months of the exchange (and any month with spending) to tap, or a calendar to pick a day or week
+function periodPicker(){
+  const v = ui.mView || "day", d = ui.mDate || today(), t = today(), st = S.settings;
+  if (v==="month" || v==="cal"){
+    const set = new Set(S.expenses.map(e=>(e.date||"").slice(0,7)).filter(Boolean)); set.add(t.slice(0,7));
+    if (st.start && st.end){ let m = st.start.slice(0,7); while (m <= st.end.slice(0,7)){ set.add(m); m = addMonth(m+"-01", 1).slice(0,7); } }
+    const months = [...set].sort(), years = [...new Set(months.map(m=>m.slice(0,4)))];
+    return `<div class="card picker stack">${years.map(y=>`<div class="stack" style="gap:6px"><div class="small muted">${y}</div><div class="pick-grid">${months.filter(m=>m.startsWith(y)).map(m=>{ const n = monthExpenses(m).length;
+      return `<button class="pick${m===d.slice(0,7)?" on":""}${m===t.slice(0,7)?" now":""}" data-act="mPickTo" data-d="${m}-01"><b>${new Date(m+"-01T00:00").toLocaleDateString("en-GB",{month:"short"})}</b><span class="small muted">${n ? n+" logged" : ""}</span></button>`; }).join("")}</div></div>`).join("")}</div>`;
+  }
+  const pm = ui.mPickM || d.slice(0,7), first = dowIdx(pm+"-01"), n = dim(pm), ws = v==="week" ? weekStart(d) : null;
+  let cells = ""; for (let i=0;i<first;i++) cells += `<span></span>`;
+  for (let i=1;i<=n;i++){ const ds = pm+"-"+pad(i), on = v==="week" ? ds>=ws && ds<=addDays(ws,6) : ds===d, has = S.expenses.some(e=>e.date===ds && !e.settle);
+    cells += `<button class="pday${on?" on":""}${ds===t?" now":""}" data-act="mPickTo" data-d="${ds}">${i}${has?"<i></i>":""}</button>`; }
+  return `<div class="card picker stack"><div class="row between"><button class="btn ghost sm" data-act="mPickM" data-d="-1" aria-label="Previous month">${I.back}</button><b>${new Date(pm+"-01T00:00").toLocaleDateString("en-GB",{month:"long",year:"numeric"})}</b><button class="btn ghost sm" data-act="mPickM" data-d="1" aria-label="Next month">${I.next}</button></div>
+    <div class="pcal">${DAYS.map(x=>`<span class="dh">${x.slice(0,1)}</span>`).join("")}${cells}</div></div>`;
+}
 function expBody(){
   const cur = L(), v = ui.mView || "day", d = ui.mDate || today(), ok = expFilter(), t = today();
   const sum = list => list.reduce((s,e)=>s+myShareIn(e,cur),0);
@@ -859,8 +895,9 @@ function expBody(){
   }
   if (v==="week"){
     const ws = weekStart(d), days = [...Array(7)].map((_,i)=>addDays(ws,i)), per = days.map(x=>sum(S.expenses.filter(e=>e.date===x && ok(e)))), tot = per.reduce((a,b)=>a+b,0);
-    const allow = B ? B/dim(d.slice(0,7)) : 0, max = Math.max(allow*1.4, ...per, 1);
-    const bars = days.map((x,i)=>`<button class="wbar" data-act="mDay" data-d="${x}" aria-label="${fmtDW(x)}, ${cash(per[i],cur,0)}"><span class="small muted num">${per[i]?cash(per[i],cur,0):""}</span><i style="height:${Math.max(2,per[i]/max*120).toFixed(0)}px;${per[i]>allow&&allow?"":"opacity:.5;"}${x===t?"box-shadow:0 0 0 1.5px var(--fg);":""}"></i></button>`).join("");
+    // each day's budget comes from its own month, so a week across two months is right
+    const allows = days.map(x=>B ? B/dim(x.slice(0,7)) : 0), allow = allows.reduce((a,b)=>a+b,0)/7, max = Math.max(allow*1.4, ...per, 1);
+    const bars = days.map((x,i)=>`<button class="wbar" data-act="mDay" data-d="${x}" aria-label="${fmtDW(x)}, ${cash(per[i],cur,0)}"><span class="small muted num">${per[i]?cash(per[i],cur,0):""}</span><i style="height:${Math.max(2,per[i]/max*120).toFixed(0)}px;${per[i]>allows[i]&&allows[i]?"":"opacity:.5;"}${x===t?"box-shadow:0 0 0 1.5px var(--fg);":""}"></i></button>`).join("");
     const ex = S.expenses.filter(e=>e.date>=ws && e.date<=days[6] && ok(e));
     return stepper(`${fmtD(ws)} to ${fmtD(days[6])}`, "week") + `<div class="card stack"><div class="row between" style="align-items:baseline"><span class="big num">${cash(tot, cur, 0)}</span><span class="small muted num">${cash(tot/7, cur, 0)} a day</span></div>
       <div class="wchart">${allow?`<span class="wline" style="bottom:${(allow/max*120).toFixed(0)}px"></span>`:""}${bars}</div>
@@ -901,7 +938,7 @@ function viewMoneyExpenses(){
     `<div class="seg" role="group" aria-label="View">${[["day","Day"],["week","Week"],["month","Month"],["cal","Calendar"]].map(([k,l])=>`<button data-act="mView" data-k="${k}" aria-pressed="${v===k}">${l}</button>`).join("")}</div>
     <div class="row" style="flex-wrap:nowrap"><label class="sr" for="mq">Search expenses</label><input id="mq" class="search" type="search" placeholder="Search" value="${esc(ui.mq||"")}" autocomplete="off"><button class="btn sq" data-act="mExport" aria-label="Export as CSV">${svg("download")}</button></div>
     <div class="chips">${chips.map(([k,l])=>`<button class="chip" data-act="mFilter" data-k="${esc(k)}" aria-pressed="${f===k}">${esc(l)}</button>`).join("")}</div>
-    <div id="mRes" class="stack">${expBody()}</div>`;
+    <div id="mRes" class="stack" data-swipe="period">${expBody()}</div>`;
 }
 function exportCsv(){
   const v = ui.mView || "day", d = ui.mDate || today(), ok = expFilter();
@@ -1222,9 +1259,55 @@ function qDelete(){
   ui.lastDeleted = rec; toast("Expense deleted", "del:"+rec.id);
 }
 
+/* ---------- Money: insights (month by month, by category) ---------- */
+// Your spending per month and category (trips and group bills included, before-you-left on its own)
+function monthlyByCat(cur){
+  const by = {}, pre = {}, add = (m, c, v) => { (by[m] = by[m] || {})[c] = (by[m][c]||0) + v; };
+  S.expenses.forEach(e=>{ if (e.settle || !e.date) return; const v = myShareIn(e, cur), c = catName(e.cat); if (kindOf(e)==="pre"){ pre[c] = (pre[c]||0)+v; return; } add(e.date.slice(0,7), c, v); });
+  sharedMine().forEach(x=>{ if (x.date) add(x.date.slice(0,7), catName(x.cat||"Travel"), conv(x.share, H(), cur)); });
+  return {by, pre};
+}
+function insightMonths(by){
+  const st = S.settings, t = today().slice(0,7), have = Object.keys(by).sort();
+  let a = st.start ? st.start.slice(0,7) : (have[0] || t), z = t;
+  if (have.length){ if (have[0] < a) a = have[0]; if (have[have.length-1] > z) z = have[have.length-1]; }
+  if (st.end && z > st.end.slice(0,7) && !(have.length && have[have.length-1] > st.end.slice(0,7))) z = st.end.slice(0,7);
+  if (a > z) a = z;
+  const out = []; let m = a; while (m <= z && out.length < 36){ out.push(m); m = addMonth(m+"-01", 1).slice(0,7); }
+  return out;
+}
+const mShort = m => new Date(m+"-01T00:00").toLocaleDateString("en-GB",{month:"short"});
+const mLong = m => new Date(m+"-01T00:00").toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+function viewMoneyInsights(){
+  const cur = ui.iCur || L(), cat = ui.iCat, {by, pre} = monthlyByCat(cur), months = insightMonths(by), t = today().slice(0,7);
+  const val = m => cat ? ((by[m]||{})[cat]||0) : Object.values(by[m]||{}).reduce((s,v)=>s+v,0);
+  const preTot = cat ? (pre[cat]||0) : Object.values(pre).reduce((s,v)=>s+v,0);
+  const sel = ui.iMonth && months.includes(ui.iMonth) ? ui.iMonth : (months.includes(t) ? t : months[months.length-1]);
+  const used = [...new Set(Object.values(by).flatMap(o=>Object.keys(o)).concat(Object.keys(pre)))].sort((a,b)=>(CATS.indexOf(a)+1||99)-(CATS.indexOf(b)+1||99));
+  const lim = cat && CAT_LIMITS()[cat] ? conv(CAT_LIMITS()[cat], S.settings.limitsCur||L(), cur) : 0;
+  const max = Math.max(1, lim*1.15, ...months.map(val));
+  const order = used.slice().reverse();
+  const cols = months.map(m=>{ const o = by[m]||{}, tot = val(m);
+    const segs = cat ? (tot ? `<i style="height:${(tot/max*100).toFixed(2)}%;background:${esc(catColor(cat))}"></i>` : "") : order.filter(c=>o[c]>0).map(c=>`<i style="height:${(o[c]/max*100).toFixed(2)}%;background:${esc(catColor(c))}"></i>`).join("");
+    return `<button class="mcol${m===sel?" on":""}${m>t?" future":""}" data-act="iMonth" data-k="${m}" aria-label="${esc(mLong(m))}, ${cash(tot, cur, 0)}"><span class="v num">${tot ? cash(tot, cur, 0) : ""}</span><span class="bar">${segs}</span><span class="m">${mShort(m)}</span></button>`; }).join("");
+  const past = months.filter(m=>m<=t && val(m)>0), avg = past.length ? past.reduce((s,m)=>s+val(m),0)/past.length : 0;
+  const curSeg = `<div class="seg mini" role="group" aria-label="Currency">${[...new Set([L(), H()])].map(c=>`<button data-act="iCur" data-k="${c}" aria-pressed="${cur===c}">${c}</button>`).join("")}</div>`;
+  const chips = `<div class="chips" role="group" aria-label="Category"><button class="chip" data-act="iCat" data-k="" aria-pressed="${!cat}">All</button>${used.map(c=>`<button class="chip" data-act="iCat" data-k="${esc(c)}" aria-pressed="${cat===c}"><span class="dot" style="background:${esc(catColor(c))}"></span>${esc(c)}</button>`).join("")}</div>`;
+  const chart = `<div class="card stack"><div class="row between" style="align-items:baseline"><div><div class="big num">${cash(avg, cur, 0)}</div><div class="small muted">${cat ? esc(cat)+" a month on average" : "A month on average"}</div></div>${curSeg}</div>
+    <div class="mchart" style="--n:${months.length}">${lim ? `<span class="wline" style="bottom:${(20 + lim/max*180).toFixed(1)}px"></span>` : ""}${cols}</div>
+    ${lim ? `<div class="small muted">The line is your ${cash(lim, cur, 0)} limit</div>` : ""}${preTot ? `<div class="small muted num">Before you left ${cash(preTot, cur, 0)}, not in the chart</div>` : ""}</div>`;
+  // the month you tapped: what it went on, and the change from the month before
+  const prev = months[months.indexOf(sel)-1], o = by[sel]||{}, po = prev ? by[prev]||{} : {}, tot = val(sel), ptot = prev ? val(prev) : 0;
+  const delta = (a, b) => { if (!b) return ""; const d = (a-b)/b; if (Math.abs(d) < 0.005) return `<span class="small muted">same</span>`; return `<span class="small num" style="color:${d>0?"var(--bad)":"var(--good-ink)"}">${d>0?"+":"−"}${Math.round(Math.abs(d)*100)}%</span>`; };
+  const rows = Object.entries(o).filter(([c,v])=>v>0.005 && (!cat || c===cat)).sort((a,b)=>b[1]-a[1]);
+  const detail = `<section class="stack"><div class="sect-head"><h2>${esc(mLong(sel))}</h2><span class="row" style="gap:8px"><span class="num">${cash(tot, cur, 0)}</span>${delta(tot, ptot)}</span></div>
+    ${rows.length ? `<div class="list">${rows.map(([c,v])=>`<button class="item" data-act="mScreen" data-k="expenses" data-view="month" data-f="cat:${esc(c)}" data-date="${sel}-01"><span class="dot" style="background:${esc(catColor(c))}"></span><div class="main"><div class="t">${esc(c)}</div><div class="s">${tot ? Math.round(v/tot*100)+"% of the month" : ""}${prev && po[c] ? " · "+cash(po[c], cur, 0)+" in "+mShort(prev) : ""}</div></div><div class="r num"><div>${cash(v, cur, 0)}</div>${delta(v, po[c]||0)}</div></button>`).join("")}</div>` : `<div class="empty">Nothing logged in ${esc(mLong(sel))}</div>`}</section>`;
+  return topBar("Insights", backBtn()) + chips + chart + detail;
+}
+
 function viewMoney(){
   if (ui.mScreen!=="group" && ui.tab==="money" && SH.open && ui.mGroup===SH.open) SH.open = null;
-  const v = {expenses:viewMoneyExpenses, groups:viewMoneyGroups, group:viewMoneyGroup, budgets:viewMoneyBudgets}[ui.mScreen];
+  const v = {expenses:viewMoneyExpenses, groups:viewMoneyGroups, group:viewMoneyGroup, budgets:viewMoneyBudgets, insights:viewMoneyInsights}[ui.mScreen];
   return v ? v() : viewMoneyDash();
 }
 
@@ -2297,6 +2380,16 @@ function rbRelease(){
 }
 document.addEventListener("touchend", rbRelease); document.addEventListener("touchcancel", rbRelease);
 
+// Swipe left or right on the expenses list to go to the next or previous day, week or month
+const PS = {on:false, x0:0, y0:0};
+document.addEventListener("touchstart", e=>{ PS.on = false; const t = e.touches[0]; if (e.touches.length!==1 || sheet || !e.target.closest('[data-swipe="period"]') || t.clientX < 30) return; Object.assign(PS, {on:true, x0:t.clientX, y0:t.clientY}); }, {passive:true});
+document.addEventListener("touchend", e=>{
+  if (!PS.on) return; PS.on = false; const t = e.changedTouches[0], dx = t.clientX - PS.x0, dy = t.clientY - PS.y0;
+  if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx)*0.6) return;
+  act("mStep", {d: dx < 0 ? "1" : "-1"});
+  const r = document.getElementById("mRes"); if (r && MOTION()) r.animate([{transform:`translateX(${dx<0?24:-24}px)`, opacity:.3}, {transform:"none", opacity:1}], {duration:260, easing:EASE});
+});
+
 // Swipe back: on a Money sub-screen, drag from the left edge to go back, like iOS
 const SW = {on:false, x0:0, y0:0, dx:0, go:false};
 const swipeBackTo = () => ui.tab==="money" && ui.mScreen ? (ui.mScreen==="group" ? "groups" : "dash") : null;
@@ -2473,10 +2566,10 @@ function act(a, ds, el, ev){
     case "undoAdd": { const id = ds.id;
       if (id.startsWith("del:")){ const r = ui.lastDeleted; ui.toast = null; ui.toastUndo = null; renderToast(); if (r && "del:"+r.id===id && !S.expenses.some(e=>e.id===r.id)){ S.expenses.push(r); ui.lastDeleted = null; save("expenses"); toast("Expense restored"); } break; }
       if (id.startsWith("g:")){ const [, gid, eid] = id.split(":"); ui.toast = null; ui.toastUndo = null; renderToast(); shWrite("sharedExp", gid, {id:eid}, true); break; } gsTomb("expenses", id); S.expenses = S.expenses.filter(e=>e.id!==id); ui.toast = null; ui.toastUndo = null; renderToast(); save("expenses"); break; }
-    case "mScreen": { const back = ds.k==="dash" || ds.k==="groups" && ui.mScreen==="group"; ui.mScreen = ds.k==="dash" ? null : ds.k; if (ds.view) ui.mView = ds.view; if (ds.k==="expenses"){ ui.mf = ds.f || "all"; ui.mDate = today(); ui.mSel = null; }
+    case "mScreen": { const back = ds.k==="dash" || ds.k==="groups" && ui.mScreen==="group"; ui.mScreen = ds.k==="dash" ? null : ds.k; if (ds.view) ui.mView = ds.view; if (ds.k==="expenses"){ ui.mf = ds.f || "all"; ui.mDate = ds.date || today(); ui.mSel = null; ui.mPick = false; } if (ds.k==="insights"){ ui.iCat = ds.cat || null; ui.iMonth = null; }
       if (!back) freshScreen(); render(); slide(back); break; }
-    case "mView": ui.mView = ds.k; render(); break;
-    case "mStep": { const d = ui.mDate || today(), n = Number(ds.d), v = ui.mView || "day";
+    case "mView": ui.mView = ds.k; ui.mPick = false; render(); break;
+    case "mStep": { ui.mPick = false; const d = ui.mDate || today(), n = Number(ds.d), v = ui.mView || "day";
       if (v==="day") ui.mDate = addDays(d, n); else if (v==="week") ui.mDate = addDays(d, 7*n);
       else { const [y,m] = d.split("-").map(Number), x = new Date(y, m-1+n, 1); ui.mDate = x.getFullYear()+"-"+pad(x.getMonth()+1)+"-01"; ui.mSel = null; }
       render(); break; }
@@ -2484,6 +2577,13 @@ function act(a, ds, el, ev){
     case "mSel": ui.mSel = ds.d; render(); break;
     case "mFilter": ui.mf = ds.k; render(); break;
     case "mCatP": ui.mCatP = ds.k; render(); break;
+    case "mPick": ui.mPick = !ui.mPick; ui.mPickM = null; render(); break;
+    case "mPickM": { const [y,m] = (ui.mPickM || (ui.mDate||today()).slice(0,7)).split("-").map(Number), x = new Date(y, m-1+Number(ds.d), 1); ui.mPickM = x.getFullYear()+"-"+pad(x.getMonth()+1); render(); break; }
+    case "mPickTo": ui.mDate = ds.d; ui.mSel = (ui.mView==="cal") ? null : ui.mSel; ui.mPick = false; ui.mPickM = null; render(); break;
+    case "mToday": ui.mDate = today(); ui.mSel = null; ui.mPick = false; render(); break;
+    case "iCur": ui.iCur = ds.k; render(); break;
+    case "iCat": ui.iCat = ui.iCat===ds.k ? null : ds.k; render(); break;
+    case "iMonth": ui.iMonth = ds.k; render(); break;
     case "mExport": exportCsv(); break;
     case "mBudgetSet": openSheet("budget", null, null, el); break;
     case "mGroup": ui.mScreen = "group"; ui.mGroup = ds.id; SH.open = ds.id; freshScreen(); render(); slide(false); break;

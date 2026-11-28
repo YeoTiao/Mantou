@@ -353,6 +353,43 @@ html[data-vt=expand]::view-transition-new(root),html[data-vt=collapse]::view-tra
 .search{flex:1;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-ctl);padding:8px 12px;min-height:40px;font-size:16px}
 .search:focus{outline:0;border-color:var(--line-3);box-shadow:0 0 0 2px var(--focus)}
 .stepper h2{font-size:1rem}
+.step-title{display:inline-flex;align-items:center;gap:6px;background:none;border:0;color:var(--fg);cursor:pointer;padding:6px 10px;border-radius:var(--r-ctl)}
+.step-title:active{background:var(--surface2)}
+.picker{gap:12px}
+.pick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pick{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:var(--r-ctl);border:1px solid var(--line);background:var(--surface2);color:var(--fg);cursor:pointer;min-height:52px}
+.pick.now{border-color:var(--line-3)}
+.pick.on,.pday.on{background:var(--accent-soft);border-color:var(--accent)}
+.pcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.pcal .dh{font-size:.75rem;color:var(--muted)}
+.pday{position:relative;min-height:40px;border-radius:var(--r-ctl);border:1px solid transparent;background:none;color:var(--fg);cursor:pointer;font-variant-numeric:tabular-nums}
+.pday.now{border-color:var(--line-3)}
+.pday i{position:absolute;left:50%;bottom:5px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--accent)}
+/* where it went: ring chart beside the list */
+.where-body{display:grid;grid-template-columns:1fr;gap:16px;align-items:center}
+.donut{position:relative;width:168px;height:168px;margin:0 auto}
+@media (min-width:560px){.where-body{grid-template-columns:168px 1fr}.donut{margin:0}}
+.donut svg{width:100%;height:100%;display:block}
+.donut .arc{cursor:pointer;transition:stroke-width .2s var(--ease)}
+.donut .arc:hover{stroke-width:19}
+.donut-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center}
+.donut-c .num{font-weight:600;font-size:1.375rem;letter-spacing:-.4px}
+.where-list{gap:6px;min-width:0}
+.where-card .where-row{grid-template-columns:8px minmax(0,1fr) 40px 72px}
+.where-card .where-row .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.insights-link{align-self:flex-start}
+.doors{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* insights: a column per month, stacked by category */
+.mchart{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(28px,1fr));gap:6px;height:220px;align-items:stretch;overflow-x:auto}
+.mcol{display:flex;flex-direction:column;align-items:stretch;gap:4px;background:none;border:0;padding:0;cursor:pointer;color:var(--fg);min-width:0}
+.mcol .v{font-size:.6875rem;color:var(--muted);text-align:center;white-space:nowrap;height:16px;overflow:visible}
+.mcol .bar{flex:1;display:flex;flex-direction:column-reverse;gap:1px;border-radius:6px;overflow:hidden;background:var(--sunk)}
+.mcol .bar i{display:block;flex:none;min-height:2px}
+.mcol .m{font-size:.75rem;color:var(--muted);text-align:center;height:16px}
+.mcol.on .bar{box-shadow:0 0 0 1.5px var(--fg)}
+.mcol.on .m,.mcol.on .v{color:var(--fg);font-weight:500}
+.mcol.future .bar{opacity:.4}
+.mchart .wline{position:absolute;left:0;right:0;border-top:1px dashed var(--fg2);z-index:1;pointer-events:none}
 .wchart{position:relative;height:150px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end}
 .wbar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%;background:none;border:0;padding:0;cursor:pointer;color:inherit}
 .wbar i{display:block;width:100%;border-radius:4px;background:var(--accent)}
