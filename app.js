@@ -36,7 +36,7 @@ let db = null, uid = null; const pending = {}; let flushTimer = null;
 function cacheLocal(){ try { localStorage.setItem("xc.data", JSON.stringify(S)); } catch(e){} }
 function loadLocal(){ try { const raw = localStorage.getItem("xc.data"); if (raw){ const d = JSON.parse(raw); merge(d); return true; } } catch(e){} return false; }
 function merge(d){ SECTIONS.forEach(k=>{ if (d && d[k] !== undefined) S[k] = k==="settings" ? Object.assign(JSON.parse(JSON.stringify(DEFAULT_SETTINGS)), d[k]) : d[k]; }); if (!S.settings.rates) S.settings.rates = Object.assign({},DEFAULT_RATES_SGD); }
-function save(...secs){ cacheLocal(); render(); cloudPush(secs.length?secs:SECTIONS); if (secs.some(k=>GS_SECS.includes(k))) gsSoon(); }
+function save(...secs){ cacheLocal(); render(); cloudPush(secs.length?secs:SECTIONS); if (secs.some(k=>GS_SECS.includes(k))) gsSoon(); if (!secs.length || secs.some(k=>["trips","stops","deadlines","settings"].includes(k))) shSoon(); }
 async function initStore(){
   loadLocal();
   render();
@@ -117,7 +117,7 @@ async function signOut(force){
   if (!force && await unsyncedChanges()){ ui.signOutArm = true; render(); toast("Some changes haven't uploaded yet\nGo online, or tap again to sign out and lose them"); return; }
   ui.signOutArm = false;
   CLOUD.unsub.forEach(u=>{ try{u();}catch(e){} }); CLOUD.unsub = []; CLOUD.uid = null; CLOUD.ref = null; CLOUD.remote = {}; CLOUD.first = {}; CLOUD.ready = false;
-  Object.values(SH.subs).forEach(a=>a.forEach(u=>u())); SH.subs = {}; SH.trips = []; SH.exp = {}; SH.plans = {}; if (SH.unsub){ SH.unsub(); SH.unsub = null; }
+  Object.values(SH.subs).forEach(a=>a.forEach(u=>u())); SH.subs = {}; SH.trips = []; SH.exp = {}; SH.plans = {}; SH.ideas = {}; SH.routes = {}; SH.busy = {}; if (SH.unsub){ SH.unsub(); SH.unsub = null; }
   S = blank(); try { ["xc.data","xc.owner","xc.sync","xc.dirty"].forEach(k=>localStorage.removeItem(k)); } catch(e){}
   GS.st = {base:{}, tomb:{}, last:null, issues:{}};
   AUTH.username = ""; AUTH.unameLoaded = false; UNAME.draft = null; UNAME.editing = false;
@@ -186,7 +186,7 @@ function keepOrder(old, next){ const pos = new Map((old||[]).map((x,i)=>[x.id,i]
 function gotFirst(){
   if (!CLOUD.uid || CLOUD.ready || !CLOUD.first.settings || SECTIONS.slice(1).some(k=>!CLOUD.first[k])) return;
   try { localStorage.setItem("xc.owner", CLOUD.uid); localStorage.removeItem("xc.dirty"); } catch(e){}
-  CLOUD.mode = "remote"; CLOUD.ready = true; gsSoon(); moneyTick();
+  CLOUD.mode = "remote"; CLOUD.ready = true; gsSoon(); moneyTick(); shSoon();
 }
 function cloudPush(secs){
   if (!CLOUD.ref){ if (AUTH.state==="offline") try { localStorage.setItem("xc.dirty","1"); } catch(e){} return; }
@@ -273,7 +273,8 @@ async function joinFromLink(){
   const m = location.hash.match(/^#join=([A-Za-z0-9_-]{6,40})(?:\.([A-Za-z0-9_-]{20,64}))?$/); if (!m) return;
   history.replaceState(null, "", location.pathname + location.search);
   const ref = db.collection("shared").doc(m[1]);
-  const open = msg => { ui.tab = "travel"; ui.travelSeg = "friends"; SH.open = m[1]; SH.seg = "plan"; SH.waitUntil = Date.now()+5000; toast(msg); };
+  const open = msg => { ui.tab = "travel"; ui.travelSeg = "trips"; ui.openStay = null; ui.openTrip = (mirrorOf(m[1])||{}).id || "sh-"+m[1]; ui.tripSeg = "plan"; SH.open = m[1]; SH.seg = "plan"; SH.waitUntil = Date.now()+8000;
+    if ((S.settings.unlinked||[]).includes(m[1])){ S.settings.unlinked = S.settings.unlinked.filter(x=>x!==m[1]); save("settings"); } toast(msg); };
   // Already in the trip? Then the link just opens it.
   try { const d = await ref.get(); if (d.exists) return open("Opened the trip"); } catch(e){}
   if (!m[2]) return toast("That's an old invite link\nAsk for a new one");
@@ -357,6 +358,7 @@ const SCHEMA = {
   sharedTrips:{title:"Group", fields:[{k:"name",label:"Name",type:"text",req:true,full:true},{k:"kind",label:"Kind",type:"select",opts:()=>GROUP_KINDS,def:"trip",full:true},{k:"dest",label:"Destination (trips)",type:"text",full:true},{k:"start",label:"Start (trips)",type:"date"},{k:"end",label:"End (trips)",type:"date"},
     {k:"members",label:"Who's in it",type:"text",req:true,full:true,hint:"Names, comma separated\nInclude yourself",def:()=>myName()},{k:"cur",label:"Split bills in",type:"select",opts:curOpts,def:"EUR"}]},
   sharedPlans:{title:"Plan", fields:[{k:"title",label:"What",type:"text",req:true,full:true},{k:"date",label:"Date",type:"date",req:true},{k:"time",label:"Time",type:"time"},{k:"place",label:"Where",type:"text",full:true},{k:"note",label:"Notes",type:"text",full:true}]},
+  sharedIdeas:{title:"Idea", fields:[{k:"title",label:"What",type:"text",req:true,full:true},{k:"place",label:"Where",type:"text",full:true},{k:"note",label:"Notes",type:"text",full:true}]},
   sharedExp:{title:"Shared expense", fields:[{k:"note",label:"What was it?",type:"text",req:true,full:true},{k:"amount",label:"Amount",type:"number",req:true},{k:"cur",label:"Currency",type:"select",opts:curOpts,def:()=>{ const t = shTrip(SH.open); return t&&t.cur||"EUR"; }},
     {k:"paidBy",label:"Paid by",type:"select",opts:()=>((shTrip(SH.open)||{}).members||[]).map(m=>[m,m]),def:()=>{ const t = shTrip(SH.open)||{}; return (t.members||[]).find(m=>sameName(m,myName()))||(t.members||[])[0]||""; }},{k:"date",label:"Date",type:"date",def:today},
     {k:"cat",label:"Category",type:"select",opts:()=>CATS.map(c=>[c,c]),def:"Food"},{k:"splitMode",label:"How to split",type:"select",full:true,opts:()=>SPLIT_MODES,def:"equal"},
@@ -410,7 +412,7 @@ function renderSheet(){
   if (sheet.sec === "qlog") return renderQuickLog(root);
   if (sheet.sec === "budget") return renderBudgetSheet(root);
   const sc = SCHEMA[sheet.sec]; const shared = sheet.sec.startsWith("shared");
-  const pool = !shared ? S[sheet.sec] : sheet.sec==="sharedTrips" ? SH.trips : sheet.sec==="sharedExp" ? (SH.exp[SH.open]||[]) : (SH.plans[SH.open]||[]);
+  const pool = !shared ? S[sheet.sec] : sheet.sec==="sharedTrips" ? SH.trips : sheet.sec==="sharedExp" ? (SH.exp[SH.open]||[]) : sheet.sec==="sharedIdeas" ? (SH.ideas[SH.open]||[]) : (SH.plans[SH.open]||[]);
   const rec = sheet.id ? pool.find(x=>x.id===sheet.id) : null;
   const val = f => { if (rec && rec[f.k]!==undefined) return Array.isArray(rec[f.k]) && f.type!=="multi" ? rec[f.k].join(", ") : rec[f.k]; if (sheet.preset[f.k]!==undefined) return sheet.preset[f.k]; return typeof f.def==="function"?f.def():(f.def!=null?f.def:""); };
   const shown = f => !(rec ? f.onlyNew : f.onlyEdit);
@@ -437,6 +439,10 @@ function renderSheet(){
       return `<button type="button" class="btn danger" data-act="del">${sheet.confirmDelete?(leave?"Tap again to leave":"Tap again to delete"):(leave?"Leave trip":"Delete")}</button>`; })()}<button class="btn primary" type="submit">Save</button></div>
   </form></div>`;
   const first = root.querySelector("input,select,textarea"); if (first && !rec) setTimeout(()=>first.focus(),30);
+  const freeG = rec && (sheet.sec==="trips" ? sharedOf(rec) : sheet.sec==="sharedTrips" && groupKind(rec)==="trip" ? rec : null);
+  if (freeG && (freeG.memberUids||[]).length>1){ const box = document.createElement("div"), endF = root.querySelector("#f_end"); box.className = "field full stack who-free"; if (endF) endF.closest(".field").after(box); else root.querySelector("#formErr").before(box);
+    const paint = () => { const a = (root.querySelector("#f_start")||{}).value, b = (root.querySelector("#f_end")||{}).value; box.innerHTML = a && b ? `<div class="small" style="font-weight:500">Who's free then</div>${whoFreeHtml(freeG.id, a, b)}` : ""; };
+    ["#f_start","#f_end"].forEach(q=>{ const el = root.querySelector(q); if (el) el.addEventListener("input", paint); }); paint(); }
   const modeEl = root.querySelector("#f_splitMode");
   if (modeEl){ const paint = ()=>{ const m = modeEl.value, w = root.querySelector("[data-weights]"), sp = root.querySelector("#f_split");
       if (w) w.hidden = m==="equal"; if (sp) sp.closest(".field").hidden = m!=="equal";
@@ -472,8 +478,12 @@ function renderSheet(){
       if (sec==="sharedTrips"){ out.members = [...new Set(String(out.members).split(",").map(x=>x.trim()).filter(Boolean))]; if (!rec){ out.createdAt = Date.now(); out.memberUids = [uid]; out.ownerUid = uid; out.id = db.collection("shared").doc().id; } }
       const tid = sec==="sharedTrips" ? out.id : SH.open;
       if (sec==="sharedExp"){ const tr = shTrip(tid); out.tripAmt = Math.round(Number(out.amount)*rate(out.cur)/rate(tr.cur||"EUR")*100)/100; }
-      if ((sec==="sharedPlans" || sec==="sharedExp") && !rec){ out.by = myName(); out.createdAt = Date.now(); out.createdBy = uid; }
-      closeSheet(); shWrite(sec, tid, out).then(ok=>{ if (ok){ pulse(out.id); toast(rec?"Saved":"Added"); if (sec==="sharedTrips" && !rec){ ui.tab = "travel"; ui.travelSeg = "friends"; ui.openTrip = null; SH.open = out.id; SH.seg = "plan"; SH.waitUntil = Date.now()+5000; render(); } } });
+      if ((sec==="sharedPlans" || sec==="sharedExp" || sec==="sharedIdeas") && !rec){ out.by = myName(); out.createdAt = Date.now(); out.createdBy = uid; }
+      if (sec==="sharedIdeas" && !rec) out.votes = {[uid]:true};
+      closeSheet(); shWrite(sec, tid, out).then(ok=>{ if (ok){ pulse(out.id); toast(rec?"Saved":"Added"); if (sec==="sharedTrips" && !rec){ ui.tab = "travel"; SH.waitUntil = Date.now()+5000;
+            if ((out.kind||"trip")==="trip"){ addMirror(out); save("trips"); ui.travelSeg = "trips"; ui.openTrip = "sh-"+out.id; ui.tripSeg = "plan"; SH.open = out.id; }
+            else { ui.travelSeg = "friends"; ui.openTrip = null; SH.open = out.id; SH.seg = "plan"; }
+            render(); } } });
       return;
     }
     if (!rec && sheet.sec==='expenses') out.createdAt = Date.now();
@@ -484,7 +494,7 @@ function renderSheet(){
     if (i>=0) list[i] = out; else list.push(out);
     if (sheet.sec==="modules"){ const old = rec ? modKey(rec) : null; S.classes.forEach(c=>{ if (old && modKey(c)===old){ c.code = out.code; c.name = out.name; if (out.prof) c.prof = out.prof; if (out.ects!=="" && out.ects!=null) c.ects = out.ects; } }); S.deadlines.forEach(d=>{ if (old && rec.code && d.course===rec.code) d.course = out.code; }); if (ui.mod===old) ui.mod = modKey(out); closeSheet(); save("modules","classes","deadlines"); toast(rec?"Saved":"Added"); return; }
     if (sheet.sec==="trips" && !sheet.clashOk){ const c = examClash(out.start, out.end); if (c){ sheet.clashOk = true; document.getElementById("formErr").textContent = `${c.title} is on ${fmtDW(c.due)}\nTap Save again to keep these dates`; return; } }
-    if (sheet.sec==="trips"){ tripSaved(out, rec); closeSheet(); save("trips","stops"); pulse(out.id); toast(rec?"Saved":"Added"); if (!rec){ ui.tab = "travel"; ui.travelSeg = "trips"; ui.openTrip = out.id; ui.tripSeg = "plan"; render(); } return; }
+    if (sheet.sec==="trips"){ tripSaved(out, rec); closeSheet(); save("trips","stops"); if (rec && out.sharedId && shTrip(out.sharedId) && ["name","start","end"].some(k=>rec[k]!==out[k])) db.collection("shared").doc(out.sharedId).update({name:out.name, start:out.start, end:out.end}).catch(()=>toast("Saved for you only\nYour friends' copy didn't update")); pulse(out.id); toast(rec?"Saved":"Added"); if (!rec){ ui.tab = "travel"; ui.travelSeg = "trips"; ui.openTrip = out.id; ui.tripSeg = "plan"; render(); } return; }
     const sec = sheet.sec; closeSheet(); if (sec==='recurring' && runRecurring()) save(sec,'expenses'); else save(sec); pulse(out.id); toast(rec?"Saved":"Added");
   });
 }
@@ -507,6 +517,7 @@ function renderSettingsSheet(root){
       <div class="field"><label for="s_home">Home currency</label><select id="s_home">${CURRENCIES.map(c=>`<option${c===st.home?" selected":""}>${c}</option>`).join("")}</select></div>
       <div class="field"><label for="s_local">Local currency</label><select id="s_local">${CURRENCIES.map(c=>`<option${c===st.local?" selected":""}>${c}</option>`).join("")}</select></div>
       <div class="field full"><label for="s_budget">Monthly budget (home currency)</label><input id="s_budget" type="number" step="any" value="${esc(st.budget)}"></div>
+      ${SH.status==="ready"?`<div class="field full cb"><input type="checkbox" id="s_busy"${st.shareBusy!==false?" checked":""}><label for="s_busy" style="color:var(--fg)">Friends on a shared trip see when I'm busy</label></div><div class="field full small muted">Only dates, never what or where</div>`:""}
     </div>
     <details><summary class="small" style="cursor:pointer;font-weight:500">Exchange rates</summary>
       <div class="fields">${rateRows}</div></details>
@@ -516,6 +527,7 @@ function renderSettingsSheet(root){
     ev.preventDefault();
     const g = id => document.getElementById(id).value.trim();
     Object.assign(st,{myName:g("s_name"),homeCity:g("s_hcity"),homeCountry:ccName(g("s_hcountry")),city:g("s_city"),country:ccName(g("s_country")),school:g("s_school"),start:g("s_start"),end:g("s_end"),home:g("s_home"),local:g("s_local"),budget:Number(g("s_budget"))||0});
+    const busyEl = document.getElementById("s_busy"); if (busyEl) st.shareBusy = busyEl.checked;
     CURRENCIES.filter(c=>c!=="SGD").forEach(c=>{ const v = Number(g("r_"+c)); if (v>0) st.rates[c]=v; });
     st.rates.SGD = 1;
     closeSheet(); save("settings"); toast("Saved");
@@ -1411,14 +1423,15 @@ function nowCard(){
 }
 function tripList(){
   const t = today(); const trips = S.trips.slice().sort((a,b)=>a.start.localeCompare(b.start));
-  const shared = SH.status==="ready" ? SH.trips.filter(g=>groupKind(g)==="trip") : [];
+  const shared = SH.status==="ready" ? SH.trips.filter(g=>groupKind(g)==="trip" && !mirrorOf(g.id)) : [];
   const all = trips.map(tr=>({tr, d:tr.start, e:tr.end})).concat(shared.map(g=>({g, d:g.start||"", e:g.end||g.start||""})));
   all.sort((a,b)=>a.d.localeCompare(b.d));
   const row = ({tr, g}) => {
     if (g){ const others = (g.members||[]).filter(m=>!sameName(m, myName()));
       return `<button class="item" data-act="mShared" data-id="${esc(g.id)}"><div class="main"><div class="t">${esc(g.name)}</div><div class="s">${esc([g.dest, g.start?fmtD(g.start)+" – "+fmtD(g.end):"", others.length?"With "+others.join(", "):""].filter(Boolean).join(" · "))}</div></div></button>`; }
     const spent = S.expenses.filter(e=>e.tripId===tr.id).reduce((s,e)=>s+myShare(e),0), live = tr.start<=t && tr.end>=t, n = daysBetween(tr.start,tr.end)+1;
-    return `<button class="item" data-act="trip" data-id="${esc(tr.id)}"><div class="main"><div class="t">${esc(tr.name)}${live?' <span class="tag good">Now</span>':""}</div><div class="s route-s">${routeHtml(tr)}</div><div class="s">${fmtD(tr.start)} – ${fmtD(tr.end)} · ${n} day${n===1?"":"s"}</div></div><div class="r small muted num">${spent?money(spent,null,0):""}${tr.budget?`<div>of ${money(tr.budget,null,0)}</div>`:""}</div></button>`; };
+    const sg = sharedOf(tr), others = sg ? (sg.members||[]).filter(m=>!sameName(m, myName())) : [];
+    return `<button class="item" data-act="trip" data-id="${esc(tr.id)}"><div class="main"><div class="t">${esc(tr.name)}${live?' <span class="tag good">Now</span>':""}</div><div class="s route-s">${routeHtml(tr)}</div><div class="s">${esc([fmtD(tr.start)+" – "+fmtD(tr.end), n+" day"+(n===1?"":"s"), others.length?"With "+others.join(", "):sg?"Shared":""].filter(Boolean).join(" · "))}</div></div><div class="r small muted num">${spent?money(spent,null,0):""}${tr.budget?`<div>of ${money(tr.budget,null,0)}</div>`:""}</div></button>`; };
   const up = all.filter(x=>x.e>=t), past = all.filter(x=>x.e<t).reverse();
   // bookings that aren't part of any trip, like student housing or the flight out
   const fl = S.flights.filter(f=>f.dep.slice(0,10)>=t && !inTrip(f.dep.slice(0,10))).sort((a,b)=>a.dep.localeCompare(b.dep));
@@ -1437,7 +1450,12 @@ function tripList(){
 }
 const placeItem = p => `<div class="item static"><button class="main plain" data-act="edit" data-sec="places" data-id="${esc(p.id)}"><div class="t">${esc(p.name)}${p.visited?' <span class="tag good">Been</span>':""}</div><div class="s">${esc([p.kind,p.city].filter(Boolean).join(" · "))}</div></button>${p.address||p.name?`<a class="btn ghost sm" href="${esc(mapsQ({name:p.name,address:p.address,city:p.city}))}" target="_blank" rel="noopener">Map</a>`:""}</div>`;
 function tripDetail(id){
-  const tr = S.trips.find(x=>x.id===id); if (!tr){ ui.openTrip=null; return tripList(); }
+  const tr = S.trips.find(x=>x.id===id);
+  if (!tr && String(id).startsWith("sh-")){ const g0 = shTrip(String(id).slice(3));
+    if (g0 && groupKind(g0)!=="trip"){ ui.openTrip = null; ui.travelSeg = "friends"; SH.open = g0.id; return friendsView(); }
+    if (SH.waitUntil > Date.now()) return `<div class="empty">Opening the trip…</div>`; }
+  if (!tr){ ui.openTrip=null; return tripList(); }
+  const g = sharedOf(tr); if (g) SH.open = g.id;
   const days = []; for (let d = tr.start; d <= tr.end; d = addDays(d,1)) days.push(d);
   const plans = S.plans.filter(p=>p.tripId===id);
   const fl = S.flights.filter(f=>f.dep.slice(0,10)>=tr.start && f.dep.slice(0,10)<=tr.end).sort((a,b)=>a.dep.localeCompare(b.dep));
@@ -1459,30 +1477,40 @@ function tripDetail(id){
     legs.filter(l=>l.prev && l.arrive===d && !fl.some(f=>f.dep.slice(0,10)===d)).forEach(l=>items.push({k:"00", h:`<div class="item static small muted leg-day">${tIcon(l.p.transport)||svg("next","sm")}<span>To ${esc(placeName(l.p))}${l.p.transport?" by "+esc(tName(l.p.transport).toLowerCase()):""}</span></div>`}));
     fl.filter(f=>f.dep.slice(0,10)===d).forEach(f=>items.push({k:fmtTime(f.dep),h:`<button class="item" data-act="edit" data-sec="flights" data-id="${esc(f.id)}"><span class="time">${fmtTime(f.dep)}</span><div class="main"><div class="t mono row" style="gap:8px">${svg("plane","sm")}${esc(f.from)} → ${esc(f.to)}</div><div class="s">${esc([f.airline,f.num].filter(Boolean).join(" "))}</div></div></button>`}));
     st.filter(s=>s.checkin===d).forEach(s=>items.push({k:"14:00",h:`<button class="item" data-act="edit" data-sec="stays" data-id="${esc(s.id)}"><span class="time">in</span><div class="main"><div class="t">Check in: ${esc(s.name)}</div><div class="s">${esc(s.address||"")}</div></div></button>`}));
+    if (g) (SH.plans[g.id]||[]).filter(p=>p.date===d).forEach(p=>items.push({k:p.time||"99", h:`<button class="item" data-act="shEdit" data-sec="sharedPlans" data-id="${esc(p.id)}"><span class="time">${esc(p.time||"–")}</span><div class="main"><div class="t">${esc(p.title)}</div><div class="s">${esc([p.place,p.note,p.by&&!sameName(p.by,myName())?"from "+p.by:""].filter(Boolean).join(" · "))}</div></div></button>`}));
     S.journal.filter(j=>j.date===d && (j.tripId===id || !j.tripId)).forEach(j=>items.push({k:"98", h:`<button class="item" data-act="edit" data-sec="journal" data-id="${esc(j.id)}"><span class="time">${svg("book","sm")}</span><div class="main"><div class="t">${esc(j.title)}</div><div class="s">${esc(String(j.text||"").slice(0,90))}</div></div></button>`}));
     plans.filter(p=>p.date===d).forEach(p=>items.push({k:p.time||"99",h:`<button class="item" data-act="edit" data-sec="plans" data-id="${esc(p.id)}"><span class="time">${esc(p.time||"–")}</span><div class="main"><div class="t">${esc(p.title)}</div><div class="s">${esc([p.place,p.note].filter(Boolean).join(" · "))}</div></div></button>`}));
     st.filter(s=>s.checkout===d && s.checkin!==d).forEach(s=>items.push({k:"10:00",h:`<button class="item" data-act="edit" data-sec="stays" data-id="${esc(s.id)}"><span class="time">out</span><div class="main"><div class="t">Check out: ${esc(s.name)}</div></div></button>`}));
     items.sort((a,b)=>a.k.localeCompare(b.k));
     const night = st.find(s=>s.checkin<=d && s.checkout>d), city = cityOn(d);
-    return `<div class="daygroup row between"><span>Day ${i+1} · ${fmtDW(d)}${city?" · "+esc(city):""}</span><button class="btn ghost sm" data-act="add" data-sec="plans" data-trip="${esc(id)}" data-date="${esc(d)}">+ Add</button></div>${items.map(x=>x.h).join("")||`<div class="item static small muted">Free day</div>`}${night?`<div class="night">${svg("bed","sm")}Sleeping at ${esc(night.name)}</div>`:d<tr.end?`<div class="night none">${svg("bed","sm")}Nowhere booked for tonight</div>`:""}`;
+    return `<div class="daygroup row between"><span>Day ${i+1} · ${fmtDW(d)}${city?" · "+esc(city):""}</span><button class="btn ghost sm" data-act="add" data-sec="${g?"sharedPlans":"plans"}"${g?"":` data-trip="${esc(id)}"`} data-date="${esc(d)}">+ Add</button></div>${items.map(x=>x.h).join("")||`<div class="item static small muted">Free day</div>`}${night?`<div class="night">${svg("bed","sm")}Sleeping at ${esc(night.name)}</div>`:d<tr.end?`<div class="night none">${svg("bed","sm")}Nowhere booked for tonight</div>`:""}`;
   }).join("");
   const seg = ui.tripSeg||"plan";
-  const segH = `<div class="seg" role="group" aria-label="Trip view">${[["plan","Plan"],["places","Places"],["pack","Pack"],["money","Money"]].map(([k,l])=>`<button data-act="tripSeg" data-k="${esc(k)}" aria-pressed="${esc(seg===k)}">${l}</button>`).join("")}</div>`;
+  const tabs = g ? [["plan","Plan"],["ideas","Ideas"],["places","Places"],["pack","Pack"],["money","Money"]] : [["plan","Plan"],["places","Places"],["pack","Pack"],["money","Money"]];
+  if (!g && ui.tripSeg==="ideas") ui.tripSeg = "plan";
+  const segH = `<div class="seg" role="group" aria-label="Trip view">${tabs.map(([k,l])=>`<button data-act="tripSeg" data-k="${esc(k)}" aria-pressed="${esc(seg===k)}">${l}</button>`).join("")}</div>`;
   const unsched = S.places.filter(p=>p.tripId===id && !p.visited && !plans.some(x=>x.placeId===p.id)).length;
   const routeS = `<section class="stack"><div class="sect-head"><h2>Route</h2><button class="btn ghost sm" data-act="add" data-sec="stops" data-trip="${esc(id)}" data-date="${esc(lastDate<tr.end?addDays(lastDate,1):tr.end)}">+ Add stop</button></div><div class="list route">${routeH}</div></section>`;
   const bookS = `<section class="stack"><div class="sect-head"><h2>Bookings</h2><span class="row" style="gap:4px"><button class="btn ghost sm" data-act="add" data-sec="flights" data-date="${esc(tr.start)}">+ Flight</button><button class="btn ghost sm" data-act="add" data-sec="stays" data-date="${esc(tr.start)}" data-end="${esc(tr.end)}">+ Stay</button></span></div>${fl.length||st.length?`<div class="list">${fl.map(flightRow).join("")}${st.map(stayRow).join("")}</div>`:`<div class="empty">No flights or stays booked for these dates</div>`}</section>`;
+  const freeS = g && tr.end>=today() && (g.memberUids||[]).length>1 ? `<section class="stack"><h2>Who's free</h2>${whoFreeHtml(g.id, tr.start, tr.end)}</section>` : "";
   let body;
-  if (seg==="money") body = tripMoney(id);
+  if (seg==="money") body = g ? shMoney(g.id) : tripMoney(id);
+  else if (seg==="ideas" && g) body = ideasView(g);
   else if (seg==="places") body = tripPlaces(id) + tripSuggest(tr);
   else if (seg==="pack") body = tripPack(tr);
-  else body = routeS + bookS + (unsched?`<button class="btn sm" data-act="tripSeg" data-k="places" style="align-self:flex-start">${unsched} saved place${unsched>1?"s":""} not in a day yet</button>`:"") +
+  else body = routeS + (g ? othersRoutes(g, tr) + freeS : "") + bookS + (unsched?`<button class="btn sm" data-act="tripSeg" data-k="places" style="align-self:flex-start">${unsched} saved place${unsched>1?"s":""} not in a day yet</button>`:"") +
     `<section class="stack"><h2>Day by day</h2><div class="list tl">${dayH}</div></section>`;
+  const me = myName(), members = g ? g.members||[] : [];
+  const shareH = g ? `<div class="row">${members.map(m=>`<span class="tag${me&&sameName(m,me)?" accent":""}">${esc(m)}</span>`).join("")}</div>
+      <div class="row" style="gap:8px"><button class="btn sm primary" data-act="invite">Invite friends</button>${amOwner(g)?`<button class="btn ghost sm" data-act="stopInvites">${ui.stopArm===g.id?"Tap again to turn off invite links":"Turn off invite links"}</button>`:`<button class="btn ghost sm" data-act="shEdit" data-sec="sharedTrips" data-id="${esc(g.id)}">Leave</button>`}</div>`
+    : SH.status==="ready" ? `<div><button class="btn sm" data-act="shareTrip" data-id="${esc(id)}">Share with friends</button></div>` : "";
+  const whoami = g && !(me && members.some(m=>sameName(m,me))) ? `<div class="banner"><span>Which one is you?</span><span class="row">${members.map(m=>`<button class="chip" data-act="iam" data-n="${esc(m)}">${esc(m)}</button>`).join("")}<button class="chip" data-act="addMe">I'm not listed</button></span></div>` : "";
   return `<div class="row between"><button class="btn ghost sm" data-act="trip" data-id="">‹ All trips</button><button class="btn sm" data-act="edit" data-sec="trips" data-id="${esc(id)}">Edit trip</button></div>
     <div class="card stack" data-vt="detail"><div><h2 style="font-size:1.375rem">${esc(tr.name)}</h2><div class="route-s">${routeHtml(tr)}</div><div class="muted small">${fmtDW(tr.start)} – ${fmtDW(tr.end)}</div></div>
     <div class="grid2"><div><div class="label">Booked</div><div class="num" style="font-weight:500">${money(costs,null,0)}</div></div><div><div class="label">Spent</div><div class="num" style="font-weight:500">${money(spent,null,0)}${tr.budget?` <span class="muted small">of ${money(tr.budget,null,0)}</span>`:""}</div></div></div>
     ${tr.note?`<div class="small">${esc(tr.note)}</div>`:""}
-    ${/^https:\/\/(www\.)?wanderlog\.com\//.test(tr.wanderlog||"")?`<a class="btn sm" href="${esc(tr.wanderlog)}" target="_blank" rel="noopener" style="align-self:flex-start">Open in Wanderlog ↗</a>`:""}</div>
-    ${segH}${body}`;
+    ${/^https:\/\/(www\.)?wanderlog\.com\//.test(tr.wanderlog||"")?`<a class="btn sm" href="${esc(tr.wanderlog)}" target="_blank" rel="noopener" style="align-self:flex-start">Open in Wanderlog ↗</a>`:""}${shareH}</div>
+    ${whoami}${segH}${body}`;
 }
 
 /* ---------- school: modules, sessions, exams ----------
@@ -2064,7 +2092,8 @@ function whereOn(d, skipId){
     if (s) return {city:s.city||"", cc:s.cc||tripCC(trip), kind:"trip", trip};
     const cc = tripCC(trip); if (cc || trip.dest) return {city:String(trip.dest||"").split(",")[0].trim(), cc, kind:"trip", trip};
   }
-  const g = (SH.trips||[]).find(t=>groupKind(t)==="trip" && t.start && t.end && t.start<=d && d<=t.end && t.dest);
+  // a shared trip you have no copy of yet (your own copy, with your own legs, is one of your trips)
+  const g = (SH.trips||[]).find(t=>groupKind(t)==="trip" && t.start && t.end && t.start<=d && d<=t.end && t.dest && !mirrorOf(t.id) && !(S.settings.unlinked||[]).includes(t.id));
   if (g){ const parts = String(g.dest).split(",").map(x=>x.trim()); const cc = parts.map(ccFromName).filter(Boolean).pop() || ""; return {city:parts[0], cc, kind:"trip", trip:g}; }
   const st = S.settings, base = basePlace(), home = homePlace();
   if (base && st.start && st.end && st.start<=d && d<=st.end) return Object.assign(base, {kind:"base"});
@@ -2702,7 +2731,7 @@ function freeList(limit){
 }
 
 /* ---------- shared trips (visible to everyone the page is shared with) ---------- */
-const SH = {status:"off", trips:[], exp:{}, plans:{}, subs:{}, open:null, seg:"plan", canWrite:true};
+const SH = {status:"off", trips:[], exp:{}, plans:{}, ideas:{}, routes:{}, busy:{}, subs:{}, open:null, seg:"plan", canWrite:true};
 function startShared(){
   SH.status = "loading";
   try {
@@ -2713,10 +2742,13 @@ function startShared(){
       SH.trips.forEach(t=>{ if (SH.subs[t.id]) return; const ref = db.collection("shared").doc(t.id);
         SH.subs[t.id] = [
           ref.collection("expenses").onSnapshot(s=>{ SH.exp[t.id] = s.docs.filter(d=>d.exists).map(d=>Object.assign({}, d.data(), {id:d.id})); render(); runChecks(); }, ()=>{}),
-          ref.collection("plans").onSnapshot(s=>{ SH.plans[t.id] = s.docs.filter(d=>d.exists).map(d=>Object.assign({}, d.data(), {id:d.id})); render(); }, ()=>{})
+          ref.collection("plans").onSnapshot(s=>{ SH.plans[t.id] = s.docs.filter(d=>d.exists).map(d=>Object.assign({}, d.data(), {id:d.id})); render(); }, ()=>{}),
+          ref.collection("ideas").onSnapshot(s=>{ SH.ideas[t.id] = s.docs.filter(d=>d.exists).map(d=>Object.assign({}, d.data(), {id:d.id})); render(); }, ()=>{}),
+          ref.collection("routes").onSnapshot(s=>{ SH.routes[t.id] = Object.fromEntries(s.docs.filter(d=>d.exists).map(d=>[d.id, d.data()])); render(); }, ()=>{}),
+          ref.collection("busy").onSnapshot(s=>{ SH.busy[t.id] = Object.fromEntries(s.docs.filter(d=>d.exists).map(d=>[d.id, d.data()])); render(); shSoon(); }, ()=>{})
         ]; });
-      Object.keys(SH.subs).forEach(id=>{ if (!ids.has(id)){ SH.subs[id].forEach(u=>u()); delete SH.subs[id]; delete SH.exp[id]; delete SH.plans[id]; } });
-      SH.status = "ready"; render();
+      Object.keys(SH.subs).forEach(id=>{ if (!ids.has(id)){ SH.subs[id].forEach(u=>u()); delete SH.subs[id]; delete SH.exp[id]; delete SH.plans[id]; delete SH.ideas[id]; delete SH.routes[id]; delete SH.busy[id]; } });
+      SH.status = "ready"; render(); shSoon();
     }, e=>{ SH.status = "error"; SH.err = e && e.code; render(); });
   } catch(e){ SH.status = "error"; render(); }
 }
@@ -2919,7 +2951,7 @@ function sharedDetail(id){
 }
 function shRef(sec, tid, id){
   if (sec==="sharedTrips") return db.collection("shared").doc(id);
-  return db.collection("shared").doc(tid).collection(sec==="sharedExp"?"expenses":"plans").doc(id);
+  return db.collection("shared").doc(tid).collection({sharedExp:"expenses", sharedPlans:"plans", sharedIdeas:"ideas"}[sec]).doc(id);
 }
 // The trip owner manages members. Trips from before owners existed belong to their first member.
 const tripOwner = tr => tr && (tr.ownerUid || (tr.memberUids||[])[0]);
@@ -2944,6 +2976,113 @@ async function shWrite(sec, tid, rec, del){
       else await ref.set(body); }
     return true; }
   catch(e){ toast(e && e.code==="permission-denied" ? (sec==="sharedTrips" ? "Only the trip owner can do that" : "Only the person who added this, or the trip owner, can change it") : "Couldn't save\nCheck your connection"); return false; }
+}
+
+/* ---------- trips with friends: one trip, everyone's own legs ----------
+   A shared trip lives in shared/{id}. Everyone in it keeps their own copy in their trips (sharedId points
+   at the shared one) with their own stops, so where you are, the map, holidays and packing use your legs only.
+   Each person publishes just this trip's route (routes/{uid}) and, unless they turn it off, the dates
+   they're busy (busy/{uid}): date ranges only, never what or where. */
+const mirrorOf = gid => S.trips.find(t=>t.sharedId===gid);
+const sharedOf = tr => tr && tr.sharedId && SH.status==="ready" ? shTrip(tr.sharedId) || null : null;
+function addMirror(g){
+  if (!g || !g.id || mirrorOf(g.id)) return false;
+  S.trips.push({id:"sh-"+g.id, name:g.name, start:g.start, end:g.end, sharedId:g.id, stopsMigrated:true}); return true;
+}
+// New shared trips appear in your trips, and name or date changes a friend makes reach your copy
+function syncMirrors(){
+  if (SH.status!=="ready" || !uid || !CLOUD.ready) return;
+  const skip = S.settings.unlinked||[]; let ch = false;
+  SH.trips.filter(g=>groupKind(g)==="trip" && g.start && g.end && !skip.includes(g.id)).forEach(g=>{
+    const m = mirrorOf(g.id); if (!m){ ch = addMirror(g) || ch; return; }
+    if (g.start!==m.start) S.stops.forEach(s=>{ if (s.tripId===m.id && s.date===m.start) s.date = g.start; });
+    ["name","start","end"].forEach(k=>{ if (g[k] && m[k]!==g[k]){ m[k] = g[k]; ch = true; } });
+  });
+  if (ch){ cacheLocal(); cloudPush(["trips","stops"]); render(); }
+}
+const SHP = {t:0};
+function shSoon(){ clearTimeout(SHP.t); SHP.t = setTimeout(()=>{ try { syncMirrors(); pushRoutes(); pushBusy(); } catch(e){} }, 1200); }
+const sameJSON = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function routeDoc(tr){
+  const pt = p => ({city:String(p.city||"").slice(0,80), cc:p.cc||"", date:p.date||"", transport:p.transport||"", src:p.src||"stop"});
+  return {name:myName().slice(0,60), stops:tripRoute(tr).slice(0,40).map(pt)};
+}
+function pushRoutes(){
+  if (SH.status!=="ready" || !uid || !CLOUD.ready) return;
+  S.trips.forEach(tr=>{ const g = sharedOf(tr); if (!g) return;
+    const doc = routeDoc(tr), old = (SH.routes[g.id]||{})[uid];
+    if (old && sameJSON({name:old.name, stops:old.stops}, doc)) return;
+    SH.routes[g.id] = Object.assign({}, SH.routes[g.id], {[uid]:doc});
+    db.collection("shared").doc(g.id).collection("routes").doc(uid).set(Object.assign({at:Date.now()}, doc)).catch(()=>{}); });
+}
+// Your busy dates as ranges: your other trips and your exams. Never what or where.
+function busyRanges(gid){
+  const t = addDays(today(), -1);
+  const r = S.trips.filter(x=>x.start && x.end && x.end>=t && x.sharedId!==gid).map(x=>[x.start, x.end]).concat(exams().filter(x=>x.due>=t).map(x=>[x.due, x.due])).sort((a,b)=>a[0].localeCompare(b[0]));
+  const out = []; r.forEach(([a,b])=>{ const l = out[out.length-1]; if (l && a<=addDays(l.b,1)){ if (b>l.b) l.b = b; } else out.push({a,b}); });
+  return out.slice(0,60);
+}
+function pushBusy(){
+  if (SH.status!=="ready" || !uid || !CLOUD.ready) return;
+  const share = S.settings.shareBusy!==false;
+  SH.trips.forEach(g=>{ const ref = db.collection("shared").doc(g.id).collection("busy").doc(uid), old = (SH.busy[g.id]||{})[uid];
+    if (!share){ if (old){ delete SH.busy[g.id][uid]; ref.delete().catch(()=>{}); } return; }
+    const doc = {name:myName().slice(0,60), ranges:busyRanges(g.id)};
+    if (old && sameJSON({name:old.name, ranges:old.ranges}, doc)) return;
+    SH.busy[g.id] = Object.assign({}, SH.busy[g.id], {[uid]:doc});
+    ref.set(Object.assign({at:Date.now()}, doc)).catch(()=>{}); });
+}
+// Each friend in the trip: free, busy, or hasn't shared
+function whoFree(gid, a, b){
+  const g = shTrip(gid); if (!g || !a || !b) return [];
+  const busy = SH.busy[gid]||{}, routes = SH.routes[gid]||{};
+  return (g.memberUids||[]).filter(u=>u!==uid).map(u=>{ const d = busy[u], name = (d && d.name) || (routes[u] && routes[u].name) || "";
+    return {u, name, st: !d ? "unknown" : (d.ranges||[]).some(r=>r.a<=b && r.b>=a) ? "busy" : "free"}; });
+}
+function whoFreeHtml(gid, a, b){
+  const xs = whoFree(gid, a, b); if (!xs.length) return "";
+  const known = xs.filter(x=>x.st!=="unknown"), rest = xs.length - known.length;
+  return `<div class="list">${known.map(x=>`<div class="item static"><div class="main"><div class="t">${esc(x.name||"A friend")}</div></div><div class="r">${x.st==="free"?'<span class="tag good">Free</span>':'<span class="tag bad">Busy</span>'}</div></div>`).join("")}${rest?`<div class="item static small muted">${rest===1?"1 friend hasn't":rest+" friends haven't"} shared their dates</div>`:""}</div>`;
+}
+async function leaveShared(id){
+  const ref = db.collection("shared").doc(id);
+  await Promise.all(["routes","busy"].map(c=>ref.collection(c).doc(uid).delete().catch(()=>{})));
+  ref.update({memberUids: firebase.firestore.FieldValue.arrayRemove(uid)}).then(()=>toast("You've left the trip"),()=>toast("Couldn't leave\nCheck your connection"));
+}
+function shareTrip(id){
+  const tr = S.trips.find(x=>x.id===id); if (!tr || !db || !uid || SH.status!=="ready") return;
+  if (!myName()){ toast("Set your name first\nFriends see it on the trip"); openSheet("settings"); return; }
+  const gid = db.collection("shared").doc().id, first = tripStops(tr)[0], cur = /^[A-Z]{3}$/.test(S.settings.local||"") ? S.settings.local : "EUR";
+  tr.sharedId = gid; save("trips");
+  shWrite("sharedTrips", gid, {id:gid, name:tr.name, kind:"trip", dest:first?placeName(first):"", start:tr.start, end:tr.end, members:[myName()], cur, createdAt:Date.now(), memberUids:[uid], ownerUid:uid})
+    .then(ok=>{ if (!ok){ delete tr.sharedId; save("trips"); return; } SH.open = gid; SH.waitUntil = Date.now()+5000; toast("Shared\nNow invite your friends"); render(); });
+}
+function vote(id){
+  const gid = SH.open, i = (SH.ideas[gid]||[]).find(x=>x.id===id); if (!i || !uid) return;
+  const on = !!(i.votes||{})[uid], v = Object.assign({}, i.votes); if (on) delete v[uid]; else v[uid] = true; i.votes = v; render();
+  db.collection("shared").doc(gid).collection("ideas").doc(id).update({["votes."+uid]: on ? firebase.firestore.FieldValue.delete() : true}).catch(()=>toast("Couldn't vote\nCheck your connection"));
+}
+// Travelling with someone? Take their route as yours, then change your own legs
+function copyRoute(tripId, u){
+  const tr = S.trips.find(x=>x.id===tripId), g = sharedOf(tr), r = g && (SH.routes[g.id]||{})[u]; if (!r) return;
+  (r.stops||[]).filter(p=>p.src==="stop" && (p.cc||p.city) && (!p.date || (p.date>=tr.start && p.date<=tr.end))).forEach(p=>S.stops.push({id:uidGen(), tripId:tr.id, cc:p.cc, city:p.city, date:p.date, transport:p.transport}));
+  save("stops"); toast("Copied "+(r.name||"their")+"'s route\nChange your own legs any time");
+}
+const nVotes = i => Object.keys(i.votes||{}).length;
+function ideasView(g){
+  const list = (SH.ideas[g.id]||[]).slice().sort((a,b)=>nVotes(b)-nVotes(a) || (a.createdAt||0)-(b.createdAt||0)), n = (g.memberUids||[]).length;
+  const row = i => { const on = !!(i.votes||{})[uid], v = nVotes(i), planned = (SH.plans[g.id]||[]).some(p=>sameName(p.title, i.title));
+    return `<div class="item static idea"><button class="vote${on?" on":""}" data-act="vote" data-id="${esc(i.id)}" aria-pressed="${on}" aria-label="${on?"Remove your vote for":"Vote for"} ${esc(i.title)}"><span class="up">▲</span><span class="num">${v}</span></button>
+      <button class="main plain" data-act="shEdit" data-sec="sharedIdeas" data-id="${esc(i.id)}"><div class="t">${esc(i.title)}${n>1&&v>=n?' <span class="tag good">Everyone</span>':""}</div><div class="s">${esc([i.place, i.note, i.by?"from "+i.by:""].filter(Boolean).join(" · "))}</div></button>
+      ${planned?'<span class="tag">Planned</span>':`<button class="btn sm" data-act="ideaPlan" data-id="${esc(i.id)}">Plan</button>`}</div>`; };
+  return `<section class="stack"><div class="sect-head"><h2>Ideas</h2><button class="btn ghost sm" data-act="add" data-sec="sharedIdeas">+ Add</button></div>
+    ${list.length?`<div class="list">${list.map(row).join("")}</div>`:`<div class="empty">Places and things to do<br>Everyone on the trip can add ideas and vote</div>`}</section>`;
+}
+function othersRoutes(g, tr){
+  const rs = Object.entries(SH.routes[g.id]||{}).filter(([u,r])=>u!==uid && r && (r.stops||[]).length); if (!rs.length) return "";
+  const mineEmpty = !tripStops(tr).length;
+  const line = r => (r.stops||[]).map((p,i)=>(i ? `<span class="leg-mode">${tIcon(p.transport)||"→"}</span>` : "") + `<span>${esc(placeName(p))}</span>`).join("");
+  return `<section class="stack"><h2>Everyone's route</h2><div class="list">${rs.map(([u,r])=>`<div class="item static"><div class="main"><div class="t">${esc(r.name||"A friend")}</div><div class="s route-s">${line(r)}</div></div>${mineEmpty && (r.stops||[]).some(p=>p.src==="stop")?`<button class="btn sm" data-act="copyRoute" data-id="${esc(tr.id)}" data-u="${esc(u)}">Same as mine</button>`:""}</div>`).join("")}</div></section>`;
 }
 
 /* ---------- motion ----------
@@ -3254,7 +3393,7 @@ function act(a, ds, el, ev){
     case "mExport": exportCsv(); break;
     case "mBudgetSet": openSheet("budget", null, null, el); break;
     case "mGroup": ui.mScreen = "group"; ui.mGroup = ds.id; SH.open = ds.id; freshScreen(); render(); slide(false); break;
-    case "mShared": ui.tab = "travel"; ui.travelSeg = "friends"; ui.openTrip = null; SH.open = ds.id || null; SH.seg = "plan"; freshScreen(); render(); break;
+    case "mShared": if (ds.id && mirrorOf(ds.id)){ ui.tab = "travel"; ui.travelSeg = "trips"; ui.openStay = null; ui.openTrip = mirrorOf(ds.id).id; ui.tripSeg = "plan"; freshScreen(); render(); break; } ui.tab = "travel"; ui.travelSeg = "friends"; ui.openTrip = null; SH.open = ds.id || null; SH.seg = "plan"; freshScreen(); render(); break;
     case "tab": { const again = ui.tab===ds.k;
       // tapping the tab you're on goes back to its first screen, or to the top of it
       if (again && SC().scrollTop>4 && !(ds.k==="money" && ui.mScreen) && !(ds.k==="more" && ui.more) && !(ds.k==="school" && ui.mod)){ SC().scrollTo({top:0, behavior:MOTION()?"smooth":"auto"}); break; }
@@ -3265,13 +3404,13 @@ function act(a, ds, el, ev){
     case "edit": { const ex = ds.sec==="expenses" && S.expenses.find(e=>e.id===ds.id); openSheet(ex && !ex.settle ? "qlog" : ds.sec, ds.id, null, el); break; }
     case "del": if (!sheet.confirmDelete){ sheet.confirmDelete = true; renderSheet(); } else if (sheet.sec.startsWith("shared")){ const sec = sheet.sec, id = sheet.id, tid = sec==="sharedTrips" ? id : SH.open;
         closeSheet();
-        if (sec==="sharedTrips" && !amOwner(shTrip(id))){ SH.open = null;
-          db.collection("shared").doc(id).update({memberUids: firebase.firestore.FieldValue.arrayRemove(uid)}).then(()=>toast("You've left the trip"),()=>toast("Couldn't leave\nCheck your connection"));
-          break; }
-        const subs = sec==="sharedTrips" ? (SH.exp[id]||[]).map(e=>shWrite("sharedExp",id,e,true)).concat((SH.plans[id]||[]).map(p=>shWrite("sharedPlans",id,p,true)), stopInvites(id).catch(()=>{})) : [];
+        if (sec==="sharedTrips" && !amOwner(shTrip(id))){ SH.open = null; leaveShared(id); break; }
+        const mine = r => db.collection("shared").doc(id).collection(r);
+        const subs = sec==="sharedTrips" ? (SH.exp[id]||[]).map(e=>shWrite("sharedExp",id,e,true)).concat((SH.plans[id]||[]).map(p=>shWrite("sharedPlans",id,p,true)), (SH.ideas[id]||[]).map(p=>shWrite("sharedIdeas",id,p,true)),
+          Object.keys(SH.routes[id]||{}).map(u=>mine("routes").doc(u).delete().catch(()=>{})), Object.keys(SH.busy[id]||{}).map(u=>mine("busy").doc(u).delete().catch(()=>{})), stopInvites(id).catch(()=>{})) : [];
         if (sec==="sharedTrips") SH.open = null;
         // remove a trip's expenses, plans and invites first: once the trip is gone, nobody is a member any more
-        Promise.all(subs).then(()=>shWrite(sec, tid, {id}, true)).then(ok=>ok&&toast("Deleted")); } else { const sec = sheet.sec; gsTomb(sec, sheet.id); S[sec] = S[sec].filter(x=>x.id!==sheet.id); if (sec==="trips"){ S.plans = S.plans.filter(p=>p.tripId!==sheet.id); S.stops = S.stops.filter(p=>p.tripId!==sheet.id); ui.openTrip = null; } closeSheet(); save(sec,"plans","stops"); toast("Deleted"); } break;
+        Promise.all(subs).then(()=>shWrite(sec, tid, {id}, true)).then(ok=>ok&&toast("Deleted")); } else { const sec = sheet.sec, gone = sec==="trips" && (S.trips.find(x=>x.id===sheet.id)||{}).sharedId; gsTomb(sec, sheet.id); S[sec] = S[sec].filter(x=>x.id!==sheet.id); if (sec==="trips"){ if (gone) S.settings.unlinked = [...new Set((S.settings.unlinked||[]).concat(gone))]; S.plans = S.plans.filter(p=>p.tripId!==sheet.id); S.stops = S.stops.filter(p=>p.tripId!==sheet.id); ui.openTrip = null; } closeSheet(); save(sec,"plans","stops","settings"); toast(gone && shTrip(gone) ? "Removed from your trips\nIt's still in Money › Groups" : "Deleted"); } break;
     case "settings": openSheet("settings", null, null, el); break;
     case "month": { const [y,m] = ui.month.split("-").map(Number); const d = new Date(y, m-1+Number(ds.d), 1); ui.month = d.getFullYear()+"-"+pad(d.getMonth()+1); render(); break; }
     case "tseg": ui.travelSeg = ds.k; ui.openTrip = null; ui.openStay = null; SH.open = null; render(); break;
@@ -3318,6 +3457,10 @@ function act(a, ds, el, ev){
     case "ideaTrip": { const b = S.bucket.find(x=>x.id===ds.id); if (b) openSheet("trips", null, {name:b.city||b.country||"", dest:b.city||"", cc:ccFromName(b.country), start:b.start||"", end:b.end||""}, el); break; }
     case "shOpen": SH.open = ds.id || null; SH.seg = "plan"; if (!ds.id && ui.travelSeg==="friends") ui.travelSeg = "trips"; if (ds.id) freshScreen(); render(); break;
     case "shSeg": SH.seg = ds.k; render(); break;
+    case "shareTrip": shareTrip(ds.id); break;
+    case "vote": vote(ds.id); break;
+    case "ideaPlan": { const i = (SH.ideas[SH.open]||[]).find(x=>x.id===ds.id), g = shTrip(SH.open); if (!i || !g) break; openSheet("sharedPlans", null, {title:i.title, place:i.place||"", date:g.start||today()}, el); break; }
+    case "copyRoute": copyRoute(ds.id, ds.u); break;
     case "invite": { const tid = SH.open, tr = shTrip(tid);
       makeInvite(tid).then(url=>{
         const text = "Join our trip \""+(tr?tr.name:"")+"\" in OneExchange\nThe link works for 14 days: ";
