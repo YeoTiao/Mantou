@@ -152,9 +152,35 @@ async function startCloud(user){
       if (!CLOUD.first[sec]){ CLOUD.first[sec] = true;
         if (CLOUD.mode==="merge"){ const extra = (S[sec]||[]).filter(it=>!map.has(it.id)); next = items.concat(extra); CLOUD.remote[sec] = map; S[sec] = keepOrder(S[sec], next); cloudPush([sec]); cacheLocal(); render(); gotFirst(); return; } }
       CLOUD.remote[sec] = map; S[sec] = keepOrder(S[sec], next); cacheLocal(); render(); gotFirst();
-    }, ()=>{}));
+    }, e=>syncFail(e, sec)));
   });
 }
+/* ---------- save status ----------
+   Saving used to fail without a word. Now a write or a load that's refused shows in the Money header,
+   and changes that didn't reach the account are sent again. */
+const SYNC = {busy:0, err:null, retry:null};
+const SEC_NAME = {expenses:"expenses", recurring:"bills", income:"money in", owed:"money owed back", settings:"settings"};
+function syncFail(e, sec){
+  const code = (e && (e.code||e.message)) || "unknown";
+  SYNC.err = code==="permission-denied" ? "Your account refused the change\nThe security rules in Firebase need updating" : code==="unavailable" ? "" : "Couldn't save "+(SEC_NAME[sec]||sec||"changes")+" ("+code+")";
+  if (!SYNC.err) return;
+  renderSync();
+  clearTimeout(SYNC.retry); SYNC.retry = setTimeout(()=>{ SYNC.retry = null; SYNC.err = null; cloudPush(SECTIONS); renderSync(); }, 20000);
+}
+function syncState(){
+  if (AUTH.state==="local" || AUTH.state==="offline" && !CLOUD.ref) return navigator.onLine===false ? "offline" : "";
+  if (SYNC.err) return "error";
+  if (navigator.onLine===false) return "offline";
+  return SYNC.busy ? "saving" : "";
+}
+function syncBadge(){
+  const s = syncState(); if (!s) return "";
+  const label = {saving:"Saving…", offline:"Offline, saved on this phone", error:"Not saving"}[s];
+  return `<button class="sync ${s}" data-act="syncInfo" id="syncBadge"><i></i>${label}</button>`;
+}
+function renderSync(){ const el = document.getElementById("syncBadge"), html = syncBadge(), top = document.querySelector("#topbar .top-r");
+  if (el){ if (html) el.outerHTML = html; else el.remove(); } else if (html && top && ui.tab==="money") top.insertAdjacentHTML("afterbegin", html); }
+addEventListener("online", ()=>{ renderSync(); cloudPush(SECTIONS); }); addEventListener("offline", renderSync);
 // Keep the phone's order for items it already has; new ones go at the end.
 function keepOrder(old, next){ const pos = new Map((old||[]).map((x,i)=>[x.id,i])); return next.slice().sort((a,b)=>(pos.has(a.id)?pos.get(a.id):1e9)-(pos.has(b.id)?pos.get(b.id):1e9)); }
 function gotFirst(){
@@ -167,14 +193,16 @@ function cloudPush(secs){
   const writes = [];
   secs.forEach(sec=>{
     if (sec==="settings"){ if (!CLOUD.first.settings && CLOUD.mode!=="merge") return; const st = clean(Object.assign({}, S.settings, {savedAt:Date.now()})); const j = JSON.stringify(st);
-      if (j!==CLOUD.remote.settings){ CLOUD.remote.settings = j; writes.push(b=>b.set(CLOUD.ref, {settings:st}, {mergeFields:["settings"]})); } return; }
+      if (j!==CLOUD.remote.settings){ const was = CLOUD.remote.settings; CLOUD.remote.settings = j; writes.push({sec, fn:b=>b.set(CLOUD.ref, {settings:st}, {mergeFields:["settings"]}), undo:()=>{ if (CLOUD.remote.settings===j) CLOUD.remote.settings = was; }}); } return; }
     if (!CLOUD.first[sec] && CLOUD.mode!=="merge") return;   // not loaded yet: don't overwrite the account with a stale copy
     const remote = CLOUD.remote[sec] = CLOUD.remote[sec] || new Map(); const col = CLOUD.ref.collection(sec); const seen = new Set();
     (S[sec]||[]).forEach(it=>{ if (!it || !it.id) return; seen.add(it.id); const c = clean(it); const j = JSON.stringify(c);
-      if (remote.get(it.id)!==j){ remote.set(it.id, j); writes.push(b=>b.set(col.doc(it.id), c)); } });
-    [...remote.keys()].forEach(id=>{ if (!seen.has(id)){ remote.delete(id); writes.push(b=>b.delete(col.doc(id))); } });
+      if (remote.get(it.id)!==j){ const was = remote.get(it.id); remote.set(it.id, j); writes.push({sec, fn:b=>b.set(col.doc(it.id), c), undo:()=>{ if (remote.get(it.id)===j){ if (was===undefined) remote.delete(it.id); else remote.set(it.id, was); } }}); } });
+    [...remote.keys()].forEach(id=>{ if (!seen.has(id)){ const was = remote.get(id); remote.delete(id); writes.push({sec, fn:b=>b.delete(col.doc(id)), undo:()=>{ if (!remote.has(id)) remote.set(id, was); }}); } });
   });
-  for (let i=0; i<writes.length; i+=400){ const b = db.batch(); writes.slice(i,i+400).forEach(w=>w(b)); b.commit().catch(e=>toast("Couldn't save to your account: "+(e.code||e.message))); }
+  // A refused write forgets what it sent, so the next push sends it again
+  for (let i=0; i<writes.length; i+=400){ const b = db.batch(), part = writes.slice(i,i+400); part.forEach(w=>w.fn(b)); SYNC.busy++; renderSync();
+    b.commit().then(()=>{ SYNC.busy--; if (SYNC.err && !SYNC.retry) SYNC.err = null; renderSync(); }, e=>{ SYNC.busy--; part.forEach(w=>w.undo()); syncFail(e, part[0].sec); }); }
 }
 /* ---------- usernames ----------
    usernames/{name} = {uid} reserves a name (one owner each, enforced by firestore.rules);
@@ -483,7 +511,7 @@ function renderTabs(){
 }
 function topBar(title, back){
   // Same header on every page: title on the left, Back on sub-pages
-  return `<header class="top${window.scrollY>4?" stuck":""}" id="topbar"><h1>${title==="OneExchange"?'<img class="top-mark" src="icons/mark-gradient.svg" alt="" width="22" height="25">':""}${esc(title)}</h1><div class="top-r">${back||""}</div></header>`;
+  return `<header class="top${window.scrollY>4?" stuck":""}" id="topbar"><h1>${title==="OneExchange"?'<img class="top-mark" src="icons/mark-gradient.svg" alt="" width="22" height="25">':""}${esc(title)}</h1><div class="top-r">${ui.tab==="money"?syncBadge():""}${back||""}</div></header>`;
 }
 function renderTop(){}
 // Belt and braces for iPhone: if anything ever scrolls sideways (page or sheet), put it straight back
@@ -587,7 +615,27 @@ function liveFx(cur){ const r = S.settings.rates||{}; if (cur==="SGD") return 1;
 const fxOf = e => Number(e.fx)>0 ? Number(e.fx) : liveFx(e.cur||H());
 function inCur(e, cur){ const amt = Number(e.amount)||0; if ((e.cur||H())===cur) return amt; return amt*fxOf(e)/liveFx(cur); }
 const conv = (amt, from, to) => from===to ? (Number(amt)||0) : (Number(amt)||0)*liveFx(from)/liveFx(to);
-function myShareIn(e, cur){ if (e.settle) return 0; return inCur(e, cur)/(splitNames(e.splitWith).length+1); }
+// Each person's part of a personal expense, in its own currency ("me" is you): equal, or by the amounts or shares saved on it
+function partsOf(e){
+  const amt = Number(e.amount)||0, w = e.splitMode && e.splitMode!=="equal" && e.shares && typeof e.shares==="object" ? Object.entries(e.shares).filter(([,x])=>Number(x)>0) : [];
+  if (w.length){ const tot = w.reduce((s,[,x])=>s+Number(x),0); return Object.fromEntries(w.map(([n,x])=>[n, amt*Number(x)/tot])); }
+  const who = ["me"].concat(splitNames(e.splitWith)).filter((n,i,a)=>a.findIndex(x=>sameName(x,n))===i); return Object.fromEntries(who.map(n=>[n, amt/who.length]));
+}
+const myFrac = e => { const amt = Number(e.amount)||0; return amt ? (partsOf(e).me||0)/amt : 1; };
+const isSplit = e => Object.keys(partsOf(e)).some(n=>n!=="me");
+function myShareIn(e, cur){ if (e.settle) return 0; return inCur(e, cur)*myFrac(e); }
+// Who owes who from personal expenses, in the home currency: positive = they owe you
+function balancesOf(list){
+  const bal = {}, spell = new Map(knownPeople().map(n=>[n.toLowerCase(), n])), add = (n, v) => { n = spell.get(cleanName(n).toLowerCase()) || cleanName(n); bal[n] = (bal[n]||0)+v; };
+  list.forEach(e=>{
+    if (e.settle){ add(e.person, -Number(e.delta||0)); return; }
+    if (!isSplit(e)) return;
+    const parts = partsOf(e), amt = Number(e.amount)||0, f = amt ? inCur(e, H())/amt : 0;
+    if (isMe(e.paidBy)) Object.entries(parts).forEach(([n,v])=>{ if (n!=="me") add(n, v*f); });
+    else add(e.paidBy, -(parts.me||0)*f);
+  });
+  return bal;
+}
 function myShare(e){ return myShareIn(e, H()); }
 function kindOf(e){
   if (e.kind) return e.kind;
@@ -678,12 +726,7 @@ function whereItWent(period, cur){
   sharedMine().forEach(x=>{ if (!inP(x.date)) return; const c = catName(x.cat||"Travel"); by[c] = (by[c]||0) + conv(x.share, H(), cur); });
   return Object.entries(by).filter(([,v])=>v>0.005).sort((a,b)=>b[1]-a[1]);
 }
-function personalBalances(){
-  const bal = {}; S.expenses.forEach(e=>{ if (e.settle){ bal[e.person]=(bal[e.person]||0)-Number(e.delta||0); return; } const others = splitNames(e.splitWith); if (!others.length) return; const share = myShare(e);
-    if (isMe(e.paidBy)) others.forEach(o=>bal[o]=(bal[o]||0)+share);
-    else { const p = e.paidBy.trim(); bal[p]=(bal[p]||0)-share; } });
-  return bal;
-}
+function personalBalances(){ return balancesOf(S.expenses); }
 function owedSummary(cur){
   let owed = 0, owe = 0;
   Object.values(personalBalances()).forEach(v=>{ const x = conv(v, H(), cur); if (x>0.005) owed += x; else if (x<-0.005) owe -= x; });
@@ -786,10 +829,13 @@ function expFilter(){
     return true;
   };
 }
+// How a split reads in a list: "split 3 ways", "by receipt"
+function splitText(e){ const n = Object.keys(partsOf(e)).length; return e.splitMode==="receipt" ? "by receipt" : e.splitMode==="exact" ? "by amount" : e.splitMode==="shares" ? "by shares" : `split ${n} way${n===1?"":"s"}`; }
+// A row shows your share, with the whole bill under it when it was split
 function expRow(e){
-  const others = splitNames(e.splitWith), trip = e.tripId && S.trips.find(x=>x.id===e.tripId);
-  const sub = [catName(e.cat), trip?trip.name:"", others.length?`split ${others.length+1} ways`:"", !isMe(e.paidBy)?`${e.paidBy} paid`:"", e.paidWith||"", e.recurId?"recurring":"", e.cur!==H()?cash(inCur(e,H()),H()):""].filter(Boolean).join(" · ");
-  return `<button class="item" data-act="edit" data-sec="expenses" data-id="${esc(e.id)}"><span class="dot" style="background:${esc(catColor(catName(e.cat)))}"></span><div class="main"><div class="t">${esc(e.note||catName(e.cat))}</div><div class="s">${esc(sub)}</div></div><div class="r num" style="font-weight:500">${cash(e.amount, e.cur||H())}</div></button>`;
+  const split = isSplit(e), trip = e.tripId && S.trips.find(x=>x.id===e.tripId), cur = e.cur||H();
+  const sub = [catName(e.cat), trip?trip.name:"", split?splitText(e):"", !isMe(e.paidBy)?`${e.paidBy} paid`:"", e.paidWith||"", e.recurId?"recurring":"", cur!==H()?cash(myShareIn(e,H()),H()):""].filter(Boolean).join(" · ");
+  return `<button class="item" data-act="edit" data-sec="expenses" data-id="${esc(e.id)}"><span class="dot" style="background:${esc(catColor(catName(e.cat)))}"></span><div class="main"><div class="t">${esc(e.note||catName(e.cat))}</div><div class="s">${esc(sub)}</div></div><div class="r num"><div style="font-weight:500">${cash(myShareIn(e, cur), cur)}</div>${split?`<div class="small muted">of ${cash(e.amount, cur)}</div>`:""}</div></button>`;
 }
 function listByDay(ex){
   if (!ex.length) return "";
@@ -806,7 +852,7 @@ function expBody(){
     const ex = S.expenses.filter(e=>e.date===d && ok(e)), tot = sum(ex), s = d===t ? safeToday() : null;
     const allow = s ? s.allow : B ? B/dim(d.slice(0,7)) : 0;
     return stepper(d===t ? "Today" : fmtDW(d), "day") + `<div class="card stack"><div class="row between" style="align-items:baseline"><span class="big num">${cash(tot, cur)}</span>${allow>0&&(ui.mf||"all")==="all"?`<span class="small muted num">of ${cash(allow, cur, 0)} for ${d===t?"today":"the day"}</span>`:""}</div>${allow>0&&(ui.mf||"all")==="all"?meter(tot/allow, tot>allow?"var(--bad)":null):""}</div>` +
-      (ex.length ? listByDay(ex) : `<div class="empty">Nothing logged ${d===t?"today":"on this day"}</div>`);
+      (ex.length ? listByDay(ex) : `<div class="empty">Nothing logged ${d===t?"today":"on this day"}</div>`) + (d!==t ? `<button class="btn" data-act="qlog" data-d="${d}">Log for ${esc(fmtDW(d))}</button>` : "");
   }
   if (v==="week"){
     const ws = weekStart(d), days = [...Array(7)].map((_,i)=>addDays(ws,i)), per = days.map(x=>sum(S.expenses.filter(e=>e.date===x && ok(e)))), tot = per.reduce((a,b)=>a+b,0);
@@ -841,7 +887,7 @@ function expBody(){
   const dayEx = mex.filter(e=>e.date===sel);
   return stepper(label, "month") + `<div class="card stack" style="gap:6px"><div class="cal">${DAYS.map(x=>`<span class="dh">${x.slice(0,1)}</span>`).join("")}${cells}</div>
     <div class="row small muted cal-key"><span class="row" style="gap:4px">Less <i style="background:rgba(94,106,210,.18)"></i><i style="background:rgba(94,106,210,.42)"></i><i style="background:rgba(94,106,210,.7)"></i><i style="background:var(--accent)"></i> More</span><span class="row" style="gap:4px"><i class="tripkey"></i> Trip</span></div></div>` +
-    `<section class="stack"><div class="sect-head"><h2>${fmtDW(sel)}</h2><span class="num">${cash(sum(dayEx), cur)}</span></div>${dayEx.length ? `<div class="list">${dayEx.map(expRow).join("")}</div>` : `<div class="empty">Nothing logged on this day</div>`}</section>`;
+    `<section class="stack"><div class="sect-head"><h2>${fmtDW(sel)}</h2><span class="num">${cash(sum(dayEx), cur)}</span></div>${dayEx.length ? `<div class="list">${dayEx.map(expRow).join("")}</div>` : `<div class="empty">Nothing logged on this day</div>`}${sel<=t ? `<button class="btn" data-act="qlog" data-d="${sel}">Log for ${esc(fmtDW(sel))}</button>` : ""}</section>`;
 }
 function viewMoneyExpenses(){
   const v = ui.mView || "day", f = ui.mf || "all";
@@ -952,72 +998,225 @@ function renderBudgetSheet(root){
   });
 }
 
-/* ---------- quick log: amount, then a category, done ---------- */
-const Q = {amt:""};
+/* ---------- log an expense: one screen, a Save button, any date, split any way ----------
+   The same screen adds and edits personal expenses. A split keeps "me" for you and the names of the others.
+   Uneven splits are saved as each person's amount (or shares), and a receipt keeps its items so it can be edited. */
+const Q = {};
 function catOrder(){
   const since = addDays(today(), -60), n = {};
   S.expenses.forEach(e=>{ if (e.date>=since && !e.settle) n[catName(e.cat)] = (n[catName(e.cat)]||0)+1; });
   return CATS.slice().sort((a,b)=>(n[b]||0)-(n[a]||0) || CATS.indexOf(a)-CATS.indexOf(b));
 }
 const METHODS = () => S.settings.methods || ["Card","Cash","Revolut","Wise","YouTrip"];
-function renderQuickLog(root){
-  const t = today(), tr = tripOn(t), cur = (sheet.preset && sheet.preset.cur) || (tr ? tripCur(tr) : L()), last = S.settings.lastMethod || "";
-  Q.amt = "";
-  root.innerHTML = `<div class="scrim" data-act="scrim"><div class="sheet qlog" role="dialog" aria-modal="true" aria-label="Log expense">
-    <div class="row between"><button type="button" class="btn ghost" data-act="close">Cancel</button>
-      <label class="sr" for="q_cur">Currency</label><select id="q_cur" class="pill">${CURRENCIES.map(c=>`<option${c===cur?" selected":""}>${c}</option>`).join("")}</select></div>
-    <div class="q-amt"><output id="q_show" class="num">${cash(0, cur, 0)}</output><span id="q_home" class="muted small num"></span></div>
-    <div class="chips q-cats" role="group" aria-label="Category, tap to save">${catOrder().map(c=>`<button type="button" class="chip" data-act="qsave" data-cat="${esc(c)}"><span class="dot" style="background:${esc(catColor(c))}"></span>${esc(c)}</button>`).join("")}</div>
-    <div id="q_msg" class="small" style="color:var(--bad);min-height:1px"></div>
-    <details class="q-more"><summary class="row between"><span>More</span><span class="small muted">Note, date, paid with, trip, split</span></summary>
-      <div class="fields" style="margin-top:12px">
-        <div class="field full"><label for="q_note">What was it?</label><input id="q_note" autocomplete="off"></div>
-        <div class="field"><label for="q_date">Date</label><input id="q_date" type="date" value="${t}"></div>
-        <div class="field"><label for="q_pw">Paid with</label><select id="q_pw"><option value="">Not saying</option>${METHODS().map(m=>`<option${m===last?" selected":""}>${esc(m)}</option>`).join("")}</select></div>
-        <div class="field full"><label for="q_trip">Trip</label><select id="q_trip"><option value="auto">Pick from the date</option><option value="">None</option>${S.trips.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</select></div>
-        ${qGroups().length ? `<div class="field full"><label for="q_group">Split with a group</label><select id="q_group"><option value="">Don't split</option>${qGroups().map(g=>`<option value="${esc(g.id)}"${sheet.preset.group===g.id?" selected":""}>${esc(g.name)}</option>`).join("")}</select><span class="hint">Split equally between everyone, you paid<br>Open it in the group to change that</span></div>` : ""}
-        <div class="field full"><label for="q_split">Split by name</label><input id="q_split" placeholder="Friends' names, comma separated" autocomplete="off"><span class="hint">For friends who aren't in a group</span></div>
-      </div></details>
-    <div class="keypad">${["1","2","3","4","5","6","7","8","9",".","0","del"].map(k=>`<button type="button" data-act="qk" data-k="${k}"${k==="del"?' aria-label="Delete"':""}>${k==="del"?svg("back"):k}</button>`).join("")}</div>
-  </div></div>`;
-  root.querySelector("#q_cur").addEventListener("change", qPaint);
-  qPaint();
+// Everyone you've split with or are in a group with, one spelling each (the one used most)
+function knownPeople(){
+  const count = new Map(), add = (n, w) => { n = cleanName(n); if (!n || isMe(n) || sameName(n, myName())) return; const k = n.toLowerCase(), c = count.get(k) || {}; c[n] = (c[n]||0)+w; count.set(k, c); };
+  SH.trips.forEach(g=>(g.members||[]).forEach(m=>add(m, 3)));
+  S.expenses.forEach(e=>{ splitNames(e.splitWith).forEach(n=>add(n, 1)); if (!isMe(e.paidBy)) add(e.paidBy, 1); if (e.person) add(e.person, 1); });
+  return [...count.values()].map(c=>Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0]).sort((a,b)=>a.localeCompare(b));
 }
-function qPaint(){
-  const cur = (document.getElementById("q_cur")||{}).value || L(), n = Number(Q.amt)||0, show = document.getElementById("q_show"), home = document.getElementById("q_home");
-  if (!show) return;
-  show.innerHTML = esc(SYM[cur]||cur+" ") + (Q.amt || "0");
-  home.innerHTML = cur!==H() && n ? "≈ "+cash(conv(n, cur, H()), H()) : "";
-}
-function qKey(k){
-  let a = Q.amt;
-  if (k==="del") a = a.slice(0,-1);
-  else if (k==="."){ if (!a.includes(".")) a = (a||"0")+"."; }
-  else if (!(a.includes(".") && a.split(".")[1].length>=2) && a.replace(".","").length<7) a = (a==="0"?"":a)+k;
-  Q.amt = a; const m = document.getElementById("q_msg"); if (m) m.textContent = ""; qPaint();
-}
-// Groups you're in, for splitting from the quick log
+const cleanName = n => String(n||"").replace(/\s+/g," ").trim().slice(0,40);
+// A typed name becomes the spelling you already use, so "wei " and "Wei" are one person
+const canonName = n => { n = cleanName(n); return knownPeople().find(p=>sameName(p,n)) || (n===n.toLowerCase() ? n.replace(/(^|\s)\S/g, c=>c.toUpperCase()) : n); };
+const QMODES = [["equal","Equal"],["exact","Amounts"],["shares","Shares"],["receipt","Receipt"]];
+// Groups you're in, for splitting from the log screen
 const qGroups = () => { const me = myName(); return SH.status==="ready" && me ? SH.trips.filter(g=>(g.members||[]).some(m=>sameName(m,me))) : []; };
-function qSave(cat){
-  const amt = Number(Q.amt);
-  if (!(amt>0)){ const m = document.getElementById("q_msg"); if (m) m.textContent = "Type the amount first"; return; }
-  const g = id => (document.getElementById(id)||{}).value || "";
-  const cur = g("q_cur") || L(), date = g("q_date") || today(), tsel = g("q_trip"), tr = tsel==="auto" ? tripOn(date) : S.trips.find(x=>x.id===tsel);
-  const gid = g("q_group"), grp = gid && shTrip(gid);
+
+function qStart(){
+  const rec = sheet.id ? S.expenses.find(e=>e.id===sheet.id) : null, p = sheet.preset || {}, t = today();
+  const base = rec || p, date = base.date || t, tr = tripOn(date);
+  Object.keys(Q).forEach(k=>delete Q[k]);
+  Object.assign(Q, {
+    rec, amt: base.amount ? String(r2(Number(base.amount))) : "", cur: base.cur || (tr ? tripCur(tr) : L()), cat: rec ? catName(rec.cat) : (p.cat || ""),
+    date, note: base.note || "", pw: rec ? (rec.paidWith||"") : (S.settings.lastMethod || ""), trip: rec ? (rec.tripId||"") : (p.tripId!=null ? p.tripId : "auto"),
+    group: p.group || "", people: [...new Set(splitNames(base.splitWith).map(canonName))], payer: rec && !isMe(rec.paidBy) ? cleanName(rec.paidBy) : "me",
+    mode: (rec && rec.splitMode) || "equal", shares: Object.assign({}, rec && rec.shares || {}),
+    items: (rec && rec.items || []).map(x=>({n:x.n||"", a:x.a!=null?String(x.a):"", who:(x.who||[]).slice()})), extra: rec && rec.extra ? String(rec.extra) : "",
+    adding: false, again: false, armDel: false, msg: ""
+  });
+  if (Q.group){ const g = shTrip(Q.group); if (g) Q.people = (g.members||[]).filter(m=>!sameName(m,myName())); }
+}
+// The amount can be a sum, like 12.50+4
+const qTotal = () => r2(String(Q.amt||"").split("+").reduce((s,x)=>s+(Number(x)||0), 0));
+const qWho = () => ["me"].concat(Q.people);
+const whoLabel = n => n==="me" ? "Me" : n;
+// Each person's part in the bill's currency, from what's on screen
+function qParts(){
+  const amt = qTotal(), who = qWho();
+  if (Q.mode==="receipt"){
+    const sub = {}; let subTot = 0;
+    Q.items.forEach(it=>{ const a = Number(it.a)||0; if (!a) return; const w = it.who.filter(n=>who.includes(n)), on = w.length ? w : who; on.forEach(n=>sub[n]=(sub[n]||0)+a/on.length); subTot += a; });
+    const extra = Number(Q.extra)||0;
+    const out = Object.fromEntries(Object.entries(sub).map(([n,v])=>[n, r2(v + (subTot ? extra*v/subTot : 0))]));
+    // rounding to cents can leave a cent over or under: the biggest part takes it, so the parts add up exactly
+    const keys = Object.keys(out), diff = r2(subTot + extra - keys.reduce((s,n)=>s+out[n],0));
+    if (keys.length && diff && Math.abs(diff) < 0.05){ const big = keys.sort((a,b)=>out[b]-out[a])[0]; out[big] = r2(out[big]+diff); }
+    return out;
+  }
+  if (Q.mode==="exact") return Object.fromEntries(who.map(n=>[n, Number(Q.shares[n])||0]).filter(([,v])=>v>0));
+  if (Q.mode==="shares"){ const w = who.map(n=>[n, Number(Q.shares[n])||0]).filter(([,v])=>v>0), tot = w.reduce((s,[,v])=>s+v,0); return Object.fromEntries(w.map(([n,v])=>[n, tot ? amt*v/tot : 0])); }
+  return Object.fromEntries(who.map(n=>[n, amt/who.length]));
+}
+// What's still wrong, or "" when it can be saved
+function qProblem(){
+  if (!(qTotal()>0)) return "Type the amount";
+  if (!Q.cat) return "Pick a category";
+  if (Q.people.length){
+    const parts = qParts(), sum = Object.values(parts).reduce((s,v)=>s+v,0), amt = qTotal();
+    if (!Object.keys(parts).length) return Q.mode==="receipt" ? "Add the items on the receipt" : "Give someone a part";
+    if ((Q.mode==="exact" || Q.mode==="receipt") && Math.abs(sum-amt)>0.011) return `The parts add up to ${cash(sum, Q.cur)}, not ${cash(amt, Q.cur)}`;
+  }
+  return "";
+}
+
+function renderQuickLog(root){
+  if (Q._for!==sheet){ qStart(); Q._for = sheet; }
+  const t = today(), y = addDays(t, -1), rec = Q.rec, cur = Q.cur, tot = qTotal(), groups = qGroups(), grp = Q.group && shTrip(Q.group);
+  const people = grp ? (grp.members||[]).filter(m=>!sameName(m,myName())) : [...new Set(knownPeople().concat(Q.people))];
+  const chip = (act, k, label, on, extra) => `<button type="button" class="chip" data-act="${act}" data-k="${esc(k)}" aria-pressed="${!!on}"${extra||""}>${label}</button>`;
+  const amtShow = String(Q.amt||"").includes("+") ? `<span class="q-expr num">${esc(Q.amt)}</span>` : "";
+  const dateOther = Q.date!==t && Q.date!==y;
+  const split = Q.people.length ? qSplitBox(people) : "";
+  const prob = qProblem();
+  const inner = `
+    <div class="row between q-head"><button type="button" class="btn ghost" data-act="close">Cancel</button><h2>${rec?"Edit expense":"New expense"}</h2>
+      <label class="sr" for="q_cur">Currency</label><select id="q_cur" class="pill">${CURRENCIES.map(c=>`<option${c===cur?" selected":""}>${c}</option>`).join("")}</select></div>
+    <div class="q-amt">${amtShow}<output id="q_show" class="num">${esc(SYM[cur]||cur+" ")}${esc(amtShow ? String(tot) : (Q.amt || "0"))}</output><span id="q_home" class="muted small num">${cur!==H() && tot ? "≈ "+cash(conv(tot, cur, H()), H()) : ""}</span></div>
+    <div class="keypad">${["1","2","3","del","4","5","6","+","7","8","9","C","0",".","="].map(k=>`<button type="button" data-act="qk" data-k="${k}"${k==="del"?' aria-label="Delete"':k==="C"?' aria-label="Clear"':k==="+"?' aria-label="Add another amount"':""}${k==="0"?' class="wide"':""}>${k==="del"?svg("back"):k}</button>`).join("")}</div>
+    <div class="q-sec"><div class="q-lab">Category</div><div class="chips q-cats" role="group" aria-label="Category">${catOrder().map(c=>chip("qcat", c, `<span class="dot" style="background:${esc(catColor(c))}"></span>${esc(c)}`, Q.cat===c)).join("")}</div></div>
+    <div class="q-sec"><div class="q-lab">Date</div><div class="chips" role="group" aria-label="Date">${chip("qdate", t, "Today", Q.date===t)}${chip("qdate", y, "Yesterday", Q.date===y)}
+      <label class="chip q-pick" aria-pressed="${dateOther}">${dateOther ? esc(fmtDW(Q.date)) : "Pick a date"}<input id="q_date" type="date" value="${esc(Q.date)}" max="${addDays(t, 366)}"></label></div></div>
+    <div class="field full"><label for="q_note">What was it?</label><input id="q_note" value="${esc(Q.note)}" autocomplete="off" maxlength="120" placeholder="Optional"></div>
+    <div class="q-sec"><div class="q-lab">Paid with</div><div class="chips" role="group" aria-label="Paid with">${METHODS().map(m=>chip("qpw", m, esc(m), Q.pw===m)).join("")}</div></div>
+    <div class="q-sec"><div class="q-lab">Split with</div>
+      ${groups.length ? `<div class="chips" role="group" aria-label="Group">${chip("qgroup", "", "No group", !Q.group)}${groups.map(g=>chip("qgroup", g.id, esc(g.name), Q.group===g.id)).join("")}</div>` : ""}
+      <div class="chips q-people" role="group" aria-label="People">${people.map(n=>chip("qperson", n, esc(n), Q.people.includes(n))).join("")}${grp ? "" : Q.adding
+        ? `<span class="q-add"><label class="sr" for="q_newp">Name</label><input id="q_newp" placeholder="Name" autocomplete="off" maxlength="40" enterkeyhint="done"><button type="button" class="btn sm" data-act="qaddp">Add</button></span>`
+        : chip("qadding", "", "Add person", false)}</div>
+      ${grp ? `<div class="hint">Goes into ${esc(grp.name)}, so everyone in it sees the bill</div>` : ""}</div>
+    ${split}
+    ${S.trips.length && !grp ? `<div class="field full"><label for="q_trip">Trip</label><select id="q_trip"><option value="auto"${Q.trip==="auto"?" selected":""}>Pick from the date</option><option value=""${Q.trip===""?" selected":""}>None</option>${S.trips.map(x=>`<option value="${esc(x.id)}"${Q.trip===x.id?" selected":""}>${esc(x.name)}</option>`).join("")}</select></div>` : ""}
+    <div class="q-foot">
+      <div id="q_msg" class="small q-msg">${Q.msg ? esc(Q.msg) : ""}</div>
+      <div class="row q-actions">${rec ? `<button type="button" class="btn danger" data-act="qdel">${Q.armDel ? "Tap again to delete" : "Delete"}</button>` : `<label class="q-again"><input type="checkbox" id="q_again"${Q.again?" checked":""}> Log another</label>`}
+        <button type="button" class="btn primary lg q-save" data-act="qsave"${prob?' aria-disabled="true"':""}>Save${tot ? " "+cash(tot, cur) : ""}</button></div></div>`;
+  const open = root.querySelector(".sheet.qlog");
+  if (open) open.innerHTML = inner;
+  else root.innerHTML = `<div class="scrim" data-act="scrim"><div class="sheet qlog" role="dialog" aria-modal="true" aria-label="${rec?"Edit expense":"Log expense"}">${inner}</div></div>`;
+  root.querySelector("#q_cur").addEventListener("change", ev=>{ Q.cur = ev.target.value; qDraw(); });
+  root.querySelector("#q_date").addEventListener("change", ev=>{ if (ev.target.value){ Q.date = ev.target.value; qDraw(); } });
+  root.querySelector("#q_note").addEventListener("input", ev=>{ Q.note = ev.target.value; });
+  const tsel = root.querySelector("#q_trip"); if (tsel) tsel.addEventListener("change", ev=>{ Q.trip = ev.target.value; });
+  const ag = root.querySelector("#q_again"); if (ag) ag.addEventListener("change", ev=>{ Q.again = ev.target.checked; });
+  const np = root.querySelector("#q_newp"); if (np){ np.focus(); np.addEventListener("keydown", ev=>{ if (ev.key==="Enter"){ ev.preventDefault(); qAddPerson(); } }); }
+  root.querySelectorAll("[data-qs]").forEach(el=>el.addEventListener("input", ()=>{ Q.shares[el.dataset.qs] = el.value; qLive(); }));
+  root.querySelectorAll("[data-qi]").forEach(el=>el.addEventListener("input", ()=>{ const it = Q.items[Number(el.dataset.qi)]; if (it) it[el.dataset.f] = el.value; if (el.dataset.f==="a") qLive(); }));
+  const ex = root.querySelector("#q_extra"); if (ex) ex.addEventListener("input", ()=>{ Q.extra = ex.value; qLive(); });
+}
+// The split box: how to split, who paid, and each person's part
+function qSplitBox(people){
+  const who = qWho(), cur = Q.cur, parts = qParts();
+  const seg = `<div class="seg" role="group" aria-label="How to split">${QMODES.map(([k,l])=>`<button type="button" data-act="qmode" data-k="${k}" aria-pressed="${Q.mode===k}">${l}</button>`).join("")}</div>`;
+  const payer = `<div class="q-sec"><div class="q-lab">Paid by</div><div class="chips" role="group" aria-label="Paid by">${who.map(n=>`<button type="button" class="chip" data-act="qpayer" data-k="${esc(n)}" aria-pressed="${Q.payer===n || (n==="me" && !who.includes(Q.payer))}">${esc(whoLabel(n))}</button>`).join("")}</div></div>`;
+  let body = "";
+  if (Q.mode==="equal") body = `<div class="small muted num">${cash(qTotal()/who.length, cur)} each, ${who.length} people</div>`;
+  else if (Q.mode==="exact" || Q.mode==="shares") body = `<div class="q-parts">${who.map(n=>`<label class="q-part"><span>${esc(whoLabel(n))}</span><input data-qs="${esc(n)}" type="text" inputmode="decimal" placeholder="${Q.mode==="shares"?"1":"0"}" value="${esc(Q.shares[n]!=null?Q.shares[n]:"")}">${Q.mode==="shares"?`<span class="small muted num" data-qp="${esc(n)}">${cash(parts[n]||0, cur)}</span>`:""}</label>`).join("")}</div>`;
+  else body = `<div class="q-items">${Q.items.map((it,i)=>`<div class="q-item"><div class="row" style="flex-wrap:nowrap;gap:8px"><label class="sr" for="qi_n${i}">Item</label><input id="qi_n${i}" data-qi="${i}" data-f="n" placeholder="Item" value="${esc(it.n)}" autocomplete="off"><label class="sr" for="qi_a${i}">Price</label><input id="qi_a${i}" data-qi="${i}" data-f="a" class="q-price" type="text" inputmode="decimal" placeholder="0.00" value="${esc(it.a)}"><button type="button" class="btn ghost sm sq" data-act="qitemdel" data-k="${i}" aria-label="Remove item">×</button></div>
+      <div class="chips" role="group" aria-label="Who had it">${who.map(n=>`<button type="button" class="chip sm" data-act="qitemwho" data-k="${i}" data-n="${esc(n)}" aria-pressed="${it.who.includes(n)}">${esc(whoLabel(n))}</button>`).join("")}</div></div>`).join("")}
+      <button type="button" class="btn sm" data-act="qitemadd">Add item</button>
+      <label class="q-part"><span>Tax and tip</span><input id="q_extra" type="text" inputmode="decimal" placeholder="0" value="${esc(Q.extra)}"></label>
+      <div class="hint">Nobody picked means everyone shares it<br>Tax and tip are shared in proportion</div></div>`;
+  return `<div class="card q-split stack">${seg}${payer}${body}<div class="q-sum" id="q_sum">${qSumLine()}</div></div>`;
+}
+function qSumLine(){
+  const parts = qParts(), cur = Q.cur, sum = Object.values(parts).reduce((s,v)=>s+v,0), amt = qTotal();
+  const mine = parts.me || 0;
+  const left = (Q.mode==="exact" || Q.mode==="receipt") && Math.abs(amt-sum)>0.011 ? `<span style="color:var(--warn)">${amt ? cash(amt-sum, cur)+" left to split" : cash(sum, cur)+" so far"}</span>` : "";
+  return `<span>Your share <b class="num">${cash(mine, cur)}</b></span>${left}`;
+}
+// Update the bits that change while typing, without redrawing the inputs
+function qLive(){
+  const s = document.getElementById("q_sum"); if (s) s.innerHTML = qSumLine();
+  const parts = qParts(); document.querySelectorAll("[data-qp]").forEach(el=>{ el.innerHTML = cash(parts[el.dataset.qp]||0, Q.cur); });
+  const b = document.querySelector(".q-save"); if (b){ const p = qProblem(); if (p) b.setAttribute("aria-disabled","true"); else b.removeAttribute("aria-disabled"); }
+  const m = document.getElementById("q_msg"); if (m && Q.msg){ Q.msg = ""; m.textContent = ""; }
+}
+// Redraw the screen in place, keeping where it was scrolled to
+function qDraw(){ const root = document.getElementById("sheetRoot"), sh = root.querySelector(".sheet"), top = sh ? sh.scrollTop : 0; renderQuickLog(root); if (sh) sh.scrollTop = top; }
+function qKey(k){
+  let a = String(Q.amt||""); const last = a.split("+").pop();
+  if (k==="del") a = a.slice(0,-1);
+  else if (k==="C") a = "";
+  else if (k==="=") a = qTotal() ? String(qTotal()) : "";
+  else if (k==="+"){ if (last && !a.endsWith(".")) a += "+"; }
+  else if (k==="."){ if (!last.includes(".")) a += (last ? "" : "0") + "."; }
+  else if (!(last.includes(".") && last.split(".")[1].length>=2) && last.replace(".","").length<7) a = (last==="0" ? a.slice(0,-1) : a) + k;
+  Q.amt = a; Q.msg = ""; qDraw();
+}
+function qAddPerson(){
+  const el = document.getElementById("q_newp"), n = canonName(el ? el.value : "");
+  if (n && !isMe(n) && !sameName(n, myName()) && !Q.people.includes(n)) Q.people.push(n);
+  Q.adding = false; qDraw();
+}
+function qAct(a, ds){
+  switch(a){
+    case "qk": qKey(ds.k); break;
+    case "qcat": Q.cat = ds.k; Q.msg = ""; qDraw(); break;
+    case "qdate": Q.date = ds.k; qDraw(); break;
+    case "qpw": Q.pw = Q.pw===ds.k ? "" : ds.k; qDraw(); break;
+    case "qgroup": { Q.group = ds.k; const g = ds.k && shTrip(ds.k); Q.people = g ? (g.members||[]).filter(m=>!sameName(m,myName())) : []; Q.payer = "me"; if (Q.mode==="receipt" && g) Q.items.forEach(it=>it.who = it.who.filter(n=>n==="me" || Q.people.includes(n))); qDraw(); break; }
+    case "qperson": { const n = ds.k, i = Q.people.indexOf(n); if (i>=0){ Q.people.splice(i,1); if (Q.payer===n) Q.payer = "me"; } else Q.people.push(n); qDraw(); break; }
+    case "qadding": Q.adding = true; qDraw(); break;
+    case "qaddp": qAddPerson(); break;
+    case "qmode": Q.mode = ds.k; if (ds.k==="receipt" && !Q.items.length) Q.items.push({n:"", a:"", who:[]}); qDraw(); break;
+    case "qpayer": Q.payer = ds.k; qDraw(); break;
+    case "qitemadd": Q.items.push({n:"", a:"", who:[]}); qDraw(); { const ins = document.querySelectorAll('[data-f="n"]'); if (ins.length) ins[ins.length-1].focus(); } break;
+    case "qitemdel": Q.items.splice(Number(ds.k),1); qDraw(); break;
+    case "qitemwho": { const it = Q.items[Number(ds.k)]; if (!it) break; const i = it.who.indexOf(ds.n); if (i>=0) it.who.splice(i,1); else it.who.push(ds.n); qDraw(); break; }
+    case "qsave": qSave(); break;
+    case "qdel": if (!Q.armDel){ Q.armDel = true; qDraw(); break; } qDelete(); break;
+  }
+}
+function qSave(){
+  const prob = qProblem();
+  if (prob){ Q.msg = prob; const m = document.getElementById("q_msg"); if (m) m.textContent = prob; return; }
+  const amt = qTotal(), cur = Q.cur, cat = Q.cat, date = Q.date || today(), rec = Q.rec;
+  const split = Q.people.length > 0, parts = split ? qParts() : null;
+  if (Q.pw) S.settings.lastMethod = Q.pw;
+  const grp = !rec && Q.group && shTrip(Q.group);
   if (grp){
     // A group bill lives in the group, so everyone sees it; your share still counts in your own budget.
-    const meN = (grp.members||[]).find(m=>sameName(m,myName())), gcur = grp.cur||"EUR";
-    const out = {id:db.collection("shared").doc().id, note:g("q_note").trim()||cat, amount:amt, cur, paidBy:meN, date, cat, split:(grp.members||[]).slice(), splitMode:"equal",
+    const meN = (grp.members||[]).find(m=>sameName(m,myName())), gcur = grp.cur||"EUR", key = n => n==="me" ? meN : n;
+    const out = {id:db.collection("shared").doc().id, note:Q.note.trim()||cat, amount:amt, cur, paidBy:key(Q.payer), date, cat, split:[meN].concat(Q.people), splitMode:"equal",
       tripAmt:Math.round(amt*rate(cur)/rate(gcur)*100)/100, by:myName(), createdAt:Date.now(), createdBy:uid};
-    if (g("q_pw")) S.settings.lastMethod = g("q_pw");
-    closeSheet();
-    shWrite("sharedExp", gid, out).then(ok=>{ if (ok) toast(cash(amt, cur)+" "+cat+" in "+grp.name, "g:"+gid+":"+out.id); });
+    if (Q.mode!=="equal"){ out.splitMode = Q.mode==="shares" ? "shares" : "exact"; const w = Q.mode==="shares" ? Object.fromEntries(qWho().map(n=>[key(n), Number(Q.shares[n])||0]).filter(([,v])=>v>0)) : Object.fromEntries(Object.entries(parts).map(([n,v])=>[key(n), r2(v)])); out.shares = w; out.split = Object.keys(w); }
+    qDone(); shWrite("sharedExp", grp.id, out).then(ok=>{ if (ok) toast(cash(amt, cur)+" "+cat+" in "+grp.name, "g:"+grp.id+":"+out.id); });
     return;
   }
-  const e = {id:uidGen(), date, cat, note:g("q_note").trim(), amount:amt, cur, paidBy:"me", splitWith:g("q_split").trim(), tripId:tr?tr.id:"", paidWith:g("q_pw"), fx:liveFx(cur), createdAt:Date.now()};
-  if (e.paidWith) S.settings.lastMethod = e.paidWith;
-  S.expenses.push(e); closeSheet(); save("expenses","settings"); pulse(e.id);
-  toast(cash(amt, cur)+" "+cat, e.id);
+  const tr = Q.trip==="auto" ? tripOn(date) : S.trips.find(x=>x.id===Q.trip);
+  const e = Object.assign(rec ? Object.assign({}, rec) : {id:uidGen(), createdAt:Date.now()}, {date, cat, note:Q.note.trim(), amount:amt, cur, tripId:tr?tr.id:"", paidWith:Q.pw,
+    paidBy: split && Q.payer!=="me" ? Q.payer : "me", splitWith: split ? Q.people.join(", ") : ""});
+  if (!rec || rec.cur!==cur || !(Number(rec.fx)>0)) e.fx = liveFx(cur);
+  delete e.shares; delete e.items; delete e.extra; e.splitMode = "equal";
+  if (split && Q.mode!=="equal"){
+    e.splitMode = Q.mode;
+    e.shares = Q.mode==="shares" ? Object.fromEntries(qWho().map(n=>[n, Number(Q.shares[n])||0]).filter(([,v])=>v>0)) : Object.fromEntries(Object.entries(parts).map(([n,v])=>[n, r2(v)]));
+    if (Q.mode==="receipt"){ e.items = Q.items.filter(it=>Number(it.a)>0).map(it=>({n:it.n.trim(), a:r2(Number(it.a)), who:it.who.slice()})); if (Number(Q.extra)>0) e.extra = r2(Number(Q.extra)); }
+  }
+  if (rec) S.expenses = S.expenses.map(x=>x.id===rec.id ? e : x); else S.expenses.push(e);
+  qDone(); save("expenses","settings"); pulse(e.id);
+  toast(rec ? "Saved" : cash(amt, cur)+" "+cat, rec ? null : e.id);
+}
+// After Save: close, or keep the screen open for the next one on the same day
+function qDone(){
+  if (Q.again && !Q.rec){ const keep = {date:Q.date, cur:Q.cur, pw:Q.pw, trip:Q.trip}; qStart(); Object.assign(Q, keep, {again:true}); Q._for = sheet; qDraw(); const s = document.querySelector("#sheetRoot .sheet"); if (s) s.scrollTop = 0; return; }
+  closeSheet();
+}
+function qDelete(){
+  const rec = Q.rec; if (!rec) return;
+  gsTomb("expenses", rec.id); S.expenses = S.expenses.filter(e=>e.id!==rec.id);
+  closeSheet(); save("expenses");
+  ui.lastDeleted = rec; toast("Expense deleted", "del:"+rec.id);
 }
 
 function viewMoney(){
@@ -1379,7 +1578,7 @@ async function onReceipt(file){
     const g = parseReceipt(res.data.text||"");
     OCR.busy = false; render();
     if (!g.amount) toast("Couldn't find the total\nFill it in yourself");
-    openSheet("expenses", null, Object.assign({cur:S.settings.local||"EUR"}, OCR.trip?{tripId:OCR.trip, cat:"Travel"}:{}, g));
+    openSheet("qlog", null, Object.assign({cur:S.settings.local||"EUR"}, OCR.trip?{tripId:OCR.trip, cat:"Travel"}:{}, g));
   } catch(e){ OCR.busy = false; render(); toast("Couldn't read that photo\nTry again in better light"); }
 }
 const toNum = s => { s = s.replace(/\s/g,""); if (/,\d{2}$/.test(s)) s = s.replace(/\./g,"").replace(",","."); else s = s.replace(/,/g,""); return Number(s); };
@@ -1892,8 +2091,7 @@ function tripMoney(id){
   items.forEach(e=>{ const sh = myShare(e); mine += sh; cats[e.cat||"Other"] = (cats[e.cat||"Other"]||0)+sh; if (isMe(e.paidBy)) paid += toHome(e.amount,e.cur); });
   fl.forEach(f=>{ const v = toHome(f.price,f.cur); booked += v; cats["Flights (booked)"] = (cats["Flights (booked)"]||0)+v; });
   st.forEach(x=>{ const v = stayCost(x,tr); if (!v) return; booked += v; cats["Stays (booked)"] = (cats["Stays (booked)"]||0)+v; });
-  const bal = {}; ex.forEach(e=>{ if (e.settle){ bal[e.person]=(bal[e.person]||0)-Number(e.delta||0); return; } const others = splitNames(e.splitWith), share = toHome(e.amount,e.cur)/(others.length+1);
-    if (isMe(e.paidBy)) others.forEach(o=>bal[o]=(bal[o]||0)+share); else { const p = String(e.paidBy||"").trim(); bal[p]=(bal[p]||0)-share; } });
+  const bal = balancesOf(ex);
   const rows = Object.entries(bal).filter(([,v])=>Math.abs(v)>0.005), net = rows.reduce((s,[,v])=>s+v,0);
   const bRow = ([n,v]) => `<div class="item static"><div class="main"><div class="t">${v>0?esc(n)+" owes you":"You owe "+esc(n)}</div></div><div class="r num" style="font-weight:500;color:${v>0?"var(--good)":"var(--bad)"}">${money(Math.abs(v))}</div><button class="btn sm" data-act="settle" data-n="${esc(n)}" data-v="${esc(v)}" data-trip="${esc(id)}">Settle</button></div>`;
   const toMe = rows.filter(([,v])=>v>0), fromMe = rows.filter(([,v])=>v<0);
@@ -1909,8 +2107,8 @@ function tripMoney(id){
     <section class="stack"><h2>Settlements</h2>${settles.length?`<div class="list">${settles.map(e=>`<div class="item static"><span class="tag good">Paid</span><div class="main"><div class="t">${e.delta>0?esc(e.person)+" paid you":"You paid "+esc(e.person)}</div><div class="s">${fmtDW(e.date)}</div></div><div class="r num">${money(e.amount,e.cur)}</div><button class="btn ghost sm" data-act="undoSettle" data-id="${esc(e.id)}">${ui.undoArm===e.id?"Tap to undo":"Undo"}</button></div>`).join("")}</div>`:`<div class="empty">No paybacks yet.</div>`}</section>
     <section class="stack"><div class="sect-head"><h2>All expenses</h2><span class="small muted">Newest first</span></div>
       <div class="row" style="gap:8px"><button class="btn primary" data-act="add" data-sec="expenses" data-trip="${esc(id)}" style="flex:1">Add expense</button><button class="btn" data-act="scan" data-trip="${esc(id)}" style="flex:1">${svg("camera")}Scan receipt</button></div>
-      ${items.length?`<div class="list">${dayLines(items, e=>{ const others = splitNames(e.splitWith);
-        const sub = [e.cat, others.length?`split ${others.length+1} ways`:"", !isMe(e.paidBy)?`${e.paidBy} paid`:"", others.length?"your share "+money(myShare(e)):e.cur!==home?money(toHome(e.amount,e.cur)):""].filter(Boolean).join(" · ");
+      ${items.length?`<div class="list">${dayLines(items, e=>{ const others = Object.keys(partsOf(e)).filter(n=>n!=="me");
+        const sub = [e.cat, others.length?splitText(e):"", !isMe(e.paidBy)?`${e.paidBy} paid`:"", others.length?"your share "+money(myShare(e)):e.cur!==home?money(toHome(e.amount,e.cur)):""].filter(Boolean).join(" · ");
         return `<button class="item" data-act="edit" data-sec="expenses" data-id="${esc(e.id)}"><span class="dot" style="background:${CAT_COLORS[e.cat]||"var(--muted)"}"></span><div class="main"><div class="t">${esc(e.note||e.cat)}</div><div class="s">${esc(sub)}</div></div><div class="r num" style="font-weight:500">${money(e.amount,e.cur)}</div></button>`; })}</div>`
       :`<div class="empty">Nothing spent on this trip yet. Expenses you tag with this trip show up here.</div>`}</section>`;
 }
@@ -2216,12 +2414,14 @@ document.addEventListener("click", ev=>{
   if (a!=="wipe") ui.wipeArm = false;
   navigate(a, ds, el, ()=>act(a, ds, el, ev));
 });
+const QACTS = new Set(["qk","qcat","qdate","qpw","qgroup","qperson","qadding","qaddp","qmode","qpayer","qitemadd","qitemdel","qitemwho","qsave","qdel"]);
 function act(a, ds, el, ev){
+  if (QACTS.has(a)){ if (sheet && sheet.sec==="qlog") qAct(a, ds); return; }
   switch(a){
-    case "qlog": openSheet("qlog", null, {}, el); break;
-    case "qk": qKey(ds.k); break;
-    case "qsave": qSave(ds.cat); break;
+    case "syncInfo": toast(SYNC.err || (syncState()==="offline" ? "You're offline\nChanges are kept on this phone and upload when you're back online" : "Uploading your changes")); break;
+    case "qlog": openSheet("qlog", null, ds.d ? {date:ds.d} : {}, el); break;
     case "undoAdd": { const id = ds.id;
+      if (id.startsWith("del:")){ const r = ui.lastDeleted; ui.toast = null; ui.toastUndo = null; renderToast(); if (r && "del:"+r.id===id && !S.expenses.some(e=>e.id===r.id)){ S.expenses.push(r); ui.lastDeleted = null; save("expenses"); toast("Expense restored"); } break; }
       if (id.startsWith("g:")){ const [, gid, eid] = id.split(":"); ui.toast = null; ui.toastUndo = null; renderToast(); shWrite("sharedExp", gid, {id:eid}, true); break; } gsTomb("expenses", id); S.expenses = S.expenses.filter(e=>e.id!==id); ui.toast = null; ui.toastUndo = null; renderToast(); save("expenses"); break; }
     case "mScreen": ui.mScreen = ds.k==="dash" ? null : ds.k; if (ds.view) ui.mView = ds.view; if (ds.k==="expenses"){ ui.mf = ds.f || "all"; ui.mDate = today(); ui.mSel = null; } render(); window.scrollTo(0,0); break;
     case "mView": ui.mView = ds.k; render(); break;
@@ -2240,8 +2440,8 @@ function act(a, ds, el, ev){
     case "tab": if (ds.k==="money" && ui.tab==="money") ui.mScreen = null; ui.tab = ds.k; ui.more = null; try{localStorage.setItem("xc.tab",ds.k);}catch(e){} render(); window.scrollTo(0,0); break;
     case "close": closeSheet(); break;
     case "add": { const preset = {}; if (ds.trip) preset.tripId = ds.trip; if (ds.kind) preset.kind = ds.kind; if (ds.date){ if (ds.sec==="plans"||ds.sec==="sharedPlans") preset.date = ds.date; if (ds.sec==="trips"){ preset.start = ds.date; preset.end = ds.end||ds.date; } if (ds.sec==="flights") preset.dep = ds.date+"T09:00"; if (ds.sec==="stays"){ preset.checkin = ds.date; preset.checkout = ds.end||ds.date; } }
-      if (ds.day!=null) preset.day = ds.day; openSheet(ds.sec,null,preset,el); break; }
-    case "edit": openSheet(ds.sec, ds.id, null, el); break;
+      if (ds.day!=null) preset.day = ds.day; openSheet(ds.sec==="expenses" ? "qlog" : ds.sec,null,preset,el); break; }
+    case "edit": { const ex = ds.sec==="expenses" && S.expenses.find(e=>e.id===ds.id); openSheet(ex && !ex.settle ? "qlog" : ds.sec, ds.id, null, el); break; }
     case "del": if (!sheet.confirmDelete){ sheet.confirmDelete = true; renderSheet(); } else if (sheet.sec.startsWith("shared")){ const sec = sheet.sec, id = sheet.id, tid = sec==="sharedTrips" ? id : SH.open;
         closeSheet();
         if (sec==="sharedTrips" && !amOwner(shTrip(id))){ SH.open = null;
