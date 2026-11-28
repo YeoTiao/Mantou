@@ -641,7 +641,7 @@ function viewHome(){
   // holidays where you'll be that day, and school breaks during your exchange
   holidaysAhead(60).slice(0,2).forEach(c=>next.push({d:c.d,h:`<div class="item static"><span class="tag ${c.brk?"accent":"bad"}">${c.brk?"Break":"Holiday"}</span><div class="main"><div class="t">${esc(c.t)}</div><div class="s">${fmtDW(c.d)}${c.e?" – "+fmtDW(c.e):""}${c.where && c.where.kind==="trip" ? ", "+esc(placeName(c.where)) : ""}</div></div><div class="r small muted">${rel(c.d)}</div></div>`}));
   next.sort((a,b)=>a.d.localeCompare(b.d));
-  const nextH = next.length ? `<div class="list">${next.map(n=>n.h).join("")}</div>` : `<div class="empty">Nothing coming up<br>Add a flight, trip or deadline and it shows here</div>`;
+  const nextH = next.length ? `<div class="list up">${next.map(n=>n.h).join("")}</div>` : `<div class="empty">Nothing coming up<br>Add a flight, trip or deadline and it shows here</div>`;
   // documents expiring
   const soon = S.wallet.filter(w=>w.expiry && daysBetween(t,w.expiry) <= 60);
   const warnH = soon.length ? `<div class="banner"><span>${soon.map(w=>`<b>${esc(w.name)}</b> ${daysBetween(t,w.expiry)<0?"expired":"expires "+rel(w.expiry)}`).join(", ")}</span><button class="btn sm" data-act="more" data-k="wallet">Open wallet</button></div>` : "";
