@@ -304,7 +304,7 @@ const isMe = p => !p || p.trim().toLowerCase()==="me";
 // A toast can carry Undo for an expense that was just logged
 function toast(msg, undoId){ ui.toast = msg; ui.toastUndo = undoId||null; renderToast(); clearTimeout(toast.t); toast.t = setTimeout(()=>{ui.toast=null;ui.toastUndo=null;renderToast();}, undoId?5000:2200); }
 function renderToast(){ let el = document.getElementById("toast"); if (!ui.toast){ if (el) el.remove(); return; } if(!el){ el=document.createElement("div"); el.id="toast"; el.className="toast"; el.setAttribute("role","status"); document.body.appendChild(el);}
-  el.textContent = ui.toast; el.classList.toggle("undo", !!ui.toastUndo);
+  el.textContent = ui.toast; el.classList.toggle("undo", !!ui.toastUndo); el.classList.toggle("top", !!sheet);
   if (ui.toastUndo){ const b = document.createElement("button"); b.className = "btn ghost sm"; b.dataset.act = "undoAdd"; b.dataset.id = ui.toastUndo; b.textContent = "Undo"; el.appendChild(b); } }
 
 /* ---------- form schemas ---------- */
@@ -314,7 +314,7 @@ const GROUP_KINDS = [["trip","Trip"],["flat","Flatmates"],["friends","Friends"]]
 const SPLIT_MODES = [["equal","Equally"],["exact","Exact amounts"],["shares","Shares"],["percent","Percentages"]];
 const SCHEMA = {
   recurring:{title:"Recurring bill", fields:[{k:"note",label:"What is it?",type:"text",req:true,full:true},{k:"amount",label:"Amount",type:"number",req:true},{k:"cur",label:"Currency",type:"select",opts:curOpts,def:()=>S.settings.local},
-    {k:"cat",label:"Category",type:"select",opts:()=>CATS.map(c=>[c,c]),def:"Accommodation"},{k:"next",label:"Next payment",type:"date",req:true,def:today,hint:"Then the same day every month"},
+    {k:"cat",label:"Category",type:"select",opts:()=>CATS.map(c=>[c,c]),def:"Phone & bills"},{k:"next",label:"Next payment",type:"date",req:true,def:()=>addMonth(today(), 1),hint:"Then the same day every month"},
     {k:"paidWith",label:"Paid with",type:"select",opts:()=>[["","Not saying"]].concat(METHODS().map(m=>[m,m])),full:true}]},
   income:{title:"Money in", fields:[{k:"note",label:"Where it comes from",type:"text",req:true,full:true,hint:"Savings, allowance from home, scholarship, part-time pay"},{k:"amount",label:"Amount",type:"number",req:true},{k:"cur",label:"Currency",type:"select",opts:curOpts,def:()=>S.settings.home},
     {k:"monthly",label:"Every month",type:"checkbox"}]},
@@ -483,8 +483,9 @@ function renderSettingsSheet(root){
       <div class="field full"><label for="s_school">Exchange school</label><input id="s_school" value="${esc(st.school)}"></div>
       <div class="field full"><label for="s_name">Your name (for shared trips)</label><input id="s_name" value="${esc(st.myName||"")}"></div>
       <div class="field full"><span class="small" style="font-weight:500;color:var(--muted)">IE 2026–27 semester</span><div class="row">${SEMESTERS.map((x,i)=>`<button type="button" class="chip" data-act="semester" data-i="${esc(i)}">${x[0]} · ${fmtD(x[1])} – ${fmtD(x[2])}</button>`).join("")}</div></div>
-      <div class="field"><label for="s_start">Exchange starts</label><input id="s_start" type="date" value="${esc(st.start)}"></div>
-      <div class="field"><label for="s_end">Exchange ends</label><input id="s_end" type="date" value="${esc(st.end)}"></div>
+      <div class="field"><label for="s_start">You arrive</label><input id="s_start" type="date" value="${esc(st.start)}"></div>
+      <div class="field"><label for="s_end">You leave</label><input id="s_end" type="date" value="${esc(st.end)}"></div>
+      <div class="field full small muted">Your money pot, daily budget and before-you-left spending run between these dates, so use when you land and when you fly home</div>
       <div class="field"><label for="s_home">Home currency</label><select id="s_home">${CURRENCIES.map(c=>`<option${c===st.home?" selected":""}>${c}</option>`).join("")}</select></div>
       <div class="field"><label for="s_local">Local currency</label><select id="s_local">${CURRENCIES.map(c=>`<option${c===st.local?" selected":""}>${c}</option>`).join("")}</select></div>
       <div class="field full"><label for="s_budget">Monthly budget (home currency)</label><input id="s_budget" type="number" step="any" value="${esc(st.budget)}"></div>
@@ -559,7 +560,7 @@ function viewHome(){
   if (st.start && st.end){
     const total = Math.max(1,daysBetween(st.start,st.end)), into = daysBetween(st.start,t);
     let head, sub, pct;
-    if (into < 0){ head = `${-into} day${into===-1?"":"s"} to go`; sub = `Exchange starts ${fmtDW(st.start)}`; pct = 0; }
+    if (into < 0){ head = `${-into} day${into===-1?"":"s"} to go`; sub = `You arrive ${fmtDW(st.start)}`; pct = 0; }
     else if (into > total){ head = "Exchange complete"; sub = `${fmtD(st.start)} to ${fmtD(st.end)}`; pct = 100; }
     else { head = `Day ${into+1} of ${total+1}`; sub = `${daysBetween(t,st.end)} days left, ends ${fmtDW(st.end)}`; pct = Math.round(into/total*100); }
     hero = `<section class="hero"><h1>${head}</h1><div>${esc(sub)}</div>
@@ -727,8 +728,8 @@ function potInfo(){
 // Where the money went, in cur: by category, for this month or the whole semester (trips included, before-you-left kept out)
 function whereItWent(period, cur){
   const m = today().slice(0,7), st = S.settings, by = {};
-  const inP = d => period==="month" ? (d||"").slice(0,7)===m : (!st.start || d >= st.start);
-  S.expenses.forEach(e=>{ if (e.settle || kindOf(e)==="pre" || !inP(e.date)) return; const c = catName(e.cat); by[c] = (by[c]||0) + myShareIn(e, cur); });
+  const inP = d => period==="month" ? (d||"").slice(0,7)===m : true;
+  S.expenses.forEach(e=>{ if (e.settle || !inP(e.date)) return; const c = catName(e.cat); by[c] = (by[c]||0) + myShareIn(e, cur); });
   sharedMine().forEach(x=>{ if (!inP(x.date)) return; const c = catName(x.cat||"Travel"); by[c] = (by[c]||0) + conv(x.share, H(), cur); });
   return Object.entries(by).filter(([,v])=>v>0.005).sort((a,b)=>b[1]-a[1]);
 }
@@ -761,14 +762,14 @@ function setupLeft(){
 function setupCard(){
   const left = setupLeft(); if (!left.length) return "";
   return `<div class="card stack setup"><div class="row between"><h3>Set up your money</h3><button class="btn ghost sm" data-act="setupSkip">Later</button></div>
-    <div class="list">${left.map(([a, sec, t, sub])=>`<button class="item" data-act="${a}"${sec?` data-sec="${sec}"`:""}><span class="avatar">${3-left.length+left.findIndex(x=>x[2]===t)+1}</span><div class="main"><div class="t">${t}</div><div class="s">${sub}</div></div></button>`).join("")}</div></div>`;
+    <div class="list">${left.map(([a, sec, t, sub])=>`<button class="item" data-act="${a}"${sec?` data-sec="${sec}"`:""}><span class="avatar">${left.findIndex(x=>x[2]===t)+1}</span><div class="main"><div class="t">${t}</div><div class="s">${sub}</div></div></button>`).join("")}</div></div>`;
 }
 function safeCard(){
   const st = S.settings, t = today(), cur = L();
   if (st.start && t < st.start){
     const pre = S.expenses.filter(e=>kindOf(e)==="pre").reduce((s,e)=>s+myShare(e),0), n = daysBetween(t, st.start);
     return `<div class="card safe"><div class="label">Spent before you leave</div><div class="safe-v num">${cash(pre, H())}</div>
-      <div class="small muted">Exchange starts in ${n} day${n===1?"":"s"}</div>${logRow()}</div>`;
+      <div class="small muted">You arrive in ${n} day${n===1?"":"s"}</div>${logRow()}</div>`;
   }
   const s = safeToday();
   if (!s){ const spent = S.expenses.filter(e=>e.date===t).reduce((a,e)=>a+myShareIn(e, cur),0);
@@ -779,29 +780,8 @@ function safeCard(){
     ${over?`<div class="small num" style="color:var(--bad)">${cash(-s.safe, s.cur, 0)} over today's amount</div>`:""}${logRow()}</div>`;
 }
 const logRow = () => `<div class="row log-row"><button class="btn primary lg" data-act="qlog">Log expense</button><button class="btn lg sq" data-act="scan" aria-label="Scan receipt">${I.camera}</button></div>`;
-function potCard(){
-  const p = potInfo(); if (!p) return "";
-  if (!p.pot) return `<div class="card stack"><div class="row between"><h3>Semester</h3><button class="btn sm" data-act="mScreen" data-k="budgets">Add your pot</button></div><div class="small muted">Add your savings and allowance to see if you're on pace for the semester</div></div>`;
-  const h = H(), used = p.avail>0 ? p.used/p.avail : 1, mark = p.into/p.total;
-  const pace = !p.started ? `<span class="muted small">Starts ${fmtD(S.settings.start)}</span>` : Math.abs(p.ahead) < p.avail*0.01 ? `<span class="small" style="color:var(--fg2)">On track</span>`
-    : p.ahead>0 ? `<span class="small" style="color:var(--good-ink)">${cash(p.ahead, h, 0)} ahead</span>` : `<span class="small" style="color:var(--bad)">${cash(-p.ahead, h, 0)} behind</span>`;
-  return `<button class="card stack plain-card" data-act="mScreen" data-k="budgets"><div class="row between"><h3>Semester</h3>${pace}</div>
-    <div class="pace"><i style="width:${(Math.min(1,used)*100).toFixed(1)}%"></i>${p.started?`<b style="left:${(mark*100).toFixed(1)}%"></b>`:""}</div>
-    <div class="row between small muted num"><span>${cash(p.used, h, 0)} of ${cash(p.avail, h, 0)} used</span><span>Ends ${fmtD(S.settings.end)}</span></div></button>`;
-}
-function monthCard(){
-  const t = today(), m = t.slice(0,7), cur = L(), B = monthBudget(cur), sp = livingSpend(m, cur), due = dueThisMonth(cur);
-  if (S.settings.start && t < S.settings.start) return "";
-  const dueSum = due.reduce((s,x)=>s+x.amt,0), name = new Date(m+"-01T00:00").toLocaleDateString("en-GB",{month:"long"});
-  const left = dim(m) - Number(t.slice(8,10));
-  const foot = due.length===1 ? `${esc(due[0].r.note||catName(due[0].r.cat))} ${cash(due[0].amt, cur, 0)} still to come` : due.length ? `${cash(dueSum, cur, 0)} of bills still to come` : "No bills left this month";
-  const over = B && sp.total > B;
-  return `<button class="card stack plain-card" data-act="mScreen" data-k="expenses" data-view="month"><div class="row between"><h3>${esc(name)} living costs</h3><span class="num small">${cash(sp.total, cur, 0)}${B?` <span class="muted">of ${cash(B, cur, 0)}</span>`:""}</span></div>
-    ${B?`<div class="stackbar"><i style="width:${(Math.min(1,sp.total/B)*100).toFixed(1)}%;background:${over?"var(--bad)":"var(--accent)"}"></i><i class="soft" style="width:${(Math.max(0,Math.min(1-sp.total/B, dueSum/B))*100).toFixed(1)}%"></i></div>`:""}
-    <div class="row between small muted"><span>${foot}</span><span>${left} day${left===1?"":"s"} left</span></div></button>`;
-}
 // Tapping a category: this month opens its expenses, the semester opens its trend in Insights
-const catLink = c => (ui.mCatP||"month")==="month" ? `data-act="mScreen" data-k="expenses" data-view="month" data-f="cat:${esc(c)}"` : `data-act="mScreen" data-k="insights" data-cat="${esc(c)}"`;
+const catLink = c => (ui.mCatP||"month")==="month" ? `data-act="mScreen" data-k="expenses" data-view="month" data-f="cat:${esc(c)}"` : `data-act="mScreen" data-k="expenses" data-view="overall" data-f="cat:${esc(c)}"`;
 // A ring chart: one arc per category, a small gap between them, the total in the middle
 function donut(rows, cur, label){
   const tot = rows.reduce((s,[,v])=>s+v,0), R = 52, C = 2*Math.PI*R, gap = rows.length>1 ? 2.5 : 0; let at = 0;
@@ -810,34 +790,38 @@ function donut(rows, cur, label){
   return `<div class="donut"><svg viewBox="0 0 128 128" role="img" aria-label="${esc(label)}"><g transform="rotate(-90 64 64)"><circle cx="64" cy="64" r="${R}" fill="none" stroke="var(--sunk)" stroke-width="16"/>${arcs}</g></svg>
     <div class="donut-c"><span class="num">${cash(tot, cur, 0)}</span><span class="small muted">${esc(label)}</span></div></div>`;
 }
-function whereCard(){
-  const cur = L(), p = ui.mCatP || "month", rows = whereItWent(p, cur), tot = rows.reduce((s,[,v])=>s+v,0), mname = new Date().toLocaleDateString("en-GB",{month:"long"});
-  const seg = `<div class="seg mini" role="group" aria-label="Period">${[["month",mname],["sem","Semester"]].map(([k,l])=>`<button data-act="mCatP" data-k="${k}" aria-pressed="${p===k}">${esc(l)}</button>`).join("")}</div>`;
-  return `<div class="card stack where-card"><div class="row between"><h3>Where it went</h3>${seg}</div>
-    ${rows.length ? `<div class="where-body">${donut(rows, cur, p==="month" ? mname : "Semester")}
+// One card: how much you've spent (this month or the whole exchange), against your budget or pot, and where it went
+function spendCard(){
+  const cur = L(), h = H(), t = today(), p = ui.mCatP || "month", rows = whereItWent(p, cur), tot = rows.reduce((s,[,v])=>s+v,0), mname = new Date().toLocaleDateString("en-GB",{month:"long"});
+  const seg = `<div class="seg mini" role="group" aria-label="Period">${[["month",mname],["sem","Exchange"]].map(([k,l])=>`<button data-act="mCatP" data-k="${k}" aria-pressed="${p===k}">${esc(l)}</button>`).join("")}</div>`;
+  let gauge = "";
+  if (p==="month"){
+    const m = t.slice(0,7), B = monthBudget(cur), due = dueThisMonth(cur), dueSum = due.reduce((s,x)=>s+x.amt,0), left = dim(m) - Number(t.slice(8,10));
+    if (B){ const sp = livingSpend(m, cur).total, over = sp > B;
+      gauge = `<div class="stackbar"><i style="width:${(Math.min(1,sp/B)*100).toFixed(1)}%;background:${over?"var(--bad)":"var(--accent)"}"></i><i class="soft" style="width:${(Math.max(0,Math.min(1-sp/B, dueSum/B))*100).toFixed(1)}%"></i></div>
+      <div class="row between small muted num"><span>${cash(sp, cur, 0)} of ${cash(B, cur, 0)} living budget${dueSum ? ` · ${cash(dueSum, cur, 0)} bills to come` : ""}</span><span>${left} day${left===1?"":"s"} left</span></div>`; }
+  } else {
+    const q = potInfo();
+    if (q && q.pot){ const used = q.avail>0 ? q.used/q.avail : 1, mark = q.into/q.total;
+      const pace = !q.started ? `Starts ${fmtD(S.settings.start)}` : Math.abs(q.ahead) < q.avail*0.01 ? "On track" : q.ahead>0 ? `<span style="color:var(--good-ink)">${cash(q.ahead, h, 0)} ahead</span>` : `<span style="color:var(--bad)">${cash(-q.ahead, h, 0)} behind</span>`;
+      gauge = `<div class="pace"><i style="width:${(Math.min(1,used)*100).toFixed(1)}%"></i>${q.started?`<b style="left:${(mark*100).toFixed(1)}%"></b>`:""}</div>
+      <div class="row between small muted num"><span>${cash(q.used, h, 0)} of ${cash(q.avail, h, 0)} pot used</span><span>${pace}</span></div>`; }
+    else if (q && !setupLeft().length) gauge = `<button class="btn sm" data-act="mScreen" data-k="budgets" style="align-self:flex-start">Add your pot to see your pace</button>`;
+  }
+  return `<div class="card stack where-card"><div class="row between"><h3>Spending</h3>${seg}</div>
+    ${rows.length ? `<div class="where-body">${donut(rows, cur, p==="month" ? mname : "Exchange")}
     <div class="stack where-list">${rows.slice(0,6).map(([c,v])=>`<button class="where-row" ${catLink(c)}><span class="dot" style="background:${esc(catColor(c))}"></span><span class="n">${esc(c)}</span><span class="muted small num">${Math.round(v/tot*100)}%</span><span class="num">${cash(v, cur, 0)}</span></button>`).join("")}
-      ${rows.length>6 ? `<div class="small muted">${rows.length-6} more in Insights</div>` : ""}</div></div>
-    <button class="btn sm insights-link" data-act="mScreen" data-k="insights">Month by month</button>` : `<div class="small muted">Nothing logged ${p==="month"?"this month":"yet"}</div>`}</div>`;
-}
-function comingUp(){
-  const t = today(), lim = addDays(t, 31), out = [];
-  (S.recurring||[]).forEach(r=>{ if (r.next && r.next<=lim) out.push({d:r.next, name:r.note||catName(r.cat), amt:cash(r.amount, r.cur||L(), 0), col:catColor(catName(r.cat)), cat:catName(r.cat), act:`data-act="edit" data-sec="recurring" data-id="${esc(r.id)}"`}); });
-  S.trips.forEach(tr=>{ if (tr.start>t && tr.start<=lim) out.push({d:tr.start, name:tr.name+(tr.budget?", budget":""), amt:tr.budget?cash(tr.budget, H(), 0):"", col:catColor("Travel"), act:`data-act="trip" data-id="${esc(tr.id)}"`}); });
-  (S.owed||[]).forEach(o=>{ if (!o.received && o.due && o.due<=lim) out.push({d:o.due, name:(o.note||"Money owed")+" back", amt:cash(o.amount, o.cur||L(), 0), col:"var(--good)", act:`data-act="edit" data-sec="owed" data-id="${esc(o.id)}"`}); });
-  out.sort((a,b)=>a.d.localeCompare(b.d));
-  if (!out.length) return "";
-  return `<section class="stack"><h2>Coming up</h2><div class="list">${out.slice(0,3).map(x=>`<button class="item" ${x.act}>${x.cat ? catIc(x.cat) : `<span class="dot" style="background:${esc(x.col)}"></span>`}<div class="main"><div class="t">${esc(x.name)}</div></div><span class="small muted">${fmtD(x.d)}</span><div class="r num">${x.amt}</div></button>`).join("")}</div></section>`;
+      ${rows.length>6 ? `<div class="small muted">${rows.length-6} more in Expenses</div>` : ""}</div></div>${gauge}
+    <button class="btn sm insights-link" data-act="mScreen" data-k="expenses" data-view="${p==="month"?"month":"overall"}">${p==="month" ? "See "+esc(mname) : "Month by month"}</button>` : `<div class="small muted">Nothing logged ${p==="month"?"this month":"yet"}</div>${gauge}`}</div>`;
 }
 function viewMoneyDash(){
   const cur = L(), t = today(), o = owedSummary(cur);
-  const wk = weekStart(t), weekSpend = S.expenses.filter(e=>e.date>=wk && e.date<=addDays(wk,6) && kindOf(e)!=="pre").reduce((s,e)=>s+myShareIn(e,cur),0);
+  const wk = weekStart(t), weekSpend = S.expenses.filter(e=>e.date>=wk && e.date<=addDays(wk,6) && !e.settle).reduce((s,e)=>s+myShareIn(e,cur),0);
   const near = limitRows(t.slice(0,7), cur).filter(x=>x.p>=0.8).length, ngroups = SH.trips.length;
-  const groupsRow = (o.owed||o.owe) ? `<button class="card row between plain-card" data-act="mScreen" data-k="groups"><span>Friends owe you <b class="num" style="color:var(--good-ink)">${cash(o.owed, cur, 0)}</b></span><span>You owe <b class="num" style="color:var(--bad)">${cash(o.owe, cur, 0)}</b></span></button>` : "";
-  return topBar("Money") + examplesBanner() + setupCard() + safeCard() + (setupLeft().length ? "" : potCard()) + monthCard() + whereCard() + comingUp() + groupsRow +
+  return topBar("Money") + examplesBanner() + setupCard() + safeCard() + spendCard() +
     `<div class="doors">
-      <button class="tile" data-act="mScreen" data-k="expenses"><span>Expenses</span><span class="small muted num">${cash(weekSpend, cur, 0)} this week</span></button>
-      <button class="tile" data-act="mScreen" data-k="groups"><span>Groups</span><span class="small muted">${ngroups ? ngroups+" group"+(ngroups===1?"":"s") : "Split bills"}</span></button>
-      <button class="tile" data-act="mScreen" data-k="insights"><span>Insights</span><span class="small muted">Month by month</span></button>
+      <button class="tile wide" data-act="mScreen" data-k="expenses"><span>Expenses</span><span class="small muted num">${cash(weekSpend, cur, 0)} this week</span></button>
+      <button class="tile" data-act="mScreen" data-k="groups"><span>Groups</span>${o.owed>0.005 || o.owe>0.005 ? `<span class="small num">${o.owed>0.005 ? `<span style="color:var(--good-ink)">${cash(o.owed, cur, 0)} owed to you</span>` : ""}${o.owed>0.005 && o.owe>0.005 ? "<br>" : ""}${o.owe>0.005 ? `<span style="color:var(--bad)">You owe ${cash(o.owe, cur, 0)}</span>` : ""}</span>` : `<span class="small muted">${ngroups ? ngroups+" group"+(ngroups===1?"":"s") : "Split bills"}</span>`}</button>
       <button class="tile" data-act="mScreen" data-k="budgets"><span>Budgets</span><span class="small" style="color:${near?"var(--warn)":"var(--muted)"}">${near ? near+" near limit" : "Pot, bills, limits"}</span></button>
     </div>`;
 }
@@ -903,10 +887,11 @@ function expBody(){
   const cur = L(), v = ui.mView || "day", d = ui.mDate || today(), ok = expFilter(), t = today();
   const sum = list => list.reduce((s,e)=>s+myShareIn(e,cur),0);
   const B = monthBudget(cur);
+  if (v==="overall") return overallBody(cur);
   if (v==="day"){
     const ex = S.expenses.filter(e=>e.date===d && ok(e)), tot = sum(ex), s = d===t ? safeToday() : null;
     const allow = s ? s.allow : B ? B/dim(d.slice(0,7)) : 0;
-    return stepper(d===t ? "Today" : fmtDW(d), "day") + `<div class="card stack"><div class="row between" style="align-items:baseline"><span class="big num">${cash(tot, cur)}</span>${allow>0&&(ui.mf||"all")==="all"?`<span class="small muted num">of ${cash(allow, cur, 0)} for ${d===t?"today":"the day"}</span>`:""}</div>${allow>0&&(ui.mf||"all")==="all"?meter(tot/allow, tot>allow?"var(--bad)":null):""}</div>` +
+    return stepper(d===t ? "Today" : fmtDW(d), "day") + `<div class="card stack"><div class="row between" style="align-items:baseline"><span class="big num">${cash(tot, cur)}</span>${allow>0&&(ui.mf||"all")==="all"?`<span class="small muted num">${d===t ? cash(allow, cur, 0)+" safe to spend today" : "of "+cash(allow, cur, 0)+" daily budget"}</span>`:""}</div>${allow>0&&(ui.mf||"all")==="all"?meter(tot/allow, tot>allow?"var(--bad)":null):""}</div>` +
       (ex.length ? listByDay(ex) : `<div class="empty">Nothing logged ${d===t?"today":"on this day"}</div>`) + (d!==t ? `<button class="btn" data-act="qlog" data-d="${d}">Log for ${esc(fmtDW(d))}</button>` : "");
   }
   if (v==="week"){
@@ -923,14 +908,10 @@ function expBody(){
   const mex = S.expenses.filter(e=>(e.date||"").slice(0,7)===m && ok(e));
   if (v==="month"){
     const tot = sum(mex), living = sum(mex.filter(e=>kindOf(e)==="living")), trav = sum(mex.filter(e=>kindOf(e)==="travel"));
-    const lims = (ui.mf||"all")==="all" ? limitRows(m, cur) : [];
-    const all = S.expenses.filter(e=>kindOf(e)!=="pre").reduce((s,e)=>s+myShare(e),0), st = S.settings;
-    let avg = ""; if (st.start && t>=st.start){ const n = Math.max(1, daysBetween(st.start, t<(st.end||t)?t:st.end)+1); avg = ` · ${cash(all/n, H(), 0)} a day`; }
     return stepper(label, "month") + `<div class="card stack"><div class="row between" style="align-items:baseline"><span class="big num">${cash(tot, cur, 0)}</span><span class="small muted num">${cash(living,cur,0)} living${trav?` · ${cash(trav,cur,0)} travel`:""}</span></div>
       ${B&&(ui.mf||"all")==="all"?meter(living/B, living>B?"var(--bad)":null):""}
-      ${lims.map(x=>`<div class="stack" style="gap:6px"><div class="row between small num"><span>${esc(x.c)}</span><span class="muted">${cash(x.sp,cur,0)} of ${cash(x.cap,cur,0)}</span></div>${meter(x.p, x.p>=1?"var(--bad)":x.p>=0.8?"var(--warn)":catColor(x.c))}</div>`).join("")}</div>` +
-      (mex.length ? listByDay(mex) : `<div class="empty">Nothing logged in ${esc(label)}</div>`) +
-      `<div class="small muted num">Whole exchange so far ${cash(all, H(), 0)}${avg}</div>`;
+      </div>` +
+      monthBreakdown(m, cur) + (mex.length ? `<h2>Every expense</h2>` + listByDay(mex) : `<div class="empty">Nothing logged in ${esc(label)}</div>`);
   }
   // calendar
   const n = dim(m), first = dowIdx(m+"-01"), per = {}; mex.forEach(e=>{ per[e.date] = (per[e.date]||0)+myShareIn(e,cur); });
@@ -947,14 +928,14 @@ function expBody(){
 }
 function viewMoneyExpenses(){
   const v = ui.mView || "day", f = ui.mf || "all";
-  const used = [...new Set(S.expenses.map(e=>catName(e.cat)))].filter(Boolean).sort((a,b)=>CATS.indexOf(a)-CATS.indexOf(b));
-  const pws = [...new Set(S.expenses.map(e=>e.paidWith).filter(Boolean))];
-  const chips = [["all","All"],["living","Living"],["travel","Travel"],["pre","Before you left"]].concat(used.map(c=>["cat:"+c,c]), pws.map(p=>["pw:"+p,p]));
+  // no filter row: tapping a category in Where it went narrows the list, and this chip clears it
+  const fLabel = f==="all" ? "" : f.startsWith("cat:") ? f.slice(4) : f.startsWith("pw:") ? f.slice(3) : KIND_LABEL[f] || f;
   return topBar("Expenses", backBtn()) +
-    `<div class="seg" role="group" aria-label="View">${[["day","Day"],["week","Week"],["month","Month"],["cal","Calendar"]].map(([k,l])=>`<button data-act="mView" data-k="${k}" aria-pressed="${v===k}">${l}</button>`).join("")}</div>
+    `<div class="seg" role="group" aria-label="View">${[["day","Day"],["week","Week"],["month","Month"],["overall","Overall"]].map(([k,l])=>`<button data-act="mView" data-k="${k}" aria-pressed="${v===k || k==="month" && v==="cal"}">${l}</button>`).join("")}</div>
     <div class="row" style="flex-wrap:nowrap"><label class="sr" for="mq">Search expenses</label><input id="mq" class="search" type="search" placeholder="Search" value="${esc(ui.mq||"")}" autocomplete="off"><button class="btn sq" data-act="mExport" aria-label="Export as CSV">${svg("download")}</button></div>
-    <div class="chips">${chips.map(([k,l])=>`<button class="chip" data-act="mFilter" data-k="${esc(k)}" aria-pressed="${f===k}">${esc(l)}</button>`).join("")}</div>
-    <div id="mRes" class="stack" data-swipe="period">${expBody()}</div>`;
+    ${fLabel ? `<div class="row"><button class="chip" data-act="mFilter" data-k="all" aria-pressed="true" aria-label="Show everything, not just ${esc(fLabel)}">${esc(fLabel)} <span aria-hidden="true">✕</span></button></div>` : ""}
+    ${v==="month"||v==="cal" ? `<div class="seg mini month-as" role="group" aria-label="Show the month as"><button data-act="mView" data-k="month" aria-pressed="${v==="month"}">List</button><button data-act="mView" data-k="cal" aria-pressed="${v==="cal"}">Calendar</button></div>` : ""}
+    <div id="mRes" class="stack"${v==="overall" ? "" : ` data-swipe="period"`}>${expBody()}</div>`;
 }
 function exportCsv(){
   const v = ui.mView || "day", d = ui.mDate || today(), ok = expFilter();
@@ -1018,7 +999,7 @@ function viewMoneyBudgets(){
   const row = (name, val, extra, act) => `<${act?"button":"div"} class="item${act?"":" static"}"${act||""}><div class="main"><div class="t">${name}</div>${extra||""}</div><div class="r num">${val}</div></${act?"button":"div"}>`;
   const add = (sec, label) => `<button class="btn ghost sm" data-act="add" data-sec="${sec}">${label}</button>`;
   const inc = (S.income||[]).map(i=>row(esc(i.note||"Money in"), cash(i.amount, i.cur||h, 0)+(i.monthly?" a month":""), "", ` data-act="edit" data-sec="income" data-id="${esc(i.id)}"`)).join("");
-  const potH = `<section class="stack"><div class="sect-head"><h2>Semester pot</h2>${add("income","Add money in")}</div>
+  const potH = `<section class="stack"><div class="sect-head"><h2>Exchange pot</h2>${add("income","Add money in")}</div>
     ${inc || p && p.pre ? `<div class="list">${inc}
       ${p && p.pre ? row("Before you left", "−"+cash(p.pre, h, 0)) : ""}
       ${p && p.pot ? row("<b>For the semester</b>", `<b>${cash(p.avail, h, 0)}</b>`, `<div style="margin-top:8px">${meter(p.avail>0?p.used/p.avail:1)}</div><div class="s num">${cash(p.used, h, 0)} used so far</div>`) : ""}</div>` : `<div class="empty">Add your savings, allowance or scholarship<br>Monthly money counts once for each month of the exchange</div>`}</section>`;
@@ -1029,12 +1010,9 @@ function viewMoneyBudgets(){
     ${row("Budget", B ? `${cash(monthBudget(cur), cur, 0)}${cur!==h?` <span class="muted small">${cash(B, h, 0)}</span>`:""}` : `<span class="muted">Not set</span>`)}
     ${lims.map(x=>row(esc(x.c), `${cash(x.sp,cur,0)} <span class="muted">of ${cash(x.cap,cur,0)}</span>`, `<div style="margin-top:8px">${meter(x.p, x.p>=1?"var(--bad)":x.p>=0.8?"var(--warn)":catColor(x.c))}</div>`)).join("")}
     ${!lims.length ? row(`<span class="muted">No category limits</span>`, "") : ""}</div></section>`;
-  const trips = S.trips.slice().sort((a,b)=>b.start.localeCompare(a.start));
-  const tripH = trips.length ? `<section class="stack"><h2>Trips</h2><div class="list">${trips.map(tr=>{ const sp = S.expenses.filter(e=>e.tripId===tr.id).reduce((s,e)=>s+myShare(e),0), b = Number(tr.budget)||0;
-    return row(esc(tr.name), b ? `${cash(sp,h,0)} <span class="muted">of ${cash(b,h,0)}</span>` : cash(sp,h,0), `<div class="s">${fmtD(tr.start)} – ${fmtD(tr.end)}</div>${b?`<div style="margin-top:8px">${meter(sp/b, sp>b?"var(--bad)":catColor("Travel"))}</div>`:""}`, ` data-act="trip" data-id="${esc(tr.id)}"`); }).join("")}</div></section>` : "";
   const ow = (S.owed||[]).slice().sort((a,b)=>(a.received?1:0)-(b.received?1:0) || (a.due||"").localeCompare(b.due||""));
-  const owedH = `<section class="stack"><div class="sect-head"><h2>Owed back to you</h2>${add("owed","Add")}</div>${ow.length ? `<div class="list">${ow.map(o=>row(esc(o.note||"Money owed"), cash(o.amount, o.cur||cur, 0), `<div class="s">${o.received?"Received, counts towards your pot":o.due?"Expected by "+fmtD(o.due):"Not received yet"}</div>`, ` data-act="edit" data-sec="owed" data-id="${esc(o.id)}"`)).join("")}</div>` : `<div class="empty">Flat deposit, refunds, reimbursements<br>Tick them off when the money arrives</div>`}</section>`;
-  return topBar("Budgets", backBtn()) + potH + monthH + recH + tripH + owedH;
+  const owedH = !ow.length ? "" : `<section class="stack"><div class="sect-head"><h2>Owed back to you</h2></div>${ow.length ? `<div class="list">${ow.map(o=>row(esc(o.note||"Money owed"), cash(o.amount, o.cur||cur, 0), `<div class="s">${o.received?"Received, counts towards your pot":o.due?"Expected by "+fmtD(o.due):"Not received yet"}</div>`, ` data-act="edit" data-sec="owed" data-id="${esc(o.id)}"`)).join("")}</div>` : `<div class="empty">Flat deposit, refunds, reimbursements<br>Tick them off when the money arrives</div>`}</section>`;
+  return topBar("Budgets", backBtn()) + potH + monthH + recH + owedH;
 }
 function renderBudgetSheet(root){
   const st = S.settings, cur = L(), lim = CAT_LIMITS();
@@ -1095,10 +1073,14 @@ function qStart(){
   if (Q.group){ const g = shTrip(Q.group); if (g) Q.people = (g.members||[]).filter(m=>!sameName(m,myName())); }
 }
 // The amount can be a sum, like 12.50+4
-const qTotal = () => r2(String(Q.amt||"").split("+").reduce((s,x)=>s+(Number(x)||0), 0));
+// the typed amount, or for a receipt with no amount typed, its items plus tax and tip
+const qTotal = () => { const typed = r2(String(Q.amt||"").split("+").reduce((s,x)=>s+(Number(x)||0), 0));
+  return !typed && Q.mode==="receipt" ? r2(Q.items.reduce((s,it)=>s+(Number(it.a)||0), 0) + (Number(Q.extra)||0)) : typed; };
 const qWho = () => ["me"].concat(Q.people);
 const whoLabel = n => n==="me" ? "Me" : n;
 // Each person's part in the bill's currency, from what's on screen
+// a blank share counts as 1, which is what the box shows
+const qShare = n => { const v = Q.shares[n]; return v==null || String(v).trim()==="" ? 1 : Number(v)||0; };
 function qParts(){
   const amt = qTotal(), who = qWho();
   if (Q.mode==="receipt"){
@@ -1112,7 +1094,7 @@ function qParts(){
     return out;
   }
   if (Q.mode==="exact") return Object.fromEntries(who.map(n=>[n, Number(Q.shares[n])||0]).filter(([,v])=>v>0));
-  if (Q.mode==="shares"){ const w = who.map(n=>[n, Number(Q.shares[n])||0]).filter(([,v])=>v>0), tot = w.reduce((s,[,v])=>s+v,0); return Object.fromEntries(w.map(([n,v])=>[n, tot ? amt*v/tot : 0])); }
+  if (Q.mode==="shares"){ const w = who.map(n=>[n, qShare(n)]).filter(([,v])=>v>0), tot = w.reduce((s,[,v])=>s+v,0); return Object.fromEntries(w.map(([n,v])=>[n, tot ? amt*v/tot : 0])); }
   return Object.fromEntries(who.map(n=>[n, amt/who.length]));
 }
 // What's still wrong, or "" when it can be saved
@@ -1175,7 +1157,7 @@ function renderQuickLog(root){
 // The split box: how to split, who paid, and each person's part
 function qSplitBox(people){
   const who = qWho(), cur = Q.cur, parts = qParts();
-  const seg = `<div class="seg" role="group" aria-label="How to split">${QMODES.map(([k,l])=>`<button type="button" data-act="qmode" data-k="${k}" aria-pressed="${Q.mode===k}">${l}</button>`).join("")}</div>`;
+  const seg = `<div class="seg q-modes" role="group" aria-label="How to split">${QMODES.map(([k,l])=>`<button type="button" data-act="qmode" data-k="${k}" aria-pressed="${Q.mode===k}">${l}</button>`).join("")}</div>`;
   const payer = `<div class="q-sec"><div class="q-lab">Paid by</div><div class="chips" role="group" aria-label="Paid by">${who.map(n=>`<button type="button" class="chip" data-act="qpayer" data-k="${esc(n)}" aria-pressed="${Q.payer===n || (n==="me" && !who.includes(Q.payer))}">${esc(whoLabel(n))}</button>`).join("")}</div></div>`;
   let body = "";
   if (Q.mode==="equal") body = `<div class="small muted num">${cash(qTotal()/who.length, cur)} each, ${who.length} people</div>`;
@@ -1249,7 +1231,7 @@ function qSave(){
     const meN = (grp.members||[]).find(m=>sameName(m,myName())), gcur = grp.cur||"EUR", key = n => n==="me" ? meN : n;
     const out = {id:db.collection("shared").doc().id, note:Q.note.trim()||cat, amount:amt, cur, paidBy:key(Q.payer), date, cat, split:[meN].concat(Q.people), splitMode:"equal",
       tripAmt:Math.round(amt*rate(cur)/rate(gcur)*100)/100, by:myName(), createdAt:Date.now(), createdBy:uid};
-    if (Q.mode!=="equal"){ out.splitMode = Q.mode==="shares" ? "shares" : "exact"; const w = Q.mode==="shares" ? Object.fromEntries(qWho().map(n=>[key(n), Number(Q.shares[n])||0]).filter(([,v])=>v>0)) : Object.fromEntries(Object.entries(parts).map(([n,v])=>[key(n), r2(v)])); out.shares = w; out.split = Object.keys(w); }
+    if (Q.mode!=="equal"){ out.splitMode = Q.mode==="shares" ? "shares" : "exact"; const w = Q.mode==="shares" ? Object.fromEntries(qWho().map(n=>[key(n), qShare(n)]).filter(([,v])=>v>0)) : Object.fromEntries(Object.entries(parts).map(([n,v])=>[key(n), r2(v)])); out.shares = w; out.split = Object.keys(w); }
     qDone(); shWrite("sharedExp", grp.id, out).then(ok=>{ if (ok) toast(cash(amt, cur)+" "+cat+" in "+grp.name, "g:"+grp.id+":"+out.id); });
     return;
   }
@@ -1260,7 +1242,7 @@ function qSave(){
   delete e.shares; delete e.items; delete e.extra; e.splitMode = "equal";
   if (split && Q.mode!=="equal"){
     e.splitMode = Q.mode;
-    e.shares = Q.mode==="shares" ? Object.fromEntries(qWho().map(n=>[n, Number(Q.shares[n])||0]).filter(([,v])=>v>0)) : Object.fromEntries(Object.entries(parts).map(([n,v])=>[n, r2(v)]));
+    e.shares = Q.mode==="shares" ? Object.fromEntries(qWho().map(n=>[n, qShare(n)]).filter(([,v])=>v>0)) : Object.fromEntries(Object.entries(parts).map(([n,v])=>[n, r2(v)]));
     if (Q.mode==="receipt"){ e.items = Q.items.filter(it=>Number(it.a)>0).map(it=>({n:it.n.trim(), a:r2(Number(it.a)), who:it.who.slice()})); if (Number(Q.extra)>0) e.extra = r2(Number(Q.extra)); }
   }
   if (rec) S.expenses = S.expenses.map(x=>x.id===rec.id ? e : x); else S.expenses.push(e);
@@ -1315,54 +1297,59 @@ function mergeName(from, to){
 }
 
 /* ---------- Money: insights (month by month, by category) ---------- */
-// Your spending per month and category (trips and group bills included, before-you-left on its own)
-function monthlyByCat(cur){
-  const by = {}, pre = {}, add = (m, c, v) => { (by[m] = by[m] || {})[c] = (by[m][c]||0) + v; };
-  S.expenses.forEach(e=>{ if (e.settle || !e.date) return; const v = myShareIn(e, cur), c = catName(e.cat); if (kindOf(e)==="pre"){ pre[c] = (pre[c]||0)+v; return; } add(e.date.slice(0,7), c, v); });
-  sharedMine().forEach(x=>{ if (x.date) add(x.date.slice(0,7), catName(x.cat||"Travel"), conv(x.share, H(), cur)); });
-  return {by, pre};
-}
 function insightMonths(by){
-  const st = S.settings, t = today().slice(0,7), have = Object.keys(by).sort();
-  let a = st.start ? st.start.slice(0,7) : (have[0] || t), z = t;
-  if (have.length){ if (have[0] < a) a = have[0]; if (have[have.length-1] > z) z = have[have.length-1]; }
-  if (st.end && z > st.end.slice(0,7) && !(have.length && have[have.length-1] > st.end.slice(0,7))) z = st.end.slice(0,7);
+  const st = S.settings, t = today().slice(0,7), have = Object.keys(by).sort(), s0 = st.start ? st.start.slice(0,7) : t;
+  let a = have.length ? have[0] : t, z = have.length && have[have.length-1] > t ? have[have.length-1] : t;
+  if (s0 < a && s0 <= t) a = s0;
   if (a > z) a = z;
   const out = []; let m = a; while (m <= z && out.length < 36){ out.push(m); m = addMonth(m+"-01", 1).slice(0,7); }
   return out;
 }
 const mShort = m => new Date(m+"-01T00:00").toLocaleDateString("en-GB",{month:"short"});
 const mLong = m => new Date(m+"-01T00:00").toLocaleDateString("en-GB",{month:"long",year:"numeric"});
-function viewMoneyInsights(){
-  const cur = ui.iCur || L(), cat = ui.iCat, {by, pre} = monthlyByCat(cur), months = insightMonths(by), t = today().slice(0,7);
-  const val = m => cat ? ((by[m]||{})[cat]||0) : Object.values(by[m]||{}).reduce((s,v)=>s+v,0);
-  const preTot = cat ? (pre[cat]||0) : Object.values(pre).reduce((s,v)=>s+v,0);
-  const sel = ui.iMonth && months.includes(ui.iMonth) ? ui.iMonth : (months.includes(t) ? t : months[months.length-1]);
-  const used = [...new Set(Object.values(by).flatMap(o=>Object.keys(o)).concat(Object.keys(pre)))].sort((a,b)=>(CATS.indexOf(a)+1||99)-(CATS.indexOf(b)+1||99));
+// Month view: what the month went on, against the month before (same filter as the list)
+function catTotals(list, cur, month){
+  const ok = expFilter(), f = ui.mf || "all", by = {};
+  list.forEach(e=>{ if (!ok(e)) return; const c = catName(e.cat); by[c] = (by[c]||0) + myShareIn(e, cur); });
+  if (!(ui.mq||"").trim() && (f==="all" || f==="travel" || f.startsWith("cat:"))) sharedMine(month).forEach(x=>{ const c = catName(x.cat||"Travel"); if (f.startsWith("cat:") && c!==f.slice(4)) return; by[c] = (by[c]||0) + conv(x.share, H(), cur); });
+  return by;
+}
+function monthBreakdown(m, cur){
+  if ((ui.mf||"all").startsWith("cat:")) return "";
+  const pd = new Date(Number(m.slice(0,4)), Number(m.slice(5,7))-2, 1), prev = pd.getFullYear()+"-"+pad(pd.getMonth()+1), inM = mm => S.expenses.filter(e=>(e.date||"").slice(0,7)===mm);
+  const o = catTotals(inM(m), cur, m), po = catTotals(inM(prev), cur, prev);
+  const rows = Object.entries(o).filter(([,v])=>v>0.005).sort((a,b)=>b[1]-a[1]), tot = rows.reduce((s,[,v])=>s+v,0);
+  if (!rows.length) return "";
+  return `<section class="stack"><h2>Where it went</h2>${rows.length>1 ? `<div class="card where-body">${donut(rows, cur, mShort(m))}</div>` : ""}
+    <div class="list">${rows.map(([c,v])=>`<button class="item" data-act="mFilter" data-k="cat:${esc(c)}">${catIc(c)}<div class="main"><div class="t">${esc(c)}</div><div class="s">${Math.round(v/tot*100)}% of the month${po[c] ? " · "+cash(po[c], cur, 0)+" in "+mShort(prev) : ""}</div></div><div class="r num"><div>${cash(v, cur, 0)}</div>${delta(v, po[c]||0)}</div></button>`).join("")}</div></section>`;
+}
+const delta = (a, b) => { if (!b) return ""; const d = (a-b)/b; if (Math.abs(d) < 0.005) return `<span class="small muted">same</span>`; return `<span class="small num" style="color:${d>0?"var(--bad)":"var(--good-ink)"}">${d>0?"+":"−"}${Math.round(Math.abs(d)*100)}%</span>`; };
+// Overall: every month side by side, then everything added up by category
+function overallBody(cur){
+  const ok = expFilter(), byM = {}, f = ui.mf || "all", cat = f.startsWith("cat:") ? f.slice(4) : null;
+  S.expenses.forEach(e=>{ if (!e.date || !ok(e)) return; const m = e.date.slice(0,7); byM[m] = byM[m] || null; });
+  Object.keys(byM).forEach(m=>{ byM[m] = catTotals(S.expenses.filter(e=>(e.date||"").slice(0,7)===m), cur, m); });
+  if (!(ui.mq||"").trim() && (f==="all" || f==="travel" || cat)) sharedMine().forEach(x=>{ if (x.date && !byM[x.date.slice(0,7)]) byM[x.date.slice(0,7)] = catTotals([], cur, x.date.slice(0,7)); });
+  const months = insightMonths(byM), t = today().slice(0,7), val = m => Object.values(byM[m]||{}).reduce((s,v)=>s+v,0);
+  const sum = {}; months.forEach(m=>Object.entries(byM[m]||{}).forEach(([c,v])=>{ sum[c] = (sum[c]||0) + v; }));
+  const rows = Object.entries(sum).filter(([,v])=>v>0.005).sort((a,b)=>b[1]-a[1]), tot = rows.reduce((s,[,v])=>s+v,0);
+  if (!rows.length) return `<div class="empty">Nothing logged yet</div>`;
   const lim = cat && CAT_LIMITS()[cat] ? conv(CAT_LIMITS()[cat], S.settings.limitsCur||L(), cur) : 0;
-  const max = Math.max(1, lim*1.15, ...months.map(val));
-  const order = used.slice().reverse();
-  const cols = months.map(m=>{ const o = by[m]||{}, tot = val(m);
-    const segs = cat ? (tot ? `<i style="height:${(tot/max*100).toFixed(2)}%;background:${esc(catColor(cat))}"></i>` : "") : order.filter(c=>o[c]>0).map(c=>`<i style="height:${(o[c]/max*100).toFixed(2)}%;background:${esc(catColor(c))}"></i>`).join("");
-    return `<button class="mcol${m===sel?" on":""}${m>t?" future":""}" data-act="iMonth" data-k="${m}" aria-label="${esc(mLong(m))}, ${cash(tot, cur, 0)}"><span class="v num">${tot ? cash(tot, cur, 0) : ""}</span><span class="bar">${segs}</span><span class="m">${mShort(m)}</span></button>`; }).join("");
+  const max = Math.max(1, lim*1.15, ...months.map(val)), order = rows.map(([c])=>c).reverse();
+  const cols = months.map(m=>{ const o = byM[m]||{}, v = val(m);
+    const segs = order.filter(c=>o[c]>0).map(c=>`<i style="height:${(o[c]/max*100).toFixed(2)}%;background:${esc(catColor(c))}"></i>`).join("");
+    return `<button class="mcol${m===t?" on":""}${m>t?" future":""}" data-act="mGoMonth" data-d="${m}-01" aria-label="${esc(mLong(m))}, ${cash(v, cur, 0)}"><span class="v num">${v ? cash(v, cur, 0) : ""}</span><span class="bar">${segs}</span><span class="m">${mShort(m)}</span></button>`; }).join("");
   const past = months.filter(m=>m<=t && val(m)>0), avg = past.length ? past.reduce((s,m)=>s+val(m),0)/past.length : 0;
-  const curSeg = `<div class="seg mini" role="group" aria-label="Currency">${[...new Set([L(), H()])].map(c=>`<button data-act="iCur" data-k="${c}" aria-pressed="${cur===c}">${c}</button>`).join("")}</div>`;
-  const chips = `<div class="chips" role="group" aria-label="Category"><button class="chip" data-act="iCat" data-k="" aria-pressed="${!cat}">All</button>${used.map(c=>`<button class="chip" data-act="iCat" data-k="${esc(c)}" aria-pressed="${cat===c}"><span class="dot" style="background:${esc(catColor(c))}"></span>${esc(c)}</button>`).join("")}</div>`;
-  const chart = `<div class="card stack"><div class="row between" style="align-items:baseline"><div><div class="big num">${cash(avg, cur, 0)}</div><div class="small muted">${cat ? esc(cat)+" a month on average" : "A month on average"}</div></div>${curSeg}</div>
+  return `<div class="card stack"><div class="row between" style="align-items:baseline"><span class="big num">${cash(tot, cur, 0)}</span><span class="small muted num">${cash(avg, cur, 0)} a month on average</span></div>
     <div class="mchart" style="--n:${months.length}">${lim ? `<span class="wline" style="bottom:${(20 + lim/max*180).toFixed(1)}px"></span>` : ""}${cols}</div>
-    ${lim ? `<div class="small muted">The line is your ${cash(lim, cur, 0)} limit</div>` : ""}${preTot ? `<div class="small muted num">Before you left ${cash(preTot, cur, 0)}, not in the chart</div>` : ""}</div>`;
-  // the month you tapped: what it went on, and the change from the month before
-  const prev = months[months.indexOf(sel)-1], o = by[sel]||{}, po = prev ? by[prev]||{} : {}, tot = val(sel), ptot = prev ? val(prev) : 0;
-  const delta = (a, b) => { if (!b) return ""; const d = (a-b)/b; if (Math.abs(d) < 0.005) return `<span class="small muted">same</span>`; return `<span class="small num" style="color:${d>0?"var(--bad)":"var(--good-ink)"}">${d>0?"+":"−"}${Math.round(Math.abs(d)*100)}%</span>`; };
-  const rows = Object.entries(o).filter(([c,v])=>v>0.005 && (!cat || c===cat)).sort((a,b)=>b[1]-a[1]);
-  const detail = `<section class="stack"><div class="sect-head"><h2>${esc(mLong(sel))}</h2><span class="row" style="gap:8px"><span class="num">${cash(tot, cur, 0)}</span>${delta(tot, ptot)}</span></div>
-    ${rows.length ? `<div class="list">${rows.map(([c,v])=>`<button class="item" data-act="mScreen" data-k="expenses" data-view="month" data-f="cat:${esc(c)}" data-date="${sel}-01">${catIc(c)}<div class="main"><div class="t">${esc(c)}</div><div class="s">${tot ? Math.round(v/tot*100)+"% of the month" : ""}${prev && po[c] ? " · "+cash(po[c], cur, 0)+" in "+mShort(prev) : ""}</div></div><div class="r num"><div>${cash(v, cur, 0)}</div>${delta(v, po[c]||0)}</div></button>`).join("")}</div>` : `<div class="empty">Nothing logged in ${esc(mLong(sel))}</div>`}</section>`;
-  return topBar("Insights", backBtn()) + chips + chart + detail;
+    <div class="small muted">${lim ? `The line is your ${cash(lim, cur, 0)} limit · ` : ""}Tap a month to open it</div></div>
+    ${cat ? "" : `<section class="stack"><h2>Where it went</h2>${rows.length>1 ? `<div class="card where-body">${donut(rows, cur, "Since "+mShort(months[0]))}</div>` : ""}
+    <div class="list">${rows.map(([c,v])=>`<button class="item" data-act="mFilter" data-k="cat:${esc(c)}">${catIc(c)}<div class="main"><div class="t">${esc(c)}</div><div class="s">${Math.round(v/tot*100)}% of everything</div></div><div class="r num">${cash(v, cur, 0)}</div></button>`).join("")}</div></section>`}`;
 }
 
 function viewMoney(){
   if (ui.mScreen!=="group" && ui.tab==="money" && SH.open && ui.mGroup===SH.open) SH.open = null;
-  const v = {people:viewMoneyPeople, expenses:viewMoneyExpenses, groups:viewMoneyGroups, group:viewMoneyGroup, budgets:viewMoneyBudgets, insights:viewMoneyInsights}[ui.mScreen];
+  const v = {people:viewMoneyPeople, expenses:viewMoneyExpenses, groups:viewMoneyGroups, group:viewMoneyGroup, budgets:viewMoneyBudgets}[ui.mScreen];
   return v ? v() : viewMoneyDash();
 }
 
@@ -2634,9 +2621,11 @@ function act(a, ds, el, ev){
     case "undoAdd": { const id = ds.id;
       if (id.startsWith("del:")){ const r = ui.lastDeleted; ui.toast = null; ui.toastUndo = null; renderToast(); if (r && "del:"+r.id===id && !S.expenses.some(e=>e.id===r.id)){ S.expenses.push(r); ui.lastDeleted = null; save("expenses"); toast("Expense restored"); } break; }
       if (id.startsWith("g:")){ const [, gid, eid] = id.split(":"); ui.toast = null; ui.toastUndo = null; renderToast(); shWrite("sharedExp", gid, {id:eid}, true); break; } gsTomb("expenses", id); S.expenses = S.expenses.filter(e=>e.id!==id); ui.toast = null; ui.toastUndo = null; renderToast(); save("expenses"); break; }
-    case "mScreen": { const back = ds.k==="dash" || ds.k==="groups" && ui.mScreen==="group"; ui.mScreen = ds.k==="dash" ? null : ds.k; if (ds.view) ui.mView = ds.view; if (ds.k==="expenses"){ ui.mf = ds.f || "all"; ui.mDate = ds.date || today(); ui.mSel = null; ui.mPick = false; } if (ds.k==="insights"){ ui.iCat = ds.cat || null; ui.iMonth = null; }
+    case "mScreen": { if (ds.k==="insights") ds = {k:"expenses", view:"overall", f:ds.cat ? "cat:"+ds.cat : ""};
+      const back = ds.k==="dash" || ds.k==="groups" && ui.mScreen==="group"; ui.mScreen = ds.k==="dash" ? null : ds.k; if (ds.view) ui.mView = ds.view; if (ds.k==="expenses"){ ui.mf = ds.f || "all"; ui.mDate = ds.date || today(); ui.mSel = null; ui.mPick = false; } 
       if (!back) freshScreen(); render(); slide(back); break; }
     case "mView": ui.mView = ds.k; ui.mPick = false; render(); break;
+    case "mGoMonth": ui.mView = "month"; ui.mDate = ds.d; ui.mSel = null; ui.mPick = false; render(); break;
     case "mStep": { ui.mPick = false; const d = ui.mDate || today(), n = Number(ds.d), v = ui.mView || "day";
       if (v==="day") ui.mDate = addDays(d, n); else if (v==="week") ui.mDate = addDays(d, 7*n);
       else { const [y,m] = d.split("-").map(Number), x = new Date(y, m-1+n, 1); ui.mDate = x.getFullYear()+"-"+pad(x.getMonth()+1)+"-01"; ui.mSel = null; }
@@ -2649,12 +2638,9 @@ function act(a, ds, el, ev){
     case "mPickM": { const [y,m] = (ui.mPickM || (ui.mDate||today()).slice(0,7)).split("-").map(Number), x = new Date(y, m-1+Number(ds.d), 1); ui.mPickM = x.getFullYear()+"-"+pad(x.getMonth()+1); render(); break; }
     case "mPickTo": ui.mDate = ds.d; ui.mSel = (ui.mView==="cal") ? null : ui.mSel; ui.mPick = false; ui.mPickM = null; render(); break;
     case "mToday": ui.mDate = today(); ui.mSel = null; ui.mPick = false; render(); break;
-    case "iCur": ui.iCur = ds.k; render(); break;
     case "setupSkip": S.settings.setupSkip = true; save("settings"); break;
     case "mergePick": ui.mergeFrom = ds.n || null; render(); break;
     case "mergeInto": { const from = ui.mergeFrom, to = ds.n; if (!from || !to) break; const n = mergeName(from, to); ui.mergeFrom = null; save("expenses"); toast(`${from} merged into ${to}\n${n} expense${n===1?"":"s"} updated`); break; }
-    case "iCat": ui.iCat = ui.iCat===ds.k ? null : ds.k; render(); break;
-    case "iMonth": ui.iMonth = ds.k; render(); break;
     case "mExport": exportCsv(); break;
     case "mBudgetSet": openSheet("budget", null, null, el); break;
     case "mGroup": ui.mScreen = "group"; ui.mGroup = ds.id; SH.open = ds.id; freshScreen(); render(); slide(false); break;
@@ -2693,9 +2679,9 @@ function act(a, ds, el, ev){
     case "spainAdmin": SPAIN_ADMIN.forEach(([title,kind,n])=>S.deadlines.push({id:uidGen(),title,kind,course:"",due:addDays(today(),n),done:false,spain:true,note:"Suggested date, adjust it"})); save("deadlines"); toast("Checklist added"); break;
     case "sosStarter": EMERGENCY_STARTER.forEach(([label,value,note])=>S.contacts.push({id:uidGen(),label,value,note})); save("contacts"); break;
     case "packStarter": STARTER.forEach(([text,list])=>S.packing.push({id:uidGen(),text,list,done:false})); save("packing"); break;
-    case "settle": { const v = Number(ds.v), n = ds.n; S.expenses.push({id:uidGen(),date:today(),cat:"Other",note:"Settled up with "+n,amount:Math.abs(v),cur:S.settings.home,paidBy:v>0?n:"me",splitWith:"",tripId:ds.trip||"",settle:true,person:n,delta:v,createdAt:Date.now()});
+    case "settle": { const v = Number(ds.v), n = ds.n, sid = uidGen(); S.expenses.push({id:sid,date:today(),cat:"Other",note:"Settled up with "+n,amount:Math.abs(v),cur:S.settings.home,paidBy:v>0?n:"me",splitWith:"",tripId:ds.trip||"",settle:true,person:n,delta:v,createdAt:Date.now()});
       // a settlement is a transfer: it zeroes the balance and doesn't count as spending
-      save("expenses"); toast("Settled with "+n); break; }
+      save("expenses"); toast("Settled with "+n, sid); break; }
     case "copy": { const v = ds.v; navigator.clipboard.writeText(v).then(()=>toast("Copied"),()=>toast(v)); break; }
     case "shOpen": SH.open = ds.id || null; SH.seg = "plan"; if (ds.id) freshScreen(); render(); break;
     case "shSeg": SH.seg = ds.k; render(); break;
