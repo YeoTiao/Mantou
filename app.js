@@ -8,18 +8,19 @@ const svg = (name, cls) => `<svg class="ic${cls?" "+cls:""}" viewBox="0 0 24 24"
 const I = new Proxy({}, {get:(_, k)=>svg(k)});
 
 /* ---------- constants ---------- */
-const BUILD = 49;   // bump with CACHE in sw.js
+const BUILD = 50;   // bump with CACHE in sw.js
 const CURRENCIES = ["SGD","EUR","GBP","USD","CHF","CZK","HUF","PLN","SEK","NOK","DKK","ISK","TRY","RON","BGN","MAD","AUD","NZD","CAD","JPY","KRW","CNY","HKD","TWD","THB","MYR","IDR","INR"];
 // Approximate value of 1 unit in SGD. Editable in Settings.
 const DEFAULT_RATES_SGD = {CZK:0.057,HUF:0.0036,PLN:0.33,ISK:0.0095,TRY:0.033,RON:0.29,BGN:0.74,MAD:0.13,SGD:1,EUR:1.50,GBP:1.73,USD:1.30,AUD:0.86,NZD:0.78,CAD:0.95,CHF:1.62,SEK:0.135,NOK:0.125,DKK:0.20,JPY:0.0088,KRW:0.00095,CNY:0.18,HKD:0.167,TWD:0.041,THB:0.039,MYR:0.30,IDR:0.00008,INR:0.0155};
 const CATS = ["Accommodation","Food","Groceries","Transport","Travel","School","Fun","Shopping","Phone & bills","Other"];
 const CAT_COLORS = {"Accommodation":"#4F6FA8","Rent":"#4F6FA8","Food":"#D0743C","Groceries":"#4F9A55","Transport":"#2F7DB8","Travel":"#2FA39A","School":"#B08A1E","Fun":"#D95F7A","Shopping":"#8C6A4E","Phone & bills":"#5E7681","Other":"#8A8F93","Shared trips":"#FFB53B"};
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
-const SECTIONS = ["settings","expenses","trips","plans","flights","stays","classes","deadlines","wallet","packing","contacts","places","journal","housing","bucket","stops","recurring","income","owed","modules"];
+const SECTIONS = ["settings","expenses","trips","plans","flights","stays","classes","deadlines","wallet","packing","contacts","places","journal","housing","bucket","stops","recurring","income","owed","modules","addresses"];
 // Lists that mirror the WooHoo Google Sheets (see sheets-sync/Code.gs).
 const SHEET_GROUPS = ["Daily","Monthly","Pre-Trip","Travel"];
 const SUB2CAT = {"Accoms":"Travel","Activity":"Fun","Baggage":"Travel","Food":"Food","Gym":"Fun","Haircut":"Other","Housing - Application":"Accommodation","Housing - Rent":"Accommodation","Housing - Security Deposit":"Accommodation","Laundry":"Other","Mobile Data":"Phone & bills","NIL":"Other","Others":"Other","Shopping":"Shopping","Shopping/Health":"Shopping","Transport - Car Hire":"Transport","Transport - Car Rental":"Transport","Transport - Flight":"Travel","Transport - Train/Bus":"Transport","Visa":"School"};
 const CAT2SUB = {"Accommodation":"Housing - Rent","Rent":"Housing - Rent","Food":"Food","Groceries":"Food","Transport":"Transport - Train/Bus","Travel":"Transport - Flight","School":"Others","Fun":"Activity","Shopping":"Shopping","Phone & bills":"Mobile Data","Other":"Others"};
+const ADDR_KINDS = ["Residence","University","Friend","Work","Health","Other"];
 const DECISIONS = ["hell yeah","uh think harder first","noh"];
 const TIERS = ["Must go","Not must but like to go","Okay if convenient","If got time","Meh"];
 
@@ -353,6 +354,7 @@ const SCHEMA = {
     {k:"room",label:"Room",type:"text"},{k:"building",label:"Building",type:"text"},{k:"note",label:"Notes",type:"textarea",full:true}]},
   wallet:{title:"Document", fields:[{k:"name",label:"Document",type:"text",req:true,full:true,hint:"Passport, visa, insurance, student ID, residence permit…"},{k:"number",label:"Number / policy no.",type:"text"},{k:"expiry",label:"Expires",type:"date"},{k:"note",label:"Where the original is, hotline, etc.",type:"textarea",full:true}]},
   packing:{title:"Packing item", fields:[{k:"text",label:"Item",type:"text",req:true,full:true},{k:"tripId",label:"For trip",type:"select",opts:tripOpts,full:true},{k:"list",label:"List",type:"select",opts:()=>["Before departure","Going home","Weekend trip"].map(x=>[x,x]),def:"Before departure",full:true,hint:"Used when it isn't for a trip"},{k:"done",label:"Packed",type:"checkbox"}]},
+  addresses:{title:"Address", fields:[{k:"name",label:"Name",type:"text",req:true,full:true,hint:"For example, My flat or Ana's place"},{k:"kind",label:"Type",type:"select",opts:()=>ADDR_KINDS.map(x=>[x,x]),def:"Residence",full:true},{k:"address",label:"Address",type:"text",req:true,full:true,hint:"Street, number, postcode and city"},{k:"note",label:"Notes",type:"text",full:true,hint:"Door code, floor, landlord's number"}]},
   contacts:{title:"Emergency contact", fields:[{k:"label",label:"Who",type:"text",req:true,full:true},{k:"value",label:"Phone / email",type:"text",req:true,full:true},{k:"note",label:"Notes",type:"text",full:true}]},
   places:{title:"Place", fields:[{k:"name",label:"Name",type:"text",req:true,full:true},{k:"kind",label:"Type",type:"select",opts:()=>PLACE_KINDS.map(([k])=>k).map(x=>[x,x]),def:"Food"},{k:"city",label:"City",type:"text"},{k:"tripId",label:"For trip",type:"select",opts:tripOpts,full:true},{k:"address",label:"Address",type:"text",full:true},{k:"link",label:"Link",type:"text",full:true,hint:"Google Maps, Wanderlog or a website"},{k:"visited",label:"Been there",type:"checkbox"},{k:"note",label:"Notes",type:"text",full:true}]},
   sharedTrips:{title:"Group", fields:[{k:"name",label:"Name",type:"text",req:true,full:true},{k:"kind",label:"Kind",type:"select",opts:()=>GROUP_KINDS,def:"trip",full:true},{k:"dest",label:"Destination (trips)",type:"text",full:true},{k:"start",label:"Start (trips)",type:"date"},{k:"end",label:"End (trips)",type:"date"},
@@ -1711,6 +1713,7 @@ async function onOutlineFile(f){
 
 const MORE = [
   ["wallet","Document wallet",I.wallet,"Passport, visa, insurance, IDs"],
+  ["addresses","Address book",I.pin,"Your flat, school, friends' places"],
   ["packing","Packing lists",I.pack,"Departure, weekend trips, going home"],
   ["contacts","Emergency info",I.sos,"Embassy, insurance, local numbers"],
   ["journal","Journal",I.book,"Notes on what you got up to"],
@@ -1737,6 +1740,11 @@ function viewMore(){
       return `<section class="stack"><div class="sect-head"><h3>${l}</h3><span class="small muted num">${d}/${its.length} packed</span></div><div class="list">${its.map(p=>`<div class="item${p.done?" done":""}" style="cursor:default"><button class="check${p.done?" on":""}" data-act="toggle" data-sec="packing" data-id="${esc(p.id)}" aria-label="Mark ${esc(p.text)} ${p.done?"unpacked":"packed"}">${p.done?"✓":""}</button><button class="main plain" data-act="edit" data-sec="packing" data-id="${esc(p.id)}"><div class="t">${esc(p.text)}</div></button></div>`).join("")}</div>${d?`<button class="btn ghost sm" data-act="unpack" data-l="${esc(l)}" style="align-self:flex-start">Uncheck all</button>`:""}</section>`; }).join("") || `<div class="empty">No packing lists yet</div>`;
     body += `<div class="row" style="gap:8px">${S.packing.some(p=>!p.tripId)?"":`<button class="btn" data-act="packStarter" style="flex:1">Add a starter list</button>`}<button class="btn" data-act="packPaste" data-list="Before departure" style="flex:1">Paste or photo</button></div>`;
   }
+  if (k==="addresses"){
+    const order = a => ADDR_KINDS.indexOf(a.kind), list = S.addresses.slice().sort((a,b)=>order(a)-order(b) || String(a.name).localeCompare(b.name));
+    body = list.length ? `<div class="list">${list.map(a=>`<div class="item static addr"><button class="main plain" data-act="edit" data-sec="addresses" data-id="${esc(a.id)}"><div class="t">${esc(a.name)} <span class="tag">${esc(a.kind||"Other")}</span></div><div class="s">${esc(a.address)}</div>${a.note?`<div class="s">${esc(a.note)}</div>`:""}</button><div class="row" style="gap:8px"><button class="btn sm" data-act="copy" data-v="${esc(a.address)}">Copy address</button><a class="btn sm" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(a.address)}" target="_blank" rel="noopener">Directions</a></div></div>`).join("")}</div>`
+      : `<div class="empty">Save your flat, your school and your friends' places, then copy an address or open it in Maps in one tap</div><div class="row"><button class="btn" data-act="add" data-sec="addresses" data-kind="Residence">Add my residence</button><button class="btn" data-act="add" data-sec="addresses" data-kind="University">Add my school</button></div>`;
+  }
   if (k==="contacts"){
     body = sosCards() + `<h3>Your contacts</h3>` + (S.contacts.length?`<div class="list">${S.contacts.map(c=>`<div class="item static"><button class="main plain" data-act="edit" data-sec="contacts" data-id="${esc(c.id)}"><div class="t">${esc(c.label)}</div><div class="s mono">${esc(c.value)}</div>${c.note?`<div class="s">${esc(c.note)}</div>`:""}</button><button class="btn sm" data-act="copy" data-v="${esc(c.value)}">Copy</button></div>`).join("")}</div>`:`<div class="empty">Add your embassy, insurance hotline, school's international office and someone at home</div><button class="btn" data-act="sosStarter">Add Spain emergency numbers</button>`);
   }
@@ -1753,7 +1761,7 @@ function viewMore(){
   if (k==="journal"){
     body = S.journal.length?`<div class="stack">${S.journal.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(j=>`<button class="card" data-act="edit" data-sec="journal" data-id="${esc(j.id)}" style="text-align:left;cursor:pointer"><h3>${esc(j.title)}</h3><div class="label">${fmtDW(j.date)}${(()=>{ const tr = j.tripId ? S.trips.find(t=>t.id===j.tripId) : S.trips.find(t=>t.start<=j.date && j.date<=t.end); return tr ? ", "+esc(tr.name) : ""; })()}</div><div class="small" style="white-space:pre-wrap;margin-top:8px">${esc(j.text||"")}</div></button>`).join("")}</div>`:`<div class="empty">A few lines a week is enough<br>You'll be glad you did</div>`;
   }
-  const addL = {wallet:"Add a document", packing:"Add an item", contacts:"Add a contact", journal:"Write an entry"}[k] || "Add";
+  const addL = {wallet:"Add a document", packing:"Add an item", contacts:"Add a contact", journal:"Write an entry", addresses:"Add an address"}[k] || "Add";
   return topBar(meta[1], back) + `<button class="btn primary" data-act="add" data-sec="${esc(k)}">${addL}</button>` + body;
 }
 function settingsView(){
@@ -2640,6 +2648,7 @@ function loadExamples(){
   s.packing = [["Passport + visa","Before departure",true],["Plug adapter (Type C/F)","Before departure",true],["Light jacket","Before departure",false],["Insurance details","Before departure",true],["Toothbrush","Weekend trip",false],["Power bank","Weekend trip",false],["Deregister address","Going home",false]].map(([text,list,done])=>({id:id(),text,list,done}));
   s.contacts = EMERGENCY_STARTER.map(([label,value,note])=>({id:id(),label,value,note}));
   s.places = [{id:id(),name:"Mercado de San Miguel",kind:"Food",city:"Madrid",visited:true,note:"Pricey but fun"},{id:id(),name:"Biblioteca Nacional",kind:"Study spot",city:"Madrid",visited:false},{id:id(),name:"Templo de Debod at sunset",kind:"Sight",city:"Madrid",visited:false},{id:id(),name:"Retiro Park",kind:"Sight",city:"Madrid",visited:true}];
+  s.addresses = [{id:id(),name:"My flat",kind:"Residence",address:"Calle Ejemplo 12, 28004 Madrid",note:"Example only, door code 0000"},{id:id(),name:"School",kind:"University",address:"Avenida de Prueba 5, 28006 Madrid",note:""}];
   s.journal = [{id:id(),date:d(-12),title:"Toledo in a day",text:"Early train, got lost in the old town, best marzipan of my life"}];
   save(...SECTIONS); toast("Example data loaded");
 }

@@ -575,6 +575,10 @@ button.item:active,.plain-card:active,.tile:active,.where-row:active{background:
 .stop-row.dragging{position:relative;z-index:5;background:var(--surface2);box-shadow:inset 0 0 0 2px var(--accent-strong),var(--cast);cursor:grabbing}
 .stop-row.dragging .grip{cursor:grabbing;color:var(--fg)}
 .app-ver{margin:8px 4px 0}
+/* address book: the details, then two actions underneath */
+.item.addr{flex-direction:column;align-items:stretch;gap:10px;padding-block:14px}
+.item.addr .tag{vertical-align:2px}
+.item.addr .main{min-height:44px}
 /* portrait only: on a phone held sideways the app steps aside for a note (a web app can't lock the screen on iPhone) */
 #turn{display:none}
 @media (orientation:landscape) and (max-height:520px) and (pointer:coarse){
