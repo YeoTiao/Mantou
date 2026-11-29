@@ -575,6 +575,12 @@ button.item:active,.plain-card:active,.tile:active,.where-row:active{background:
 .stop-row.dragging{position:relative;z-index:5;background:var(--surface2);box-shadow:inset 0 0 0 2px var(--accent-strong),var(--cast);cursor:grabbing}
 .stop-row.dragging .grip{cursor:grabbing;color:var(--fg)}
 .app-ver{margin:8px 4px 0}
+/* portrait only: on a phone held sideways the app steps aside for a note (a web app can't lock the screen on iPhone) */
+#turn{display:none}
+@media (orientation:landscape) and (max-height:520px) and (pointer:coarse){
+  #turn{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--bg);color:var(--fg);text-align:center;touch-action:none}
+  #turn span{color:var(--muted);font-size:.875rem}
+}
 /* the date range calendar */
 .rcal{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface2)}
 .rc-sum{font-weight:500}
@@ -602,6 +608,7 @@ button.item:active,.plain-card:active,.tile:active,.where-row:active{background:
 <nav class="tabs" aria-label="Sections"><div class="in"><span class="glass" id="tabGlass" aria-hidden="true"></span><div class="tabrow" id="tabs"></div></div></nav>
 <main class="wrap" id="app" aria-live="polite"></main>
 <div id="sheetRoot"></div>
+<div id="turn" role="alert"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg><b>Turn your phone upright</b><span>OneExchange works in portrait</span></div>
 <input type="file" id="importFile" accept="application/json" hidden>
 <input type="file" id="packFile" accept="image/*" hidden>
 <input type="file" id="outlineFile" accept="application/pdf" hidden>

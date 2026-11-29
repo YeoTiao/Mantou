@@ -8,7 +8,7 @@ const svg = (name, cls) => `<svg class="ic${cls?" "+cls:""}" viewBox="0 0 24 24"
 const I = new Proxy({}, {get:(_, k)=>svg(k)});
 
 /* ---------- constants ---------- */
-const BUILD = 48;   // bump with CACHE in sw.js
+const BUILD = 49;   // bump with CACHE in sw.js
 const CURRENCIES = ["SGD","EUR","GBP","USD","CHF","CZK","HUF","PLN","SEK","NOK","DKK","ISK","TRY","RON","BGN","MAD","AUD","NZD","CAD","JPY","KRW","CNY","HKD","TWD","THB","MYR","IDR","INR"];
 // Approximate value of 1 unit in SGD. Editable in Settings.
 const DEFAULT_RATES_SGD = {CZK:0.057,HUF:0.0036,PLN:0.33,ISK:0.0095,TRY:0.033,RON:0.29,BGN:0.74,MAD:0.13,SGD:1,EUR:1.50,GBP:1.73,USD:1.30,AUD:0.86,NZD:0.78,CAD:0.95,CHF:1.62,SEK:0.135,NOK:0.125,DKK:0.20,JPY:0.0088,KRW:0.00095,CNY:0.18,HKD:0.167,TWD:0.041,THB:0.039,MYR:0.30,IDR:0.00008,INR:0.0155};
@@ -39,6 +39,8 @@ function loadLocal(){ try { const raw = localStorage.getItem("xc.data"); if (raw
 function merge(d){ SECTIONS.forEach(k=>{ if (d && d[k] !== undefined) S[k] = k==="settings" ? Object.assign(JSON.parse(JSON.stringify(DEFAULT_SETTINGS)), d[k]) : d[k]; }); if (!S.settings.rates) S.settings.rates = Object.assign({},DEFAULT_RATES_SGD); }
 function save(...secs){ cacheLocal(); render(); cloudPush(secs.length?secs:SECTIONS); if (secs.some(k=>GS_SECS.includes(k))) gsSoon(); if (!secs.length || secs.some(k=>["trips","stops","deadlines","settings"].includes(k))) shSoon(); }
 async function initStore(){
+  // Android can hold the screen upright; iPhone refuses, and index.html shows a note when it is turned
+  try { screen.orientation.lock("portrait").catch(()=>{}); } catch(e){}
   loadLocal();
   render();
   initFirebase();
